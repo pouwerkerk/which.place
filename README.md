@@ -36,4 +36,7 @@ Both datasets stream in as compact TopoJSON bundles and are converted to GeoJSON
 - improve styles to look better in 3D
 - hints: in full world mode, say how many in each continent are missing; as extra hint maybe zoom to missing regions.
 - Africa: Add Cape Verde, Mauritius, São Tomé and Principe, Seychelles, fix eSwatini, The Gambia, Republic of the Congo; Western Sahara should be optional
+- Review aliases (UK, USA, DRC, for example); if an accent is used, is that OK?
 - Shake text box if a country is already in the list (or perhaps in a different continent)
+- It should minify and use best bundle practices. Perhaps it can also only load the region polygons if that specific mode is activated.
+- Use react-router to key off game mode in the URL.
