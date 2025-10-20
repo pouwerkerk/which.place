@@ -13,17 +13,17 @@ The development server (Vite) will print a local URL. Open it in the browser to 
 
 ## Game modes
 
-- **USA · 50 States** – guess every state (postal abbreviations accepted).
-- **World · Countries** – name every sovereign country. ISO codes work too.
+- **USA · 50 States** – guess every state by its full name (District of Columbia counts).
+- **World · Countries** – name every sovereign country using its full, common name.
 
 Each correct answer highlights the region, updates your checklist, and bumps the polygon altitude so it pops off the globe. Pause, resume, or reset the built-in timer at any point.
 
 ## Data sources
 
 - [US 50 States GeoJSON](https://github.com/PublicaMundi/MappingAPI) (CC0)
-- [Natural Earth Admin 0 Countries](https://github.com/datasets/geo-countries) (public domain)
+- [Natural Earth Admin 0 Countries](https://www.naturalearthdata.com/) via [world-atlas (TopoJSON)](https://github.com/topojson/world-atlas) (public domain)
 
-Both datasets have been simplified for quick loading and live under `public/`.
+State boundaries ship as a lightweight GeoJSON under `public/`. Country outlines load on demand from the `world-atlas` TopoJSON bundle and are converted client-side for faster start-up.
 
 ## Next steps
 

@@ -7,6 +7,8 @@ import type {
   MultiPolygon,
   Polygon,
 } from "geojson";
+import { feature as topoFeature } from "topojson-client";
+import type { Topology } from "topojson-specification";
 import "./App.css";
 
 type SupportedGeometry = Polygon | MultiPolygon;
@@ -21,9 +23,10 @@ const STARFIELD =
 type GameMode = {
   id: "usa-states" | "world-countries";
   label: string;
-  dataPath: string;
   instructions: string;
   initialView: { lat: number; lng: number; altitude: number };
+  revealNoun: string;
+  loadData: () => Promise<FeatureCollection<SupportedGeometry>>;
   aliasProvider?: (feature: Feature<SupportedGeometry>) => string[];
 };
 
@@ -43,13 +46,42 @@ const STATE_ALIASES: Record<string, string[]> = {
   "District of Columbia": ["Washington DC", "Washington D.C.", "Washington, D.C."],
 };
 
+const loadUsStates = async (): Promise<FeatureCollection<SupportedGeometry>> => {
+  const response = await fetch("/us-states.geojson");
+  if (!response.ok) {
+    throw new Error("Unable to load US states data.");
+  }
+  return (await response.json()) as FeatureCollection<SupportedGeometry>;
+};
+
+const loadWorldCountries =
+  async (): Promise<FeatureCollection<SupportedGeometry>> => {
+    const topoModule = await import("world-atlas/countries-110m.json?json");
+    const topology = topoModule.default as Topology;
+    const collection = topoFeature(
+      topology,
+      (topology.objects as Record<string, unknown>)["countries"] as any,
+    ) as unknown as FeatureCollection<SupportedGeometry>;
+
+    return {
+      type: "FeatureCollection",
+      features: collection.features.map((item) => ({
+        ...item,
+        properties: {
+          ...(item.properties ?? {}),
+        },
+      })),
+    };
+  };
+
 const GAME_MODES: GameMode[] = [
   {
     id: "usa-states",
     label: "USA · 50 States",
-    dataPath: "/us-states.geojson",
-    instructions: "Type each state name (or postal code) before time runs out.",
+    instructions: "Type each state name before time runs out.",
     initialView: { lat: 38, lng: -96, altitude: 2.8 },
+    revealNoun: "states",
+    loadData: loadUsStates,
     aliasProvider: (feature) => {
       const name = String(feature.properties?.name ?? "");
       return STATE_ALIASES[name] ?? [];
@@ -58,21 +90,10 @@ const GAME_MODES: GameMode[] = [
   {
     id: "world-countries",
     label: "World · Countries",
-    dataPath: "/world-countries.geojson",
     instructions: "Name every country on the globe. Full names only!",
     initialView: { lat: 10, lng: 15, altitude: 2.9 },
-    aliasProvider: (feature) => {
-      const props = feature.properties ?? {};
-      const aliases: string[] = [];
-      const maybePush = (value: unknown) => {
-        if (typeof value === "string" && value.trim().length > 0) {
-          aliases.push(value);
-        }
-      };
-      maybePush((props as Record<string, unknown>)["formal_en"]);
-      maybePush((props as Record<string, unknown>)["formal_fr"]);
-      return aliases;
-    },
+    revealNoun: "countries",
+    loadData: loadWorldCountries,
   },
 ];
 
@@ -154,13 +175,7 @@ function App() {
     setGuess("");
     setRevealed(false);
 
-    const response = await fetch(selectedMode.dataPath);
-    if (!response.ok) {
-      throw new Error(`Unable to load data for ${selectedMode.label}`);
-    }
-    const collection = (await response.json()) as FeatureCollection<
-      SupportedGeometry
-    >;
+    const collection = await selectedMode.loadData();
 
     const nextRegions: GameRegion[] = collection.features.map(
       (rawFeature, index) => {
@@ -309,11 +324,11 @@ function App() {
     setRevealed(true);
     setIsRunning(false);
     if (remaining > 0) {
-      setFeedback("Remaining regions listed on the side.");
+      setFeedback(`Remaining ${mode.revealNoun} listed on the side.`);
     } else {
       setFeedback("Nothing left to reveal — nice work!");
     }
-  }, [remaining]);
+  }, [remaining, mode.revealNoun]);
 
   return (
     <div className="app">
@@ -431,7 +446,7 @@ function App() {
                 onClick={handleReveal}
                 disabled={isLoading}
               >
-                Reveal missed {mode.id === "usa-states" ? "states" : "countries"}
+                Reveal missed {mode.revealNoun}
               </button>
             )}
             <ul className="guessed-list">
@@ -441,9 +456,7 @@ function App() {
             </ul>
             {revealed && remainingRegions.length > 0 && (
               <>
-                <h3>
-                  Missed {mode.id === "usa-states" ? "states" : "countries"}
-                </h3>
+                <h3>Missed {mode.revealNoun}</h3>
                 <ul className="missed-list">
                   {remainingRegions.map((region) => (
                     <li key={region.id}>{region.name}</li>
