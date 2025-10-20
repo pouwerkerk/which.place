@@ -448,24 +448,11 @@ function App() {
                 }}
               />
             </div>
-            <div className="list-columns">
-              <div>
-                <h3>Completed</h3>
-                <ul>
-                  {guessedRegions.map((region) => (
-                    <li key={region.id}>{region.name}</li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <h3>To find</h3>
-                <ul>
-                  {remainingRegions.map((region) => (
-                    <li key={region.id}>{region.name}</li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+            <ul className="guessed-list">
+              {guessedRegions.map((region) => (
+                <li key={region.id}>{region.name}</li>
+              ))}
+            </ul>
           </div>
         </div>
 
