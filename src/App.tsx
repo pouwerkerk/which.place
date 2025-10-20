@@ -47,11 +47,22 @@ const STATE_ALIASES: Record<string, string[]> = {
 };
 
 const loadUsStates = async (): Promise<FeatureCollection<SupportedGeometry>> => {
-  const response = await fetch("/us-states.geojson");
-  if (!response.ok) {
-    throw new Error("Unable to load US states data.");
-  }
-  return (await response.json()) as FeatureCollection<SupportedGeometry>;
+  const topoModule = await import("us-atlas/states-10m.json?json");
+  const topology = topoModule.default as Topology;
+  const collection = topoFeature(
+    topology,
+    (topology.objects as Record<string, unknown>)["states"] as any,
+  ) as unknown as FeatureCollection<SupportedGeometry>;
+
+  return {
+    type: "FeatureCollection",
+    features: collection.features.map((item) => ({
+      ...item,
+      properties: {
+        ...(item.properties ?? {}),
+      },
+    })),
+  };
 };
 
 const loadWorldCountries =
@@ -139,6 +150,12 @@ function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const debugMode = useMemo(() => {
+    if (typeof window === "undefined") {
+      return false;
+    }
+    return new URLSearchParams(window.location.search).get("debug") === "true";
+  }, []);
   const { secondsElapsed, reset: resetTimer } = useStopwatch(isRunning);
   const globeRef = useRef<GlobeMethods>();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -330,6 +347,28 @@ function App() {
     }
   }, [remaining, mode.revealNoun]);
 
+  const handleToggleRegion = useCallback(
+    (region: GameRegion) => {
+      if (!debugMode) {
+        return;
+      }
+      const wasMarked = guessedIds.has(region.id);
+      setGuessedIds((prev) => {
+        const next = new Set(prev);
+        if (wasMarked) {
+          next.delete(region.id);
+        } else {
+          next.add(region.id);
+        }
+        return next;
+      });
+      setFeedback(
+        `Debug: ${wasMarked ? "Unmarked" : "Marked"} ${region.name}`,
+      );
+    },
+    [debugMode, guessedIds],
+  );
+
   return (
     <div className="app">
       <div className="map-panel">
@@ -451,7 +490,20 @@ function App() {
             )}
             <ul className="guessed-list">
               {guessedRegions.map((region) => (
-                <li key={region.id}>{region.name}</li>
+                <li key={region.id}>
+                  {debugMode ? (
+                    <button
+                      type="button"
+                      className="region-toggle"
+                      onClick={() => handleToggleRegion(region)}
+                    >
+                      <span className="region-toggle__status">✓</span>
+                      <span>{region.name}</span>
+                    </button>
+                  ) : (
+                    region.name
+                  )}
+                </li>
               ))}
             </ul>
             {revealed && remainingRegions.length > 0 && (
@@ -459,7 +511,20 @@ function App() {
                 <h3>Missed {mode.revealNoun}</h3>
                 <ul className="missed-list">
                   {remainingRegions.map((region) => (
-                    <li key={region.id}>{region.name}</li>
+                    <li key={region.id}>
+                      {debugMode ? (
+                        <button
+                          type="button"
+                          className="region-toggle region-toggle--missed"
+                          onClick={() => handleToggleRegion(region)}
+                        >
+                          <span className="region-toggle__status">+</span>
+                          <span>{region.name}</span>
+                        </button>
+                      ) : (
+                        region.name
+                      )}
+                    </li>
                   ))}
                 </ul>
               </>

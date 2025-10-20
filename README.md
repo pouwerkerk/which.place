@@ -20,10 +20,10 @@ Each correct answer highlights the region, updates your checklist, and bumps the
 
 ## Data sources
 
-- [US 50 States GeoJSON](https://github.com/PublicaMundi/MappingAPI) (CC0)
+- [US Atlas · States 10m (TopoJSON)](https://github.com/topojson/us-atlas) (public domain)
 - [Natural Earth Admin 0 Countries](https://www.naturalearthdata.com/) via [world-atlas (TopoJSON)](https://github.com/topojson/world-atlas) (public domain)
 
-State boundaries ship as a lightweight GeoJSON under `public/`. Country outlines load on demand from the `world-atlas` TopoJSON bundle and are converted client-side for faster start-up.
+Both datasets stream in as compact TopoJSON bundles and are converted to GeoJSON polygons on the fly, keeping the initial page load snappy.
 
 ## Next steps
 
