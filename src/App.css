@@ -1,0 +1,247 @@
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  color: #0f172a;
+}
+
+.app__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 2rem;
+  background: #e0f2fe;
+  border-bottom: 1px solid #bae6fd;
+  gap: 2rem;
+  flex-wrap: wrap;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 1.8rem;
+}
+
+.brand .tagline {
+  margin: 0.15rem 0 0;
+  color: #334155;
+  font-size: 0.95rem;
+}
+
+.mode-select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.mode-select select {
+  font-size: 1rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.5rem;
+  border: 1px solid #94a3b8;
+  background: #fff;
+}
+
+.app__content {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.map-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(155deg, #0f172a 0%, #1e293b 35%, #0ea5e9 100%);
+  color: #f8fafc;
+  position: relative;
+}
+
+.globe-wrapper {
+  flex: 1;
+  min-height: 420px;
+}
+
+.globe-wrapper canvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.map-meta {
+  padding: 0.85rem 1.25rem 1.4rem;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.map-meta p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.map-meta .hovered {
+  font-size: 0.9rem;
+  color: #cbd5f5;
+}
+
+.sidebar {
+  width: 360px;
+  background: #f1f5f9;
+  border-left: 1px solid #cbd5f5;
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  overflow-y: auto;
+}
+
+.timer-card,
+.input-card,
+.progress-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.85rem;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 12px 26px rgba(15, 23, 42, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.timer-card .label {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #64748b;
+}
+
+.time {
+  font-size: 2rem;
+}
+
+.timer-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+button {
+  background: linear-gradient(145deg, #0284c7, #0ea5e9);
+  border: none;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0.55rem 0.9rem;
+  border-radius: 0.7rem;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+button:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 20px rgba(14, 165, 233, 0.3);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+  box-shadow: none;
+}
+
+button.secondary {
+  background: #e2e8f0;
+  color: #0f172a;
+  font-weight: 500;
+}
+
+.input-card label {
+  font-weight: 600;
+}
+
+.input-card input {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #94a3b8;
+  border-radius: 0.65rem;
+  font-size: 1rem;
+}
+
+.input-card input:focus {
+  outline: 2px solid rgba(14, 165, 233, 0.45);
+  border-color: transparent;
+}
+
+.feedback {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #0369a1;
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.95rem;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.progress-bar__fill {
+  height: 100%;
+  background: linear-gradient(135deg, #34d399, #10b981);
+  transition: width 0.2s ease;
+}
+
+.list-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.list-columns h3 {
+  margin: 0 0 0.3rem;
+  font-size: 0.95rem;
+}
+
+.list-columns ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 180px;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.list-columns li {
+  font-size: 0.85rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+@media (max-width: 1080px) {
+  .app__content {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid #cbd5f5;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .sidebar > * {
+    flex: 1 1 320px;
+  }
+}
