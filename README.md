@@ -33,4 +33,7 @@ Both datasets stream in as compact TopoJSON bundles and are converted to GeoJSON
 - Right click to guess the region
 - Switch to annotated region IDs
 - Add canadian provinces
-- improve styles
+- improve styles to look better in 3D
+- hints: in full world mode, say how many in each continent are missing; as extra hint maybe zoom to missing regions.
+- Africa: Add Cape Verde, Mauritius, São Tomé and Principe, Seychelles, fix eSwatini, The Gambia, Republic of the Congo; Western Sahara should be optional
+- Shake text box if a country is already in the list (or perhaps in a different continent)
