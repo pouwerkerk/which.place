@@ -411,6 +411,31 @@ function App() {
               }}
             />
           </div>
+          <div className="guess-overlay">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                submitGuess();
+              }}
+            >
+              <label className="sr-only" htmlFor="guess">
+                Enter a country or state name
+              </label>
+              <input
+                id="guess"
+                type="text"
+                autoComplete="off"
+                placeholder="Type a name and hit enter…"
+                value={guess}
+                onChange={(event) => setGuess(event.target.value)}
+                disabled={allCleared || isLoading}
+              />
+              <button type="submit" disabled={allCleared || isLoading}>
+                Submit
+              </button>
+            </form>
+            {feedback && <p className="feedback">{feedback}</p>}
+          </div>
           <div className="map-meta">
             <p>{mode.instructions}</p>
             {hoveredName && (
@@ -442,33 +467,6 @@ function App() {
                 Reset
               </button>
             </div>
-          </div>
-
-          <div className="input-card">
-            <label htmlFor="guess">Enter a name</label>
-            <input
-              id="guess"
-              type="text"
-              autoComplete="off"
-              placeholder="e.g., California"
-              value={guess}
-              onChange={(event) => setGuess(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  submitGuess();
-                }
-              }}
-              disabled={allCleared || isLoading}
-            />
-            <button
-              type="button"
-              onClick={submitGuess}
-              disabled={allCleared || isLoading}
-            >
-              Submit
-            </button>
-            {feedback && <p className="feedback">{feedback}</p>}
           </div>
 
           <div className="progress-card">

@@ -98,7 +98,6 @@
 }
 
 .timer-card,
-.input-card,
 .progress-card {
   background: #ffffff;
   border: 1px solid #e2e8f0;
@@ -108,6 +107,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+}
+
+.progress-card {
+  margin-top: 0.25rem;
 }
 
 .timer-card .label {
@@ -153,28 +156,6 @@ button.secondary {
   background: #e2e8f0;
   color: #0f172a;
   font-weight: 500;
-}
-
-.input-card label {
-  font-weight: 600;
-}
-
-.input-card input {
-  padding: 0.6rem 0.75rem;
-  border: 1px solid #94a3b8;
-  border-radius: 0.65rem;
-  font-size: 1rem;
-}
-
-.input-card input:focus {
-  outline: 2px solid rgba(14, 165, 233, 0.45);
-  border-color: transparent;
-}
-
-.feedback {
-  margin: 0;
-  font-size: 0.9rem;
-  color: #0369a1;
 }
 
 .progress-header {
@@ -227,6 +208,65 @@ button.secondary {
   border: 1px solid #e2e8f0;
 }
 
+.guess-overlay {
+  position: absolute;
+  bottom: 2.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.85rem 1.1rem;
+  border-radius: 1rem;
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 18px 30px rgba(2, 6, 23, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  width: min(460px, 90%);
+}
+
+.guess-overlay form {
+  display: flex;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.guess-overlay input {
+  flex: 1;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.75rem;
+  border: none;
+  font-size: 1rem;
+  background: rgba(241, 245, 249, 0.95);
+  color: #0f172a;
+}
+
+.guess-overlay input:focus {
+  outline: 3px solid rgba(14, 165, 233, 0.75);
+}
+
+.guess-overlay button {
+  white-space: nowrap;
+}
+
+.feedback {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #bae6fd;
+  text-align: center;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
 @media (max-width: 1080px) {
   .app__content {
     flex-direction: column;
@@ -243,5 +283,14 @@ button.secondary {
 
   .sidebar > * {
     flex: 1 1 320px;
+  }
+
+  .guess-overlay {
+    position: static;
+    transform: none;
+    width: 100%;
+    box-shadow: none;
+    background: rgba(15, 23, 42, 0.7);
+    margin: 1rem 0;
   }
 }
