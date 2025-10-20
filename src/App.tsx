@@ -189,12 +189,12 @@ function App() {
   );
 
   const hoveredName = useMemo(() => {
-    if (!hoveredId) {
+    if (!hoveredId || !guessedIds.has(hoveredId)) {
       return null;
     }
     const region = regions.find((item) => item.id === hoveredId);
     return region?.name ?? null;
-  }, [hoveredId, regions]);
+  }, [hoveredId, regions, guessedIds]);
 
   const loadModeData = useCallback(async (selectedMode: GameMode) => {
     setIsLoading(true);
@@ -392,11 +392,14 @@ function App() {
                 ).properties;
                 return guessedIds.has(props?.__regionId ?? "") ? 0.03 : 0.01;
               }}
-              polygonLabel={(feature) =>
-                (
+              polygonLabel={(feature) => {
+                const props = (
                   feature as Feature<SupportedGeometry, RegionProperties>
-                ).properties?.__displayName
-              }
+                ).properties;
+                return guessedIds.has(props?.__regionId ?? "")
+                  ? props?.__displayName ?? ""
+                  : "";
+              }}
               onPolygonHover={(feature) => {
                 const typed = feature as
                   | Feature<SupportedGeometry, RegionProperties>
