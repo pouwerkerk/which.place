@@ -18,8 +18,7 @@ const EARTH_TEXTURE =
   "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg";
 const EARTH_BUMP =
   "https://unpkg.com/three-globe/example/img/earth-topology.png";
-const STARFIELD =
-  "https://unpkg.com/three-globe/example/img/night-sky.png";
+const STARFIELD = "https://unpkg.com/three-globe/example/img/night-sky.png";
 
 type GameMode = {
   id: string;
@@ -76,7 +75,9 @@ const COUNTRY_ALIASES: Record<string, string[]> = {
 
 const COUNTRY_META_BY_ISO_N3: Map<string, CountryMeta> = new Map(
   worldCountries
-    .filter((entry: any) => typeof entry.ccn3 === "string" && entry.ccn3.length > 0)
+    .filter(
+      (entry: any) => typeof entry.ccn3 === "string" && entry.ccn3.length > 0
+    )
     .map((entry: any) => [
       entry.ccn3.padStart(3, "0"),
       {
@@ -87,12 +88,13 @@ const COUNTRY_META_BY_ISO_N3: Map<string, CountryMeta> = new Map(
         officialName:
           typeof entry.name?.official === "string" ? entry.name.official : null,
         altSpellings: Array.isArray(entry.altSpellings)
-          ? entry.altSpellings.filter((value: unknown): value is string =>
-              typeof value === "string" && value.trim().length > 0,
+          ? entry.altSpellings.filter(
+              (value: unknown): value is string =>
+                typeof value === "string" && value.trim().length > 0
             )
           : [],
       } satisfies CountryMeta,
-    ]),
+    ])
 );
 
 const CONTINENT_FILTERS: Record<string, (region: GameRegion) => boolean> = {
@@ -110,9 +112,7 @@ const CONTINENT_FILTERS: Record<string, (region: GameRegion) => boolean> = {
       "Northern America",
       "Caribbean",
       "Central America",
-    ].includes(
-      subregion,
-    );
+    ].includes(subregion);
   },
   "South America": (region) =>
     region.feature.properties?.__continent === "Americas" &&
@@ -145,15 +145,21 @@ const worldAliasProvider = (feature: Feature<SupportedGeometry>) => {
 };
 
 const STATE_ALIASES: Record<string, string[]> = {
-  "District of Columbia": ["Washington DC", "Washington D.C.", "Washington, D.C."],
+  "District of Columbia": [
+    "Washington DC",
+    "Washington D.C.",
+    "Washington, D.C.",
+  ],
 };
 
-const loadUsStates = async (): Promise<FeatureCollection<SupportedGeometry>> => {
+const loadUsStates = async (): Promise<
+  FeatureCollection<SupportedGeometry>
+> => {
   const topoModule = await import("us-atlas/states-10m.json?json");
   const topology = topoModule.default as Topology;
   const collection = topoFeature(
     topology,
-    (topology.objects as Record<string, unknown>)["states"] as any,
+    (topology.objects as Record<string, unknown>)["states"] as any
   ) as unknown as FeatureCollection<SupportedGeometry>;
 
   return {
@@ -167,25 +173,26 @@ const loadUsStates = async (): Promise<FeatureCollection<SupportedGeometry>> => 
   };
 };
 
-const loadWorldCountries =
-  async (): Promise<FeatureCollection<SupportedGeometry>> => {
-    const topoModule = await import("world-atlas/countries-110m.json?json");
-    const topology = topoModule.default as Topology;
-    const collection = topoFeature(
-      topology,
-      (topology.objects as Record<string, unknown>)["countries"] as any,
-    ) as unknown as FeatureCollection<SupportedGeometry>;
+const loadWorldCountries = async (): Promise<
+  FeatureCollection<SupportedGeometry>
+> => {
+  const topoModule = await import("world-atlas/countries-110m.json?json");
+  const topology = topoModule.default as Topology;
+  const collection = topoFeature(
+    topology,
+    (topology.objects as Record<string, unknown>)["countries"] as any
+  ) as unknown as FeatureCollection<SupportedGeometry>;
 
-    return {
-      type: "FeatureCollection",
-      features: collection.features.map((item) => ({
-        ...item,
-        properties: {
-          ...(item.properties ?? {}),
-        },
-      })),
-    };
+  return {
+    type: "FeatureCollection",
+    features: collection.features.map((item) => ({
+      ...item,
+      properties: {
+        ...(item.properties ?? {}),
+      },
+    })),
   };
+};
 
 const GAME_MODES: GameMode[] = [
   {
@@ -200,7 +207,14 @@ const GAME_MODES: GameMode[] = [
       return STATE_ALIASES[name] ?? [];
     },
     optionalRegionIds: ["72"],
-    optionalRegionNames: ["Puerto Rico"],
+    optionalRegionNames: [
+      "American Samoa",
+      "Commonwealth of the Northern Mariana Islands",
+      "District of Columbia",
+      "Guam",
+      "Puerto Rico",
+      "United States Virgin Islands",
+    ],
   },
   {
     id: "world-countries",
@@ -320,7 +334,7 @@ function App() {
   const [isRunning, setIsRunning] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [highlightMap, setHighlightMap] = useState<Map<string, number>>(
-    () => new Map(),
+    () => new Map()
   );
   const debugMode = useMemo(() => {
     if (typeof window === "undefined") {
@@ -334,33 +348,33 @@ function App() {
 
   const requiredRegions = useMemo(
     () => regions.filter((region) => !region.feature.properties?.__optional),
-    [regions],
+    [regions]
   );
 
   const optionalRegions = useMemo(
     () => regions.filter((region) => region.feature.properties?.__optional),
-    [regions],
+    [regions]
   );
 
   const guessedRequiredRegions = useMemo(
     () => requiredRegions.filter((region) => guessedIds.has(region.id)),
-    [requiredRegions, guessedIds],
+    [requiredRegions, guessedIds]
   );
 
   const guessedOptionalRegions = useMemo(
     () => optionalRegions.filter((region) => guessedIds.has(region.id)),
-    [optionalRegions, guessedIds],
+    [optionalRegions, guessedIds]
   );
 
   const completedRegions = useMemo(() => {
     return [...guessedRequiredRegions, ...guessedOptionalRegions].sort((a, b) =>
-      a.name.localeCompare(b.name),
+      a.name.localeCompare(b.name)
     );
   }, [guessedRequiredRegions, guessedOptionalRegions]);
 
   const remainingRequiredRegions = useMemo(
     () => requiredRegions.filter((region) => !guessedIds.has(region.id)),
-    [requiredRegions, guessedIds],
+    [requiredRegions, guessedIds]
   );
 
   const requiredCount = requiredRegions.length;
@@ -379,101 +393,104 @@ function App() {
     return region?.name ?? null;
   }, [hoveredId, regions, guessedIds]);
 
-  const loadModeData = useCallback(async (selectedMode: GameMode) => {
-    setIsLoading(true);
-    setFeedback(null);
-    setIsRunning(false);
-    resetTimer();
-    setGuessedIds(new Set());
-    setGuess("");
-    setRevealed(false);
+  const loadModeData = useCallback(
+    async (selectedMode: GameMode) => {
+      setIsLoading(true);
+      setFeedback(null);
+      setIsRunning(false);
+      resetTimer();
+      setGuessedIds(new Set());
+      setGuess("");
+      setRevealed(false);
 
-    const collection = await selectedMode.loadData();
+      const collection = await selectedMode.loadData();
 
-    const optionalIdSet = new Set<string>();
-    for (const value of selectedMode.optionalRegionIds ?? []) {
-      const trimmed = value.trim();
-      if (!trimmed) {
-        continue;
-      }
-      optionalIdSet.add(trimmed);
-      optionalIdSet.add(trimmed.padStart(3, "0"));
-      optionalIdSet.add(trimmed.padStart(2, "0"));
-    }
-    const optionalNameSet = new Set<string>(
-      (selectedMode.optionalRegionNames ?? [])
-        .map((entry) => normalizeName(entry))
-        .filter((entry) => entry.length > 0),
-    );
-
-    const nextRegions: GameRegion[] = collection.features.map(
-      (rawFeature, index) => {
-        const feature = {
-          ...rawFeature,
-          properties: {
-            ...(rawFeature.properties ?? {}),
-          },
-        } as Feature<SupportedGeometry, RegionProperties>;
-
-        const props = feature.properties ?? {};
-        const id =
-          (typeof rawFeature.id === "string" && rawFeature.id) ||
-          String(props?.geoid ?? props?.postal ?? index);
-        const nameCandidate =
-          (typeof props?.name === "string" && props.name) ||
-          (typeof props?.ADMIN === "string" && props.ADMIN) ||
-          (typeof props?.Name === "string" && props.Name) ||
-          `Region ${index + 1}`;
-        const name = nameCandidate.trim();
-        const normalizedName = normalizeName(name);
-        const normalizedId = id.padStart(3, "0");
-
-        const countryMeta = COUNTRY_META_BY_ISO_N3.get(normalizedId);
-        const isOptional =
-          optionalIdSet.has(id) ||
-          optionalIdSet.has(normalizedId) ||
-          optionalNameSet.has(normalizedName);
-
-        feature.properties = {
-          ...feature.properties,
-          __regionId: id,
-          __displayName: name,
-          __continent: countryMeta?.continent ?? null,
-          __subregion: countryMeta?.subregion ?? null,
-          __optional: isOptional,
-        };
-
-        const matchers = new Set<string>();
-        matchers.add(normalizeName(name));
-
-        if (selectedMode.aliasProvider) {
-          selectedMode
-            .aliasProvider(feature)
-            .forEach((alias) => matchers.add(normalizeName(alias)));
+      const optionalIdSet = new Set<string>();
+      for (const value of selectedMode.optionalRegionIds ?? []) {
+        const trimmed = value.trim();
+        if (!trimmed) {
+          continue;
         }
+        optionalIdSet.add(trimmed);
+        optionalIdSet.add(trimmed.padStart(3, "0"));
+        optionalIdSet.add(trimmed.padStart(2, "0"));
+      }
+      const optionalNameSet = new Set<string>(
+        (selectedMode.optionalRegionNames ?? [])
+          .map((entry) => normalizeName(entry))
+          .filter((entry) => entry.length > 0)
+      );
 
-        return {
-          id,
-          name,
-          feature,
-          matchers: Array.from(matchers).filter(Boolean),
-        };
-      },
-    );
+      const nextRegions: GameRegion[] = collection.features.map(
+        (rawFeature, index) => {
+          const feature = {
+            ...rawFeature,
+            properties: {
+              ...(rawFeature.properties ?? {}),
+            },
+          } as Feature<SupportedGeometry, RegionProperties>;
 
-    let filteredRegions = nextRegions;
-    if (selectedMode.regionFilter) {
-      filteredRegions = filteredRegions.filter(selectedMode.regionFilter);
-    }
+          const props = feature.properties ?? {};
+          const id =
+            (typeof rawFeature.id === "string" && rawFeature.id) ||
+            String(props?.geoid ?? props?.postal ?? index);
+          const nameCandidate =
+            (typeof props?.name === "string" && props.name) ||
+            (typeof props?.ADMIN === "string" && props.ADMIN) ||
+            (typeof props?.Name === "string" && props.Name) ||
+            `Region ${index + 1}`;
+          const name = nameCandidate.trim();
+          const normalizedName = normalizeName(name);
+          const normalizedId = id.padStart(3, "0");
 
-    filteredRegions.sort((a, b) => a.name.localeCompare(b.name));
-    setRegions(filteredRegions);
-    setIsLoading(false);
+          const countryMeta = COUNTRY_META_BY_ISO_N3.get(normalizedId);
+          const isOptional =
+            optionalIdSet.has(id) ||
+            optionalIdSet.has(normalizedId) ||
+            optionalNameSet.has(normalizedName);
 
-    window.setTimeout(() => {
-      globeRef.current?.pointOfView(selectedMode.initialView, 1000);
-    }, 150);
-  }, [resetTimer]);
+          feature.properties = {
+            ...feature.properties,
+            __regionId: id,
+            __displayName: name,
+            __continent: countryMeta?.continent ?? null,
+            __subregion: countryMeta?.subregion ?? null,
+            __optional: isOptional,
+          };
+
+          const matchers = new Set<string>();
+          matchers.add(normalizeName(name));
+
+          if (selectedMode.aliasProvider) {
+            selectedMode
+              .aliasProvider(feature)
+              .forEach((alias) => matchers.add(normalizeName(alias)));
+          }
+
+          return {
+            id,
+            name,
+            feature,
+            matchers: Array.from(matchers).filter(Boolean),
+          };
+        }
+      );
+
+      let filteredRegions = nextRegions;
+      if (selectedMode.regionFilter) {
+        filteredRegions = filteredRegions.filter(selectedMode.regionFilter);
+      }
+
+      filteredRegions.sort((a, b) => a.name.localeCompare(b.name));
+      setRegions(filteredRegions);
+      setIsLoading(false);
+
+      window.setTimeout(() => {
+        globeRef.current?.pointOfView(selectedMode.initialView, 1000);
+      }, 150);
+    },
+    [resetTimer]
+  );
 
   useEffect(() => {
     loadModeData(mode).catch((error) => {
@@ -502,7 +519,7 @@ function App() {
       const target = regions.find(
         (region) =>
           !guessedIds.has(region.id) &&
-          region.matchers.some((matcher) => matcher === normalized),
+          region.matchers.some((matcher) => matcher === normalized)
       );
 
       if (!target) {
@@ -519,7 +536,7 @@ function App() {
         setIsRunning(true);
       }
     },
-    [guess, regions, guessedIds, isRunning],
+    [guess, regions, guessedIds, isRunning]
   );
 
   const handleGuessChange = useCallback(
@@ -533,14 +550,14 @@ function App() {
       const match = regions.find(
         (region) =>
           !guessedIds.has(region.id) &&
-          region.matchers.some((matcher) => matcher === normalized),
+          region.matchers.some((matcher) => matcher === normalized)
       );
 
       if (match) {
         submitGuess(value);
       }
     },
-    [regions, guessedIds, submitGuess],
+    [regions, guessedIds, submitGuess]
   );
 
   const handleReset = useCallback(() => {
@@ -556,13 +573,13 @@ function App() {
   const handleModeChange = useCallback(
     (event: React.ChangeEvent<HTMLSelectElement>) => {
       const nextMode = GAME_MODES.find(
-        (item) => item.id === event.target.value,
+        (item) => item.id === event.target.value
       );
       if (nextMode && nextMode.id !== mode.id) {
         setMode(nextMode);
       }
     },
-    [mode.id],
+    [mode.id]
   );
 
   const handleReveal = useCallback(() => {
@@ -590,11 +607,9 @@ function App() {
         }
         return next;
       });
-      setFeedback(
-        `Debug: ${wasMarked ? "Unmarked" : "Marked"} ${region.name}`,
-      );
+      setFeedback(`Debug: ${wasMarked ? "Unmarked" : "Marked"} ${region.name}`);
     },
-    [debugMode, guessedIds],
+    [debugMode, guessedIds]
   );
 
   const focusRegion = useCallback(
@@ -642,7 +657,7 @@ function App() {
         }
         const [lng, lat] = coord;
         const latRad = lat * toRad;
-        let deltaLng = (lng * toRad) - centerLngRad;
+        let deltaLng = lng * toRad - centerLngRad;
         deltaLng = ((deltaLng + Math.PI) % (2 * Math.PI)) - Math.PI;
         const deltaLat = latRad - centerLatRad;
         const sinLat = Math.sin(deltaLat / 2);
@@ -650,7 +665,8 @@ function App() {
         const a =
           sinLat * sinLat +
           Math.cos(centerLatRad) * Math.cos(latRad) * sinLng * sinLng;
-        const angle = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+        const angle =
+          2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
         if (angle > maxAngle) {
           maxAngle = angle;
         }
@@ -658,7 +674,8 @@ function App() {
 
       const camera = globeRef.current?.camera?.();
       const fovYRad = ((camera?.fov ?? 60) * Math.PI) / 180;
-      const aspect = camera?.aspect ??
+      const aspect =
+        camera?.aspect ??
         (typeof window !== "undefined" && window.innerHeight > 0
           ? window.innerWidth / window.innerHeight
           : 1);
@@ -675,7 +692,7 @@ function App() {
 
       globeRef.current?.pointOfView(
         { lat: centerLat, lng: centerLng, altitude },
-        1200,
+        1200
       );
       setHoveredId(region.id);
       const expiresAt = Date.now() + 3000;
@@ -698,7 +715,7 @@ function App() {
         }, 3100);
       }
     },
-    [setHoveredId],
+    [setHoveredId]
   );
 
   const isRegionHighlighted = useCallback(
@@ -706,7 +723,7 @@ function App() {
       const expiry = highlightMap.get(regionId);
       return typeof expiry === "number" && expiry > Date.now();
     },
-    [highlightMap],
+    [highlightMap]
   );
 
   return (
@@ -764,9 +781,10 @@ function App() {
                 : "";
             }}
             onPolygonHover={(feature) => {
-              const typed = feature as
-                | Feature<SupportedGeometry, RegionProperties>
-                | null;
+              const typed = feature as Feature<
+                SupportedGeometry,
+                RegionProperties
+              > | null;
               setHoveredId(typed?.properties?.__regionId ?? null);
             }}
             onGlobeReady={() => {
@@ -831,7 +849,7 @@ function App() {
                     progressTotal === 0
                       ? "0%"
                       : `${Math.round(
-                          (completedDisplayCount / progressTotal) * 100,
+                          (completedDisplayCount / progressTotal) * 100
                         )}%`,
                 }}
               />
@@ -903,7 +921,9 @@ function App() {
                             onClick={(event) => event.stopPropagation()}
                           />
                         )}
-                        <span className="region-toggle__label">{region.name}</span>
+                        <span className="region-toggle__label">
+                          {region.name}
+                        </span>
                       </button>
                     </li>
                   ))}
