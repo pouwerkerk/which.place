@@ -9,6 +9,7 @@ import type {
 } from "geojson";
 import { feature as topoFeature } from "topojson-client";
 import type { Topology } from "topojson-specification";
+import worldCountries from "world-countries";
 import "./App.css";
 
 type SupportedGeometry = Polygon | MultiPolygon;
@@ -21,13 +22,14 @@ const STARFIELD =
   "https://unpkg.com/three-globe/example/img/night-sky.png";
 
 type GameMode = {
-  id: "usa-states" | "world-countries";
+  id: string;
   label: string;
   instructions: string;
   initialView: { lat: number; lng: number; altitude: number };
   revealNoun: string;
   loadData: () => Promise<FeatureCollection<SupportedGeometry>>;
   aliasProvider?: (feature: Feature<SupportedGeometry>) => string[];
+  regionFilter?: (region: GameRegion) => boolean;
 };
 
 type GameRegion = {
@@ -40,6 +42,78 @@ type GameRegion = {
 type RegionProperties = GeoJsonProperties & {
   __regionId: string;
   __displayName: string;
+  __continent?: string | null;
+  __subregion?: string | null;
+};
+
+type CountryMeta = {
+  continent: string | null;
+  subregion: string | null;
+  commonName: string | null;
+  officialName: string | null;
+  altSpellings: string[];
+};
+
+const COUNTRY_META_BY_ISO_N3: Map<string, CountryMeta> = new Map(
+  worldCountries
+    .filter((entry: any) => typeof entry.ccn3 === "string" && entry.ccn3.length > 0)
+    .map((entry: any) => [
+      entry.ccn3.padStart(3, "0"),
+      {
+        continent: typeof entry.region === "string" ? entry.region : null,
+        subregion: typeof entry.subregion === "string" ? entry.subregion : null,
+        commonName:
+          typeof entry.name?.common === "string" ? entry.name.common : null,
+        officialName:
+          typeof entry.name?.official === "string" ? entry.name.official : null,
+        altSpellings: Array.isArray(entry.altSpellings)
+          ? entry.altSpellings.filter((value: unknown): value is string =>
+              typeof value === "string" && value.trim().length > 0,
+            )
+          : [],
+      } satisfies CountryMeta,
+    ]),
+);
+
+const CONTINENT_FILTERS: Record<string, (region: GameRegion) => boolean> = {
+  Africa: (region) => region.feature.properties?.__continent === "Africa",
+  Asia: (region) => region.feature.properties?.__continent === "Asia",
+  Europe: (region) => region.feature.properties?.__continent === "Europe",
+  "North America": (region) => {
+    const continent = region.feature.properties?.__continent;
+    const subregion = region.feature.properties?.__subregion ?? "";
+    if (continent !== "Americas") {
+      return false;
+    }
+    return ["Northern America", "Caribbean", "Central America"].includes(
+      subregion,
+    );
+  },
+  "South America": (region) =>
+    region.feature.properties?.__continent === "Americas" &&
+    region.feature.properties?.__subregion === "South America",
+  Oceania: (region) => region.feature.properties?.__continent === "Oceania",
+};
+
+const worldAliasProvider = (feature: Feature<SupportedGeometry>) => {
+  const aliases = new Set<string>();
+  const rawId =
+    (typeof feature.id === "string" && feature.id) ||
+    (typeof feature.properties?.__regionId === "string"
+      ? feature.properties?.__regionId
+      : "");
+  const meta = COUNTRY_META_BY_ISO_N3.get(rawId.padStart(3, "0"));
+  if (!meta) {
+    return [] as string[];
+  }
+  if (meta.commonName) {
+    aliases.add(meta.commonName);
+  }
+  if (meta.officialName) {
+    aliases.add(meta.officialName);
+  }
+  meta.altSpellings.forEach((value) => aliases.add(value));
+  return Array.from(aliases);
 };
 
 const STATE_ALIASES: Record<string, string[]> = {
@@ -105,6 +179,67 @@ const GAME_MODES: GameMode[] = [
     initialView: { lat: 10, lng: 15, altitude: 2.9 },
     revealNoun: "countries",
     loadData: loadWorldCountries,
+    aliasProvider: worldAliasProvider,
+  },
+  {
+    id: "continent-africa",
+    label: "Africa · Countries",
+    instructions: "Race through every African nation.",
+    initialView: { lat: 7, lng: 21, altitude: 2.7 },
+    revealNoun: "countries",
+    loadData: loadWorldCountries,
+    aliasProvider: worldAliasProvider,
+    regionFilter: CONTINENT_FILTERS["Africa"],
+  },
+  {
+    id: "continent-asia",
+    label: "Asia · Countries",
+    instructions: "How fast can you cover Asia?",
+    initialView: { lat: 29, lng: 95, altitude: 2.8 },
+    revealNoun: "countries",
+    loadData: loadWorldCountries,
+    aliasProvider: worldAliasProvider,
+    regionFilter: CONTINENT_FILTERS["Asia"],
+  },
+  {
+    id: "continent-europe",
+    label: "Europe · Countries",
+    instructions: "Name every country in Europe.",
+    initialView: { lat: 54, lng: 15, altitude: 3 },
+    revealNoun: "countries",
+    loadData: loadWorldCountries,
+    aliasProvider: worldAliasProvider,
+    regionFilter: CONTINENT_FILTERS["Europe"],
+  },
+  {
+    id: "continent-north-america",
+    label: "North America · Countries",
+    instructions: "From Canada to the Caribbean, list them all.",
+    initialView: { lat: 30, lng: -90, altitude: 2.7 },
+    revealNoun: "countries",
+    loadData: loadWorldCountries,
+    aliasProvider: worldAliasProvider,
+    regionFilter: CONTINENT_FILTERS["North America"],
+  },
+  {
+    id: "continent-south-america",
+    label: "South America · Countries",
+    instructions: "Conquer every country in South America.",
+    initialView: { lat: -15, lng: -60, altitude: 2.7 },
+    revealNoun: "countries",
+    loadData: loadWorldCountries,
+    aliasProvider: worldAliasProvider,
+    regionFilter: CONTINENT_FILTERS["South America"],
+  },
+  {
+    id: "continent-oceania",
+    label: "Oceania · Countries",
+    instructions: "Island-hop through Oceania's nations.",
+    initialView: { lat: -20, lng: 140, altitude: 2.9 },
+    revealNoun: "countries",
+    loadData: loadWorldCountries,
+    aliasProvider: worldAliasProvider,
+    regionFilter: CONTINENT_FILTERS["Oceania"],
   },
 ];
 
@@ -217,10 +352,14 @@ function App() {
           `Region ${index + 1}`;
         const name = nameCandidate.trim();
 
+        const countryMeta = COUNTRY_META_BY_ISO_N3.get(id.padStart(3, "0"));
+
         feature.properties = {
           ...feature.properties,
           __regionId: id,
           __displayName: name,
+          __continent: countryMeta?.continent ?? null,
+          __subregion: countryMeta?.subregion ?? null,
         };
 
         const matchers = new Set<string>();
@@ -241,8 +380,13 @@ function App() {
       },
     );
 
-    nextRegions.sort((a, b) => a.name.localeCompare(b.name));
-    setRegions(nextRegions);
+    let filteredRegions = nextRegions;
+    if (selectedMode.regionFilter) {
+      filteredRegions = filteredRegions.filter(selectedMode.regionFilter);
+    }
+
+    filteredRegions.sort((a, b) => a.name.localeCompare(b.name));
+    setRegions(filteredRegions);
     setIsLoading(false);
 
     window.setTimeout(() => {
