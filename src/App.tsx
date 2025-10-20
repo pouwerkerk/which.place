@@ -20,6 +20,33 @@ const EARTH_BUMP =
   "https://unpkg.com/three-globe/example/img/earth-topology.png";
 const STARFIELD = "https://unpkg.com/three-globe/example/img/night-sky.png";
 
+const resolveMouseButton = (event: any): number | null => {
+  if (!event) {
+    return null;
+  }
+  const primaryButton = typeof event.button === "number" ? event.button : null;
+  const sourceEvent =
+    event.nativeEvent ?? event.sourceEvent ?? event.pointerEvent ?? null;
+  const buttonFromSource = sourceEvent ? sourceEvent.button : null;
+  const ctrlKey = Boolean(event.ctrlKey || sourceEvent?.ctrlKey);
+  const metaKey = Boolean(event.metaKey || sourceEvent?.metaKey);
+  const resolvedButton =
+    primaryButton ??
+    (typeof buttonFromSource === "number" ? buttonFromSource : null);
+
+  if (
+    (resolvedButton === 0 || resolvedButton === null) &&
+    (ctrlKey || metaKey)
+  ) {
+    return 2;
+  }
+
+  if (typeof resolvedButton === "number") {
+    return resolvedButton;
+  }
+  return null;
+};
+
 type GameMode = {
   id: string;
   label: string;
@@ -337,6 +364,7 @@ function App() {
   const [highlightMap, setHighlightMap] = useState<Map<string, number>>(
     () => new Map()
   );
+  const [pendingReveal, setPendingReveal] = useState<GameRegion | null>(null);
   const debugMode = useMemo(() => {
     if (typeof window === "undefined") {
       return false;
@@ -361,6 +389,14 @@ function App() {
     () => regions.filter((region) => region.feature.properties?.__optional),
     [regions]
   );
+
+  const regionById = useMemo(() => {
+    const map = new Map<string, GameRegion>();
+    regions.forEach((region) => {
+      map.set(region.id, region);
+    });
+    return map;
+  }, [regions]);
 
   const guessedRequiredRegions = useMemo(
     () => requiredRegions.filter((region) => guessedIds.has(region.id)),
@@ -408,6 +444,7 @@ function App() {
       setGuessedIds(new Set());
       setGuess("");
       setRevealed(false);
+      setPendingReveal(null);
 
       const collection = await selectedMode.loadData();
 
@@ -573,6 +610,7 @@ function App() {
     resetTimer();
     setIsRunning(false);
     setRevealed(false);
+    setPendingReveal(null);
     globeRef.current?.pointOfView(mode.initialView, 1000);
   }, [mode.initialView, resetTimer]);
 
@@ -724,6 +762,27 @@ function App() {
     [setHoveredId]
   );
 
+  const handleRevealCancel = useCallback(() => {
+    setPendingReveal(null);
+  }, []);
+
+  const handleRevealConfirm = useCallback(() => {
+    if (!pendingReveal) {
+      return;
+    }
+    focusRegion(pendingReveal);
+    setGuessedIds((prev) => {
+      if (prev.has(pendingReveal.id)) {
+        return prev;
+      }
+      const next = new Set(prev);
+      next.add(pendingReveal.id);
+      return next;
+    });
+    setFeedback(`Revealed ${pendingReveal.name}.`);
+    setPendingReveal(null);
+  }, [pendingReveal, focusRegion]);
+
   const isRegionHighlighted = useCallback(
     (regionId: string) => {
       const expiry = highlightMap.get(regionId);
@@ -763,11 +822,19 @@ function App() {
   return (
     <div className="app">
       <div className="map-panel">
-        <div className="globe-wrapper" ref={globeContainerRef}>
+        <div
+          className="globe-wrapper"
+          ref={globeContainerRef}
+          onContextMenu={(event) => event.preventDefault()}
+        >
           <Globe
             ref={globeRef}
-            height={globeDimensions.height > 0 ? globeDimensions.height : undefined}
-            width={globeDimensions.width > 0 ? globeDimensions.width : undefined}
+            height={
+              globeDimensions.height > 0 ? globeDimensions.height : undefined
+            }
+            width={
+              globeDimensions.width > 0 ? globeDimensions.width : undefined
+            }
             animateIn={true}
             globeImageUrl={EARTH_TEXTURE}
             bumpImageUrl={EARTH_BUMP}
@@ -820,6 +887,38 @@ function App() {
                 RegionProperties
               > | null;
               setHoveredId(typed?.properties?.__regionId ?? null);
+            }}
+            onPolygonClick={(feature, event) => {
+              const props = (
+                feature as Feature<SupportedGeometry, RegionProperties>
+              ).properties;
+
+              const regionId = props?.__regionId ?? "";
+              const region = regionById.get(regionId);
+              if (!region) {
+                return;
+              }
+              const button = resolveMouseButton(event);
+              if (button === 0) {
+                focusRegion(region);
+              }
+            }}
+            onPolygonRightClick={(feature, event) => {
+              const props = (
+                feature as Feature<SupportedGeometry, RegionProperties>
+              ).properties;
+              const regionId = props?.__regionId ?? "";
+              const region = regionById.get(regionId);
+              if (!region) {
+                return;
+              }
+              if (event && typeof event.stopPropagation === "function") {
+                event.stopPropagation();
+              }
+              if (event && typeof event.preventDefault === "function") {
+                event.preventDefault();
+              }
+              setPendingReveal(region);
             }}
             onGlobeReady={() => {
               globeRef.current?.pointOfView(mode.initialView, 1000);
@@ -957,6 +1056,9 @@ function App() {
                         )}
                         <span className="region-toggle__label">
                           {region.name}
+                          {region.feature.properties?.__optional && (
+                            <span className="optional-tag">Optional</span>
+                          )}
                         </span>
                       </button>
                     </li>
@@ -1001,6 +1103,39 @@ function App() {
           </form>
           {feedback && <p className="feedback">{feedback}</p>}
         </div>
+        {pendingReveal && (
+          <div
+            className="modal-backdrop"
+            role="presentation"
+            onClick={handleRevealCancel}
+          >
+            <div
+              className="modal-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="reveal-modal-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <h2 id="reveal-modal-title">Reveal this region?</h2>
+              <p>
+                Revealing will mark the answer as completed and introduce its
+                name into your list. Are you sure you want to see it now?
+              </p>
+              <div className="modal-actions">
+                <button type="button" onClick={handleRevealConfirm}>
+                  Reveal
+                </button>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={handleRevealCancel}
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
