@@ -290,33 +290,58 @@ function App() {
     }
   }, [allCleared]);
 
-  const submitGuess = useCallback(() => {
-    const normalized = normalizeName(guess);
-    if (!normalized) {
-      setFeedback("Enter a region name first.");
-      return;
-    }
+  const submitGuess = useCallback(
+    (rawGuess?: string) => {
+      const input = typeof rawGuess === "string" ? rawGuess : guess;
+      const normalized = normalizeName(input);
+      if (!normalized) {
+        setFeedback("Enter a region name first.");
+        return;
+      }
 
-    const target = regions.find(
-      (region) =>
-        !guessedIds.has(region.id) &&
-        region.matchers.some((matcher) => matcher === normalized),
-    );
+      const target = regions.find(
+        (region) =>
+          !guessedIds.has(region.id) &&
+          region.matchers.some((matcher) => matcher === normalized),
+      );
 
-    if (!target) {
-      setFeedback(`"${guess.trim()}" is not in this list.`);
-      return;
-    }
+      if (!target) {
+        setFeedback(`"${input.trim()}" is not in this list.`);
+        return;
+      }
 
-    const nextGuessed = new Set(guessedIds);
-    nextGuessed.add(target.id);
-    setGuessedIds(nextGuessed);
-    setFeedback(`Nice! ${target.name} ✅`);
-    setGuess("");
-    if (!isRunning) {
-      setIsRunning(true);
-    }
-  }, [guess, regions, guessedIds, isRunning]);
+      const nextGuessed = new Set(guessedIds);
+      nextGuessed.add(target.id);
+      setGuessedIds(nextGuessed);
+      setFeedback(`Nice! ${target.name} ✅`);
+      setGuess("");
+      if (!isRunning) {
+        setIsRunning(true);
+      }
+    },
+    [guess, regions, guessedIds, isRunning],
+  );
+
+  const handleGuessChange = useCallback(
+    (value: string) => {
+      setGuess(value);
+      const normalized = normalizeName(value);
+      if (!normalized) {
+        return;
+      }
+
+      const match = regions.find(
+        (region) =>
+          !guessedIds.has(region.id) &&
+          region.matchers.some((matcher) => matcher === normalized),
+      );
+
+      if (match) {
+        submitGuess(value);
+      }
+    },
+    [regions, guessedIds, submitGuess],
+  );
 
   const handleReset = useCallback(() => {
     setGuessedIds(new Set());
@@ -478,7 +503,7 @@ function App() {
               autoComplete="off"
               placeholder="Type a name and hit enter…"
               value={guess}
-              onChange={(event) => setGuess(event.target.value)}
+              onChange={(event) => handleGuessChange(event.target.value)}
               disabled={allCleared || isLoading}
             />
             <button type="submit" disabled={allCleared || isLoading}>
