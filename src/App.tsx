@@ -40,57 +40,7 @@ type RegionProperties = GeoJsonProperties & {
 };
 
 const STATE_ALIASES: Record<string, string[]> = {
-  Alabama: ["AL"],
-  Alaska: ["AK"],
-  Arizona: ["AZ"],
-  Arkansas: ["AR"],
-  California: ["CA"],
-  Colorado: ["CO"],
-  Connecticut: ["CT"],
-  Delaware: ["DE"],
-  Florida: ["FL"],
-  Georgia: ["GA"],
-  Hawaii: ["HI"],
-  Idaho: ["ID"],
-  Illinois: ["IL"],
-  Indiana: ["IN"],
-  Iowa: ["IA"],
-  Kansas: ["KS"],
-  Kentucky: ["KY"],
-  Louisiana: ["LA"],
-  Maine: ["ME"],
-  Maryland: ["MD"],
-  Massachusetts: ["MA"],
-  Michigan: ["MI"],
-  Minnesota: ["MN"],
-  Mississippi: ["MS"],
-  Missouri: ["MO"],
-  Montana: ["MT"],
-  Nebraska: ["NE"],
-  Nevada: ["NV"],
-  "New Hampshire": ["NH"],
-  "New Jersey": ["NJ"],
-  "New Mexico": ["NM"],
-  "New York": ["NY"],
-  "North Carolina": ["NC"],
-  "North Dakota": ["ND"],
-  Ohio: ["OH"],
-  Oklahoma: ["OK"],
-  Oregon: ["OR"],
-  Pennsylvania: ["PA"],
-  "Rhode Island": ["RI"],
-  "South Carolina": ["SC"],
-  "South Dakota": ["SD"],
-  Tennessee: ["TN"],
-  Texas: ["TX"],
-  Utah: ["UT"],
-  Vermont: ["VT"],
-  Virginia: ["VA"],
-  Washington: ["WA"],
-  "West Virginia": ["WV"],
-  Wisconsin: ["WI"],
-  Wyoming: ["WY"],
-  "District of Columbia": ["DC", "Washington DC", "Washington D.C."],
+  "District of Columbia": ["Washington DC", "Washington D.C.", "Washington, D.C."],
 };
 
 const GAME_MODES: GameMode[] = [
@@ -109,7 +59,7 @@ const GAME_MODES: GameMode[] = [
     id: "world-countries",
     label: "World · Countries",
     dataPath: "/world-countries.geojson",
-    instructions: "Name every country on the globe. ISO codes work too.",
+    instructions: "Name every country on the globe. Full names only!",
     initialView: { lat: 10, lng: 15, altitude: 2.9 },
     aliasProvider: (feature) => {
       const props = feature.properties ?? {};
@@ -119,8 +69,6 @@ const GAME_MODES: GameMode[] = [
           aliases.push(value);
         }
       };
-      maybePush((props as Record<string, unknown>)["ISO3166-1-Alpha-3"]);
-      maybePush((props as Record<string, unknown>)["ISO3166-1-Alpha-2"]);
       maybePush((props as Record<string, unknown>)["formal_en"]);
       maybePush((props as Record<string, unknown>)["formal_fr"]);
       return aliases;
@@ -245,16 +193,6 @@ function App() {
           selectedMode
             .aliasProvider(feature)
             .forEach((alias) => matchers.add(normalizeName(alias)));
-        }
-
-        if (typeof props?.postal === "string") {
-          matchers.add(normalizeName(props.postal));
-        }
-        if (typeof props?.iso_a3 === "string") {
-          matchers.add(normalizeName(props.iso_a3));
-        }
-        if (typeof props?.iso_a2 === "string") {
-          matchers.add(normalizeName(props.iso_a2));
         }
 
         return {
