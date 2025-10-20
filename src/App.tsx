@@ -67,6 +67,7 @@ const COUNTRY_ALIASES: Record<string, string[]> = {
   "156": ["china", "people's republic of china"],
   "643": ["russia", "russian federation"],
   "710": ["south africa", "republic of south africa"],
+  "214": ["dominican republic"],
 };
 
 const COUNTRY_META_BY_ISO_N3: Map<string, CountryMeta> = new Map(
@@ -100,7 +101,12 @@ const CONTINENT_FILTERS: Record<string, (region: GameRegion) => boolean> = {
     if (continent !== "Americas") {
       return false;
     }
-    return ["Northern America", "Caribbean", "Central America"].includes(
+    return [
+      "North America",
+      "Northern America",
+      "Caribbean",
+      "Central America",
+    ].includes(
       subregion,
     );
   },
