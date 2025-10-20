@@ -30,3 +30,7 @@ Both datasets stream in as compact TopoJSON bundles and are converted to GeoJSON
 - Add more difficulty settings (territories, capitals, rivers, etc.).
 - Persist best times per mode in `localStorage`.
 - Support multiplayer or head-to-head races over WebRTC/WebSockets.
+- Right click to guess the region
+- Switch to annotated region IDs
+- Add canadian provinces
+- improve styles
