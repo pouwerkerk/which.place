@@ -369,6 +369,56 @@ function App() {
     [debugMode, guessedIds],
   );
 
+  const focusRegion = useCallback(
+    (region: GameRegion) => {
+      const geometry = region.feature.geometry;
+      const points =
+        geometry.type === "Polygon"
+          ? geometry.coordinates.flat()
+          : geometry.coordinates.flat(2);
+
+      if (!points.length) {
+        return;
+      }
+
+      let minLat = Infinity;
+      let maxLat = -Infinity;
+      let minLng = Infinity;
+      let maxLng = -Infinity;
+
+      points.forEach((coord) => {
+        if (!Array.isArray(coord) || coord.length < 2) {
+          return;
+        }
+        const [lng, lat] = coord;
+        if (lat < minLat) minLat = lat;
+        if (lat > maxLat) maxLat = lat;
+        if (lng < minLng) minLng = lng;
+        if (lng > maxLng) maxLng = lng;
+      });
+
+      if (!Number.isFinite(minLat) || !Number.isFinite(maxLat)) {
+        return;
+      }
+
+      const centerLat = (minLat + maxLat) / 2;
+      const centerLng = (minLng + maxLng) / 2;
+      const latSpan = Math.max(0.01, maxLat - minLat);
+      const lngSpan = Math.max(0.01, maxLng - minLng);
+      const normalizedLngSpan =
+        lngSpan / Math.max(0.3, Math.cos((centerLat * Math.PI) / 180));
+      const span = Math.max(latSpan, normalizedLngSpan);
+      const altitude = Math.min(4.5, Math.max(1.15, span * 0.25 + 1));
+
+      globeRef.current?.pointOfView(
+        { lat: centerLat, lng: centerLng, altitude },
+        1200,
+      );
+      setHoveredId(region.id);
+    },
+    [setHoveredId],
+  );
+
   return (
     <div className="app">
       <div className="map-panel">
@@ -491,18 +541,21 @@ function App() {
             <ul className="guessed-list">
               {guessedRegions.map((region) => (
                 <li key={region.id}>
-                  {debugMode ? (
-                    <button
-                      type="button"
-                      className="region-toggle"
-                      onClick={() => handleToggleRegion(region)}
-                    >
-                      <span className="region-toggle__status">✓</span>
-                      <span>{region.name}</span>
-                    </button>
-                  ) : (
-                    region.name
-                  )}
+                  <button
+                    type="button"
+                    className="region-toggle"
+                    onClick={() => focusRegion(region)}
+                  >
+                    {debugMode && (
+                      <input
+                        type="checkbox"
+                        checked={guessedIds.has(region.id)}
+                        onChange={() => handleToggleRegion(region)}
+                        onClick={(event) => event.stopPropagation()}
+                      />
+                    )}
+                    <span className="region-toggle__label">{region.name}</span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -512,18 +565,21 @@ function App() {
                 <ul className="missed-list">
                   {remainingRegions.map((region) => (
                     <li key={region.id}>
-                      {debugMode ? (
-                        <button
-                          type="button"
-                          className="region-toggle region-toggle--missed"
-                          onClick={() => handleToggleRegion(region)}
-                        >
-                          <span className="region-toggle__status">+</span>
-                          <span>{region.name}</span>
-                        </button>
-                      ) : (
-                        region.name
-                      )}
+                      <button
+                        type="button"
+                        className="region-toggle region-toggle--missed"
+                        onClick={() => focusRegion(region)}
+                      >
+                        {debugMode && (
+                          <input
+                            type="checkbox"
+                            checked={guessedIds.has(region.id)}
+                            onChange={() => handleToggleRegion(region)}
+                            onClick={(event) => event.stopPropagation()}
+                          />
+                        )}
+                        <span className="region-toggle__label">{region.name}</span>
+                      </button>
                     </li>
                   ))}
                 </ul>
