@@ -403,12 +403,47 @@ function App() {
 
       const centerLat = (minLat + maxLat) / 2;
       const centerLng = (minLng + maxLng) / 2;
-      const latSpan = Math.max(0.01, maxLat - minLat);
-      const lngSpan = Math.max(0.01, maxLng - minLng);
-      const normalizedLngSpan =
-        lngSpan / Math.max(0.3, Math.cos((centerLat * Math.PI) / 180));
-      const span = Math.max(latSpan, normalizedLngSpan);
-      const altitude = Math.min(4.5, Math.max(1.15, span * 0.25 + 1));
+      const toRad = Math.PI / 180;
+      const centerLatRad = centerLat * toRad;
+      const centerLngRad = centerLng * toRad;
+
+      let maxAngle = 0;
+      points.forEach((coord) => {
+        if (!Array.isArray(coord) || coord.length < 2) {
+          return;
+        }
+        const [lng, lat] = coord;
+        const latRad = lat * toRad;
+        let deltaLng = (lng * toRad) - centerLngRad;
+        deltaLng = ((deltaLng + Math.PI) % (2 * Math.PI)) - Math.PI;
+        const deltaLat = latRad - centerLatRad;
+        const sinLat = Math.sin(deltaLat / 2);
+        const sinLng = Math.sin(deltaLng / 2);
+        const a =
+          sinLat * sinLat +
+          Math.cos(centerLatRad) * Math.cos(latRad) * sinLng * sinLng;
+        const angle = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
+        if (angle > maxAngle) {
+          maxAngle = angle;
+        }
+      });
+
+      const camera = globeRef.current?.camera?.();
+      const fovYRad = ((camera?.fov ?? 60) * Math.PI) / 180;
+      const aspect = camera?.aspect ??
+        (typeof window !== "undefined" && window.innerHeight > 0
+          ? window.innerWidth / window.innerHeight
+          : 1);
+      const fovXRad = 2 * Math.atan(Math.tan(fovYRad / 2) * aspect);
+      const targetFraction = 0.8;
+      const coverageY = Math.max(0.01, targetFraction * Math.tan(fovYRad / 2));
+      const coverageX = Math.max(0.01, targetFraction * Math.tan(fovXRad / 2));
+      const sinTheta = Math.sin(maxAngle);
+      const cosTheta = Math.cos(maxAngle);
+      const distanceY = cosTheta + sinTheta / coverageY;
+      const distanceX = cosTheta + sinTheta / coverageX;
+      const requiredDistance = Math.max(distanceY, distanceX, 1.05);
+      const altitude = Math.min(6, Math.max(0.65, requiredDistance - 1));
 
       globeRef.current?.pointOfView(
         { lat: centerLat, lng: centerLng, altitude },
