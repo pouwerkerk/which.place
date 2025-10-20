@@ -188,6 +188,32 @@ button.secondary {
   border: 1px solid #e2e8f0;
 }
 
+.missed-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  max-height: 200px;
+  overflow-y: auto;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.missed-list li {
+  font-size: 0.85rem;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.5rem;
+  background: rgba(251, 191, 36, 0.15);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #b45309;
+}
+
+.all-clear {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  color: #0f766e;
+  text-align: center;
+}
+
 .guess-overlay {
   position: absolute;
   bottom: 2.25rem;

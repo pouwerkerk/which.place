@@ -117,6 +117,7 @@ function App() {
   const [feedback, setFeedback] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
+  const [revealed, setRevealed] = useState(false);
   const { secondsElapsed, reset: resetTimer } = useStopwatch(isRunning);
   const globeRef = useRef<GlobeMethods>();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
@@ -151,6 +152,7 @@ function App() {
     resetTimer();
     setGuessedIds(new Set());
     setGuess("");
+    setRevealed(false);
 
     const response = await fetch(selectedMode.dataPath);
     if (!response.ok) {
@@ -287,6 +289,7 @@ function App() {
     setFeedback(null);
     resetTimer();
     setIsRunning(false);
+    setRevealed(false);
     globeRef.current?.pointOfView(mode.initialView, 1000);
   }, [mode.initialView, resetTimer]);
 
@@ -301,6 +304,16 @@ function App() {
     },
     [mode.id],
   );
+
+  const handleReveal = useCallback(() => {
+    setRevealed(true);
+    setIsRunning(false);
+    if (remaining > 0) {
+      setFeedback("Remaining regions listed on the side.");
+    } else {
+      setFeedback("Nothing left to reveal — nice work!");
+    }
+  }, [remaining]);
 
   return (
     <div className="app">
@@ -411,11 +424,34 @@ function App() {
                 }}
               />
             </div>
+            {!allCleared && !revealed && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={handleReveal}
+                disabled={isLoading}
+              >
+                Reveal missed regions
+              </button>
+            )}
             <ul className="guessed-list">
               {guessedRegions.map((region) => (
                 <li key={region.id}>{region.name}</li>
               ))}
             </ul>
+            {revealed && remainingRegions.length > 0 && (
+              <>
+                <h3>Missed</h3>
+                <ul className="missed-list">
+                  {remainingRegions.map((region) => (
+                    <li key={region.id}>{region.name}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {revealed && remainingRegions.length === 0 && (
+              <p className="all-clear">No missed regions — amazing run!</p>
+            )}
           </div>
         </div>
 
