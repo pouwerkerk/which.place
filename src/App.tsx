@@ -345,6 +345,11 @@ function App() {
   }, []);
   const { secondsElapsed, reset: resetTimer } = useStopwatch(isRunning);
   const globeRef = useRef<GlobeMethods>();
+  const globeContainerRef = useRef<HTMLDivElement | null>(null);
+  const [globeDimensions, setGlobeDimensions] = useState({
+    width: 0,
+    height: 0,
+  });
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const requiredRegions = useMemo(
@@ -727,14 +732,42 @@ function App() {
     [highlightMap]
   );
 
+  useEffect(() => {
+    const container = globeContainerRef.current;
+    if (!container || typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) {
+        return;
+      }
+      const { width, height } = entry.contentRect;
+      setGlobeDimensions((current) => {
+        if (
+          Math.abs(current.width - width) < 1 &&
+          Math.abs(current.height - height) < 1
+        ) {
+          return current;
+        }
+        return { width, height };
+      });
+    });
+
+    observer.observe(container);
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="app">
       <div className="map-panel">
-        <div className="globe-wrapper">
+        <div className="globe-wrapper" ref={globeContainerRef}>
           <Globe
             ref={globeRef}
-            height={undefined}
-            width={undefined}
+            height={globeDimensions.height > 0 ? globeDimensions.height : undefined}
+            width={globeDimensions.width > 0 ? globeDimensions.width : undefined}
             animateIn={true}
             globeImageUrl={EARTH_TEXTURE}
             bumpImageUrl={EARTH_BUMP}
