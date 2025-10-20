@@ -150,6 +150,9 @@ function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [isRunning, setIsRunning] = useState(false);
   const [revealed, setRevealed] = useState(false);
+  const [highlightMap, setHighlightMap] = useState<Map<string, number>>(
+    () => new Map(),
+  );
   const debugMode = useMemo(() => {
     if (typeof window === "undefined") {
       return false;
@@ -450,8 +453,35 @@ function App() {
         1200,
       );
       setHoveredId(region.id);
+      const expiresAt = Date.now() + 3000;
+      setHighlightMap((prev) => {
+        const next = new Map(prev);
+        next.set(region.id, expiresAt);
+        return next;
+      });
+      if (typeof window !== "undefined") {
+        window.setTimeout(() => {
+          setHighlightMap((prev) => {
+            const current = prev.get(region.id);
+            if (current !== expiresAt) {
+              return prev;
+            }
+            const next = new Map(prev);
+            next.delete(region.id);
+            return next;
+          });
+        }, 3100);
+      }
     },
     [setHoveredId],
+  );
+
+  const isRegionHighlighted = useCallback(
+    (regionId: string) => {
+      const expiry = highlightMap.get(regionId);
+      return typeof expiry === "number" && expiry > Date.now();
+    },
+    [highlightMap],
   );
 
   return (
@@ -472,17 +502,33 @@ function App() {
               const props = (
                 feature as Feature<SupportedGeometry, RegionProperties>
               ).properties;
-              return guessedIds.has(props?.__regionId ?? "")
+              const regionId = props?.__regionId ?? "";
+              if (isRegionHighlighted(regionId)) {
+                return "#facc15";
+              }
+              return guessedIds.has(regionId)
                 ? "#34d399"
                 : "rgba(148, 163, 184, 0.38)";
             }}
-            polygonSideColor={() => "rgba(30, 64, 175, 0.45)"}
+            polygonSideColor={(feature) => {
+              const props = (
+                feature as Feature<SupportedGeometry, RegionProperties>
+              ).properties;
+              const regionId = props?.__regionId ?? "";
+              return isRegionHighlighted(regionId)
+                ? "rgba(250, 204, 21, 0.75)"
+                : "rgba(30, 64, 175, 0.45)";
+            }}
             polygonStrokeColor={() => "rgba(15, 23, 42, 0.35)"}
             polygonAltitude={(feature) => {
               const props = (
                 feature as Feature<SupportedGeometry, RegionProperties>
               ).properties;
-              return guessedIds.has(props?.__regionId ?? "") ? 0.03 : 0.01;
+              const regionId = props?.__regionId ?? "";
+              if (isRegionHighlighted(regionId)) {
+                return 0.05;
+              }
+              return guessedIds.has(regionId) ? 0.03 : 0.01;
             }}
             polygonLabel={(feature) => {
               const props = (
@@ -578,8 +624,14 @@ function App() {
                 <li key={region.id}>
                   <button
                     type="button"
-                    className="region-toggle"
+                    className={`region-toggle${
+                      isRegionHighlighted(region.id)
+                        ? " region-toggle--active"
+                        : ""
+                    }`}
                     onClick={() => focusRegion(region)}
+                    onMouseEnter={() => setHoveredId(region.id)}
+                    onMouseLeave={() => setHoveredId(null)}
                   >
                     {debugMode && (
                       <input
@@ -602,8 +654,14 @@ function App() {
                     <li key={region.id}>
                       <button
                         type="button"
-                        className="region-toggle region-toggle--missed"
+                        className={`region-toggle region-toggle--missed${
+                          isRegionHighlighted(region.id)
+                            ? " region-toggle--active"
+                            : ""
+                        }`}
                         onClick={() => focusRegion(region)}
+                        onMouseEnter={() => setHoveredId(region.id)}
+                        onMouseLeave={() => setHoveredId(null)}
                       >
                         {debugMode && (
                           <input
