@@ -30,6 +30,8 @@ type GameMode = {
   loadData: () => Promise<FeatureCollection<SupportedGeometry>>;
   aliasProvider?: (feature: Feature<SupportedGeometry>) => string[];
   regionFilter?: (region: GameRegion) => boolean;
+  optionalRegionIds?: string[];
+  optionalRegionNames?: string[];
 };
 
 type GameRegion = {
@@ -44,6 +46,7 @@ type RegionProperties = GeoJsonProperties & {
   __displayName: string;
   __continent?: string | null;
   __subregion?: string | null;
+  __optional?: boolean;
 };
 
 type CountryMeta = {
@@ -68,6 +71,7 @@ const COUNTRY_ALIASES: Record<string, string[]> = {
   "643": ["russia", "russian federation"],
   "710": ["south africa", "republic of south africa"],
   "214": ["dominican republic"],
+  "275": ["palestine", "state of palestine"],
 };
 
 const COUNTRY_META_BY_ISO_N3: Map<string, CountryMeta> = new Map(
@@ -195,6 +199,8 @@ const GAME_MODES: GameMode[] = [
       const name = String(feature.properties?.name ?? "");
       return STATE_ALIASES[name] ?? [];
     },
+    optionalRegionIds: ["72"],
+    optionalRegionNames: ["Puerto Rico"],
   },
   {
     id: "world-countries",
@@ -204,6 +210,8 @@ const GAME_MODES: GameMode[] = [
     revealNoun: "countries",
     loadData: loadWorldCountries,
     aliasProvider: worldAliasProvider,
+    optionalRegionIds: ["275"],
+    optionalRegionNames: ["Palestine"],
   },
   {
     id: "continent-africa",
@@ -224,6 +232,8 @@ const GAME_MODES: GameMode[] = [
     loadData: loadWorldCountries,
     aliasProvider: worldAliasProvider,
     regionFilter: CONTINENT_FILTERS["Asia"],
+    optionalRegionIds: ["275"],
+    optionalRegionNames: ["Palestine"],
   },
   {
     id: "continent-europe",
@@ -322,20 +332,44 @@ function App() {
   const globeRef = useRef<GlobeMethods>();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  const guessedCount = guessedIds.size;
-  const totalRegions = regions.length;
-  const remaining = totalRegions - guessedCount;
-  const allCleared = totalRegions > 0 && guessedCount === totalRegions;
-
-  const guessedRegions = useMemo(
-    () => regions.filter((region) => guessedIds.has(region.id)),
-    [regions, guessedIds],
+  const requiredRegions = useMemo(
+    () => regions.filter((region) => !region.feature.properties?.__optional),
+    [regions],
   );
 
-  const remainingRegions = useMemo(
-    () => regions.filter((region) => !guessedIds.has(region.id)),
-    [regions, guessedIds],
+  const optionalRegions = useMemo(
+    () => regions.filter((region) => region.feature.properties?.__optional),
+    [regions],
   );
+
+  const guessedRequiredRegions = useMemo(
+    () => requiredRegions.filter((region) => guessedIds.has(region.id)),
+    [requiredRegions, guessedIds],
+  );
+
+  const guessedOptionalRegions = useMemo(
+    () => optionalRegions.filter((region) => guessedIds.has(region.id)),
+    [optionalRegions, guessedIds],
+  );
+
+  const completedRegions = useMemo(() => {
+    return [...guessedRequiredRegions, ...guessedOptionalRegions].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+  }, [guessedRequiredRegions, guessedOptionalRegions]);
+
+  const remainingRequiredRegions = useMemo(
+    () => requiredRegions.filter((region) => !guessedIds.has(region.id)),
+    [requiredRegions, guessedIds],
+  );
+
+  const requiredCount = requiredRegions.length;
+  const requiredGuessedCount = guessedRequiredRegions.length;
+  const optionalGuessedCount = guessedOptionalRegions.length;
+  const remainingRequiredCount = remainingRequiredRegions.length;
+  const progressTotal = requiredCount + optionalGuessedCount;
+  const completedDisplayCount = requiredGuessedCount + optionalGuessedCount;
+  const allCleared = requiredCount > 0 && remainingRequiredCount === 0;
 
   const hoveredName = useMemo(() => {
     if (!hoveredId || !guessedIds.has(hoveredId)) {
@@ -356,6 +390,22 @@ function App() {
 
     const collection = await selectedMode.loadData();
 
+    const optionalIdSet = new Set<string>();
+    for (const value of selectedMode.optionalRegionIds ?? []) {
+      const trimmed = value.trim();
+      if (!trimmed) {
+        continue;
+      }
+      optionalIdSet.add(trimmed);
+      optionalIdSet.add(trimmed.padStart(3, "0"));
+      optionalIdSet.add(trimmed.padStart(2, "0"));
+    }
+    const optionalNameSet = new Set<string>(
+      (selectedMode.optionalRegionNames ?? [])
+        .map((entry) => normalizeName(entry))
+        .filter((entry) => entry.length > 0),
+    );
+
     const nextRegions: GameRegion[] = collection.features.map(
       (rawFeature, index) => {
         const feature = {
@@ -375,8 +425,14 @@ function App() {
           (typeof props?.Name === "string" && props.Name) ||
           `Region ${index + 1}`;
         const name = nameCandidate.trim();
+        const normalizedName = normalizeName(name);
+        const normalizedId = id.padStart(3, "0");
 
-        const countryMeta = COUNTRY_META_BY_ISO_N3.get(id.padStart(3, "0"));
+        const countryMeta = COUNTRY_META_BY_ISO_N3.get(normalizedId);
+        const isOptional =
+          optionalIdSet.has(id) ||
+          optionalIdSet.has(normalizedId) ||
+          optionalNameSet.has(normalizedName);
 
         feature.properties = {
           ...feature.properties,
@@ -384,6 +440,7 @@ function App() {
           __displayName: name,
           __continent: countryMeta?.continent ?? null,
           __subregion: countryMeta?.subregion ?? null,
+          __optional: isOptional,
         };
 
         const matchers = new Set<string>();
@@ -511,12 +568,12 @@ function App() {
   const handleReveal = useCallback(() => {
     setRevealed(true);
     setIsRunning(false);
-    if (remaining > 0) {
+    if (remainingRequiredCount > 0) {
       setFeedback(`Remaining ${mode.revealNoun} listed on the side.`);
     } else {
       setFeedback("Nothing left to reveal — nice work!");
     }
-  }, [remaining, mode.revealNoun]);
+  }, [remainingRequiredCount, mode.revealNoun]);
 
   const handleToggleRegion = useCallback(
     (region: GameRegion) => {
@@ -762,18 +819,20 @@ function App() {
           <div className="progress-card">
             <div className="progress-header">
               <strong>
-                {guessedCount}/{totalRegions} complete
+                {completedDisplayCount}/{progressTotal} complete
               </strong>
-              <span>{remaining} remaining</span>
+              <span>{remainingRequiredCount} required remaining</span>
             </div>
             <div className="progress-bar">
               <div
                 className="progress-bar__fill"
                 style={{
                   width:
-                    totalRegions === 0
+                    progressTotal === 0
                       ? "0%"
-                      : `${Math.round((guessedCount / totalRegions) * 100)}%`,
+                      : `${Math.round(
+                          (completedDisplayCount / progressTotal) * 100,
+                        )}%`,
                 }}
               />
             </div>
@@ -788,7 +847,7 @@ function App() {
               </button>
             )}
             <ul className="guessed-list">
-              {guessedRegions.map((region) => (
+              {completedRegions.map((region) => (
                 <li key={region.id}>
                   <button
                     type="button"
@@ -809,16 +868,21 @@ function App() {
                         onClick={(event) => event.stopPropagation()}
                       />
                     )}
-                    <span className="region-toggle__label">{region.name}</span>
+                    <span className="region-toggle__label">
+                      {region.name}
+                      {region.feature.properties?.__optional && (
+                        <span className="optional-tag">Optional</span>
+                      )}
+                    </span>
                   </button>
                 </li>
               ))}
             </ul>
-            {revealed && remainingRegions.length > 0 && (
+            {revealed && remainingRequiredRegions.length > 0 && (
               <>
                 <h3>Missed {mode.revealNoun}</h3>
                 <ul className="missed-list">
-                  {remainingRegions.map((region) => (
+                  {remainingRequiredRegions.map((region) => (
                     <li key={region.id}>
                       <button
                         type="button"
@@ -846,7 +910,7 @@ function App() {
                 </ul>
               </>
             )}
-            {revealed && remainingRegions.length === 0 && (
+            {revealed && remainingRequiredRegions.length === 0 && (
               <p className="all-clear">No missed regions — amazing run!</p>
             )}
           </div>
