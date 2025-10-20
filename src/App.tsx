@@ -278,6 +278,7 @@ const GAME_MODES: GameMode[] = [
     loadData: loadWorldCountries,
     aliasProvider: worldAliasProvider,
     regionFilter: CONTINENT_FILTERS["South America"],
+    optionalRegionNames: ["Falkland Is."],
   },
   {
     id: "continent-oceania",
