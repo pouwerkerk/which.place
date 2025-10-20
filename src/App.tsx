@@ -341,112 +341,77 @@ function App() {
 
   return (
     <div className="app">
-      <header className="app__header">
-        <div className="brand">
-          <h1>which.place</h1>
-          <p className="tagline">How fast can you name every region?</p>
+      <div className="map-panel">
+        <div className="globe-wrapper">
+          <Globe
+            ref={globeRef}
+            height={undefined}
+            width={undefined}
+            animateIn={true}
+            globeImageUrl={EARTH_TEXTURE}
+            bumpImageUrl={EARTH_BUMP}
+            backgroundImageUrl={STARFIELD}
+            showGraticules
+            polygonsData={regions.map((region) => region.feature)}
+            polygonCapColor={(feature) => {
+              const props = (
+                feature as Feature<SupportedGeometry, RegionProperties>
+              ).properties;
+              return guessedIds.has(props?.__regionId ?? "")
+                ? "#34d399"
+                : "rgba(148, 163, 184, 0.38)";
+            }}
+            polygonSideColor={() => "rgba(30, 64, 175, 0.45)"}
+            polygonStrokeColor={() => "rgba(15, 23, 42, 0.35)"}
+            polygonAltitude={(feature) => {
+              const props = (
+                feature as Feature<SupportedGeometry, RegionProperties>
+              ).properties;
+              return guessedIds.has(props?.__regionId ?? "") ? 0.03 : 0.01;
+            }}
+            polygonLabel={(feature) => {
+              const props = (
+                feature as Feature<SupportedGeometry, RegionProperties>
+              ).properties;
+              return guessedIds.has(props?.__regionId ?? "")
+                ? props?.__displayName ?? ""
+                : "";
+            }}
+            onPolygonHover={(feature) => {
+              const typed = feature as
+                | Feature<SupportedGeometry, RegionProperties>
+                | null;
+              setHoveredId(typed?.properties?.__regionId ?? null);
+            }}
+            onGlobeReady={() => {
+              globeRef.current?.pointOfView(mode.initialView, 1000);
+            }}
+          />
         </div>
-        <div className="mode-select">
-          <label htmlFor="game-mode">Game mode</label>
-          <select
-            id="game-mode"
-            value={mode.id}
-            onChange={handleModeChange}
-            disabled={isLoading}
-          >
-            {GAME_MODES.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </header>
 
-      <main className="app__content">
-        <section className="map-panel">
-          <div className="globe-wrapper">
-            <Globe
-              ref={globeRef}
-              height={undefined}
-              width={undefined}
-              animateIn={true}
-              globeImageUrl={EARTH_TEXTURE}
-              bumpImageUrl={EARTH_BUMP}
-              backgroundImageUrl={STARFIELD}
-              showGraticules
-              polygonsData={regions.map((region) => region.feature)}
-              polygonCapColor={(feature) => {
-                const props = (
-                  feature as Feature<SupportedGeometry, RegionProperties>
-                ).properties;
-                return guessedIds.has(props?.__regionId ?? "")
-                  ? "#34d399"
-                  : "rgba(148, 163, 184, 0.38)";
-              }}
-              polygonSideColor={() => "rgba(30, 64, 175, 0.45)"}
-              polygonStrokeColor={() => "rgba(15, 23, 42, 0.35)"}
-              polygonAltitude={(feature) => {
-                const props = (
-                  feature as Feature<SupportedGeometry, RegionProperties>
-                ).properties;
-                return guessedIds.has(props?.__regionId ?? "") ? 0.03 : 0.01;
-              }}
-              polygonLabel={(feature) => {
-                const props = (
-                  feature as Feature<SupportedGeometry, RegionProperties>
-                ).properties;
-                return guessedIds.has(props?.__regionId ?? "")
-                  ? props?.__displayName ?? ""
-                  : "";
-              }}
-              onPolygonHover={(feature) => {
-                const typed = feature as
-                  | Feature<SupportedGeometry, RegionProperties>
-                  | null;
-                setHoveredId(typed?.properties?.__regionId ?? null);
-              }}
-              onGlobeReady={() => {
-                globeRef.current?.pointOfView(mode.initialView, 1000);
-              }}
-            />
+        <div className="top-overlay">
+          <div className="brand">
+            <h1>which.place</h1>
+            <p className="tagline">How fast can you name every region?</p>
           </div>
-          <div className="guess-overlay">
-            <form
-              onSubmit={(event) => {
-                event.preventDefault();
-                submitGuess();
-              }}
+          <div className="mode-select">
+            <label htmlFor="game-mode">Game mode</label>
+            <select
+              id="game-mode"
+              value={mode.id}
+              onChange={handleModeChange}
+              disabled={isLoading}
             >
-              <label className="sr-only" htmlFor="guess">
-                Enter a country or state name
-              </label>
-              <input
-                id="guess"
-                type="text"
-                autoComplete="off"
-                placeholder="Type a name and hit enter…"
-                value={guess}
-                onChange={(event) => setGuess(event.target.value)}
-                disabled={allCleared || isLoading}
-              />
-              <button type="submit" disabled={allCleared || isLoading}>
-                Submit
-              </button>
-            </form>
-            {feedback && <p className="feedback">{feedback}</p>}
+              {GAME_MODES.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
           </div>
-          <div className="map-meta">
-            <p>{mode.instructions}</p>
-            {hoveredName && (
-              <span className="hovered">
-                Looking at: <strong>{hoveredName}</strong>
-              </span>
-            )}
-          </div>
-        </section>
+        </div>
 
-        <aside className="sidebar">
+        <div className="side-overlay">
           <div className="timer-card">
             <span className="label">Timer</span>
             <strong className="time">{secondsToClock(secondsElapsed)}</strong>
@@ -459,11 +424,7 @@ function App() {
               >
                 {isRunning ? "Pause" : "Start"}
               </button>
-              <button
-                type="button"
-                onClick={handleReset}
-                className="secondary"
-              >
+              <button type="button" onClick={handleReset} className="secondary">
                 Reset
               </button>
             </div>
@@ -506,8 +467,40 @@ function App() {
               </div>
             </div>
           </div>
-        </aside>
-      </main>
+        </div>
+
+        <div className="guess-overlay">
+          <p className="instructions">{mode.instructions}</p>
+          {hoveredName && (
+            <span className="hovered">
+              Looking at: <strong>{hoveredName}</strong>
+            </span>
+          )}
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              submitGuess();
+            }}
+          >
+            <label className="sr-only" htmlFor="guess">
+              Enter a country or state name
+            </label>
+            <input
+              id="guess"
+              type="text"
+              autoComplete="off"
+              placeholder="Type a name and hit enter…"
+              value={guess}
+              onChange={(event) => setGuess(event.target.value)}
+              disabled={allCleared || isLoading}
+            />
+            <button type="submit" disabled={allCleared || isLoading}>
+              Submit
+            </button>
+          </form>
+          {feedback && <p className="feedback">{feedback}</p>}
+        </div>
+      </div>
     </div>
   );
 }
