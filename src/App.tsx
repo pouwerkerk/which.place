@@ -54,6 +54,21 @@ type CountryMeta = {
   altSpellings: string[];
 };
 
+const COUNTRY_ALIASES: Record<string, string[]> = {
+  "840": ["united states", "united states of america", "usa", "us"],
+  "124": ["canada"],
+  "036": ["australia"],
+  "356": ["india", "bharat"],
+  "250": ["france"],
+  "276": ["germany", "deutschland"],
+  "380": ["italy", "italia"],
+  "392": ["japan", "nippon", "nihon"],
+  "826": ["united kingdom", "uk", "great britain", "britain"],
+  "156": ["china", "people's republic of china"],
+  "643": ["russia", "russian federation"],
+  "710": ["south africa", "republic of south africa"],
+};
+
 const COUNTRY_META_BY_ISO_N3: Map<string, CountryMeta> = new Map(
   worldCountries
     .filter((entry: any) => typeof entry.ccn3 === "string" && entry.ccn3.length > 0)
@@ -102,17 +117,20 @@ const worldAliasProvider = (feature: Feature<SupportedGeometry>) => {
     (typeof feature.properties?.__regionId === "string"
       ? feature.properties?.__regionId
       : "");
-  const meta = COUNTRY_META_BY_ISO_N3.get(rawId.padStart(3, "0"));
-  if (!meta) {
-    return [] as string[];
-  }
-  if (meta.commonName) {
-    aliases.add(meta.commonName);
-  }
-  if (meta.officialName) {
-    aliases.add(meta.officialName);
-  }
-  meta.altSpellings.forEach((value) => aliases.add(value));
+  const isoN3 = rawId.padStart(3, "0");
+  const meta = COUNTRY_META_BY_ISO_N3.get(isoN3);
+  const configuredAliases = COUNTRY_ALIASES[isoN3] ?? [];
+
+  const addAlias = (value: string | null | undefined) => {
+    if (typeof value === "string" && value.trim().length > 0) {
+      aliases.add(value);
+    }
+  };
+
+  addAlias(meta?.commonName);
+  addAlias(meta?.officialName);
+  configuredAliases.forEach(addAlias);
+
   return Array.from(aliases);
 };
 
