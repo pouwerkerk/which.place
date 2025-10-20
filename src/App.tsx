@@ -431,7 +431,7 @@ function App() {
                 onClick={handleReveal}
                 disabled={isLoading}
               >
-                Reveal missed regions
+                Reveal missed {mode.id === "usa-states" ? "states" : "countries"}
               </button>
             )}
             <ul className="guessed-list">
@@ -441,7 +441,9 @@ function App() {
             </ul>
             {revealed && remainingRegions.length > 0 && (
               <>
-                <h3>Missed</h3>
+                <h3>
+                  Missed {mode.id === "usa-states" ? "states" : "countries"}
+                </h3>
                 <ul className="missed-list">
                   {remainingRegions.map((region) => (
                     <li key={region.id}>{region.name}</li>
