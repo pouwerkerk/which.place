@@ -144,6 +144,26 @@
 
   .region-toggle--active {
     @apply shadow-[0_0_18px_rgba(250,204,21,0.55)] bg-yellow-400/[0.18] border-yellow-400/60;
+    animation: fade-highlight 3s ease-in-out;
+  }
+
+  @keyframes fade-highlight {
+    0% {
+      opacity: 0;
+      transform: translateY(0);
+    }
+    10% {
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+    90% {
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(0);
+    }
   }
 
   .optional-tag {

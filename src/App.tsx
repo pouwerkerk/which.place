@@ -364,6 +364,9 @@ function App() {
   const [highlightMap, setHighlightMap] = useState<Map<string, number>>(
     () => new Map()
   );
+  const [highlightProgress, setHighlightProgress] = useState<Map<string, number>>(
+    () => new Map()
+  );
   const [pendingReveal, setPendingReveal] = useState<GameRegion | null>(null);
   const debugMode = useMemo(() => {
     if (typeof window === "undefined") {
@@ -549,6 +552,67 @@ function App() {
       setFeedback("🎉 All regions complete!");
     }
   }, [allCleared]);
+
+  // Animate highlight fade in/out
+  useEffect(() => {
+    if (highlightMap.size === 0) {
+      setHighlightProgress(new Map());
+      return;
+    }
+
+    const fadeInDuration = 300; // 300ms fade in
+    const fadeOutDuration = 300; // 300ms fade out
+    const totalDuration = 3000; // total 3 seconds
+    const visibleDuration = totalDuration - fadeInDuration - fadeOutDuration;
+
+    let animationFrameId: number;
+    const startTime = Date.now();
+
+    const animate = () => {
+      const now = Date.now();
+      const newProgress = new Map<string, number>();
+
+      highlightMap.forEach((expiresAt, regionId) => {
+        const timeRemaining = expiresAt - now;
+
+        if (timeRemaining <= 0) {
+          // Highlight expired
+          return;
+        }
+
+        const elapsed = totalDuration - timeRemaining;
+
+        let progress = 0;
+        if (elapsed < fadeInDuration) {
+          // Fade in
+          progress = elapsed / fadeInDuration;
+        } else if (elapsed < fadeInDuration + visibleDuration) {
+          // Fully visible
+          progress = 1;
+        } else {
+          // Fade out
+          const fadeOutElapsed = elapsed - fadeInDuration - visibleDuration;
+          progress = 1 - (fadeOutElapsed / fadeOutDuration);
+        }
+
+        newProgress.set(regionId, Math.max(0, Math.min(1, progress)));
+      });
+
+      setHighlightProgress(newProgress);
+
+      if (newProgress.size > 0) {
+        animationFrameId = requestAnimationFrame(animate);
+      }
+    };
+
+    animationFrameId = requestAnimationFrame(animate);
+
+    return () => {
+      if (animationFrameId) {
+        cancelAnimationFrame(animationFrameId);
+      }
+    };
+  }, [highlightMap]);
 
   const submitGuess = useCallback(
     (rawGuess?: string) => {
@@ -740,8 +804,9 @@ function App() {
       );
       setHoveredId(region.id);
       const expiresAt = Date.now() + 3000;
-      setHighlightMap((prev) => {
-        const next = new Map(prev);
+      // Clear all highlights and set only the new one
+      setHighlightMap(() => {
+        const next = new Map();
         next.set(region.id, expiresAt);
         return next;
       });
@@ -841,14 +906,28 @@ function App() {
             backgroundImageUrl={STARFIELD}
             showGraticules
             polygonsData={regions.map((region) => region.feature)}
+            polygonsTransitionDuration={300}
             polygonCapColor={(feature) => {
               const props = (
                 feature as Feature<SupportedGeometry, RegionProperties>
               ).properties;
               const regionId = props?.__regionId ?? "";
-              if (isRegionHighlighted(regionId)) {
-                return "#facc15";
+              const progress = highlightProgress.get(regionId) ?? 0;
+
+              if (progress > 0) {
+                // Interpolate between base color and yellow
+                const baseColor = guessedIds.has(regionId)
+                  ? [52, 211, 153] // #34d399
+                  : [148, 163, 184]; // rgb(148, 163, 184)
+                const highlightColor = [250, 204, 21]; // #facc15
+
+                const r = Math.round(baseColor[0] + (highlightColor[0] - baseColor[0]) * progress);
+                const g = Math.round(baseColor[1] + (highlightColor[1] - baseColor[1]) * progress);
+                const b = Math.round(baseColor[2] + (highlightColor[2] - baseColor[2]) * progress);
+
+                return `rgb(${r}, ${g}, ${b})`;
               }
+
               return guessedIds.has(regionId)
                 ? "#34d399"
                 : "rgba(148, 163, 184, 0.38)";
@@ -858,9 +937,22 @@ function App() {
                 feature as Feature<SupportedGeometry, RegionProperties>
               ).properties;
               const regionId = props?.__regionId ?? "";
-              return isRegionHighlighted(regionId)
-                ? "rgba(250, 204, 21, 0.75)"
-                : "rgba(30, 64, 175, 0.45)";
+              const progress = highlightProgress.get(regionId) ?? 0;
+
+              if (progress > 0) {
+                // Interpolate between base and highlight side color
+                const baseColor = [30, 64, 175]; // rgba(30, 64, 175)
+                const highlightColor = [250, 204, 21]; // rgba(250, 204, 21)
+
+                const r = Math.round(baseColor[0] + (highlightColor[0] - baseColor[0]) * progress);
+                const g = Math.round(baseColor[1] + (highlightColor[1] - baseColor[1]) * progress);
+                const b = Math.round(baseColor[2] + (highlightColor[2] - baseColor[2]) * progress);
+                const alpha = 0.45 + (0.75 - 0.45) * progress;
+
+                return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+              }
+
+              return "rgba(30, 64, 175, 0.45)";
             }}
             polygonStrokeColor={() => "rgba(15, 23, 42, 0.35)"}
             polygonAltitude={(feature) => {
