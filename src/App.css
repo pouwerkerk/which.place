@@ -1,6 +1,218 @@
+@import "tailwindcss" layer(components);
+
 @layer utilities {
   .globe-wrapper canvas {
     width: 100% !important;
     height: 100% !important;
+  }
+}
+
+@layer components {
+  .app {
+    @apply h-screen text-slate-900 relative overflow-hidden;
+  }
+
+  .map-panel {
+    @apply relative h-full w-full bg-gradient-to-br from-slate-900 via-slate-800 to-sky-500 text-slate-50;
+  }
+
+  .globe-wrapper {
+    @apply h-full;
+  }
+
+  .brand {
+    @apply flex flex-col gap-1;
+  }
+
+  .brand h1 {
+    @apply m-0 text-[1.8rem];
+  }
+
+  .brand .tagline {
+    @apply m-0 text-[#cbd5f5] text-[0.95rem];
+  }
+
+  .mode-select {
+    @apply flex flex-col gap-1.5;
+  }
+
+  .mode-select select {
+    @apply text-base py-1.5 px-2.5 rounded-lg border border-slate-400 bg-slate-900/85 text-slate-50;
+  }
+
+  .mode-select select:focus {
+    @apply outline outline-2 outline-sky-300/60;
+  }
+
+  .top-overlay {
+    @apply absolute top-6 left-6 flex items-start gap-8 px-5 py-4 rounded-2xl bg-slate-900/55 backdrop-blur-md;
+    @apply max-lg:flex-col max-lg:gap-3 max-lg:left-1/2 max-lg:-translate-x-1/2 max-lg:right-auto max-lg:w-[min(520px,90%)] max-lg:text-center;
+  }
+
+  .side-overlay {
+    @apply absolute top-6 right-6 flex flex-col gap-4 w-[min(320px,28vw)] max-h-[calc(100vh-3rem)] overflow-y-auto p-1 rounded-2xl bg-slate-900/45 backdrop-blur-sm;
+    @apply max-lg:top-auto max-lg:bottom-[9.5rem] max-lg:right-1/2 max-lg:translate-x-1/2 max-lg:w-[min(520px,90%)] max-lg:bg-slate-900/60 max-lg:max-h-[45vh];
+  }
+
+  .timer-card,
+  .progress-card {
+    @apply bg-slate-900/85 border-slate-700/85 rounded-xl px-4 py-4 shadow-[0_12px_26px_rgba(15,23,42,0.08)] flex flex-col gap-3;
+  }
+
+  .timer-card .label {
+    @apply text-xs uppercase tracking-wider text-slate-500;
+  }
+
+  .time {
+    @apply text-[2rem];
+  }
+
+  .timer-actions {
+    @apply flex gap-2;
+  }
+
+  button {
+    @apply bg-gradient-to-br from-sky-600 to-sky-500 border-0 text-white text-base font-semibold py-2 px-3.5 rounded-xl cursor-pointer transition-all;
+    @apply disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  button:not(:disabled):hover {
+    @apply -translate-y-px shadow-[0_10px_20px_rgba(14,165,233,0.3)];
+  }
+
+  button.secondary {
+    @apply bg-slate-200 text-slate-900 font-medium;
+  }
+
+  .progress-header {
+    @apply flex justify-between items-baseline text-[0.95rem];
+  }
+
+  .progress-bar {
+    @apply w-full h-2.5 rounded-full bg-slate-200 overflow-hidden;
+  }
+
+  .progress-bar__fill {
+    @apply h-full bg-gradient-to-br from-emerald-400 to-emerald-500 transition-[width] duration-200;
+  }
+
+  .progress-card h3 {
+    @apply m-0 mb-1 text-[0.95rem];
+  }
+
+  .guessed-list {
+    @apply list-none m-0 p-0 max-h-[200px] overflow-y-auto grid gap-1;
+  }
+
+  .guessed-list li {
+    @apply text-[0.85rem];
+  }
+
+  .missed-list {
+    @apply list-none mt-3 mb-0 p-0 max-h-[200px] overflow-y-auto grid gap-1;
+  }
+
+  .missed-list li {
+    @apply text-[0.85rem];
+  }
+
+  .region-toggle {
+    @apply w-full flex items-center gap-1.5 cursor-pointer py-1.5 px-1.5 rounded-xl transition-all duration-150;
+    color: inherit;
+    font: inherit;
+  }
+
+  .region-toggle:hover {
+    @apply no-underline bg-slate-200 -translate-y-px;
+  }
+
+  .region-toggle input[type="checkbox"] {
+    @apply pointer-events-auto w-4 h-4 accent-sky-600 m-0;
+  }
+
+  .region-toggle__label {
+    @apply flex-1 text-left flex items-center gap-1.5;
+  }
+
+  .region-toggle--missed {
+    @apply bg-yellow-100/15 border-amber-500/40 text-amber-700;
+  }
+
+  .region-toggle--missed:hover {
+    @apply bg-amber-500/25;
+  }
+
+  .region-toggle--active {
+    @apply shadow-[0_0_18px_rgba(250,204,21,0.55)] bg-yellow-400/[0.18] border-yellow-400/60;
+  }
+
+  .optional-tag {
+    @apply inline-flex items-center py-0.5 px-1.5 rounded-full bg-yellow-400/25 text-amber-700 text-[0.68rem] font-semibold uppercase tracking-wide;
+  }
+
+  .modal-backdrop {
+    @apply fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-8 z-20;
+  }
+
+  .modal-card {
+    @apply bg-white rounded-2xl w-[min(420px,100%)] p-7 shadow-[0_24px_48px_rgba(15,23,42,0.25)] text-slate-900 flex flex-col gap-4;
+  }
+
+  .modal-card h2 {
+    @apply m-0 text-[1.35rem];
+  }
+
+  .modal-card p {
+    @apply m-0 text-slate-700;
+  }
+
+  .modal-actions {
+    @apply flex justify-end gap-3;
+  }
+
+  .all-clear {
+    @apply mt-3 mb-0 text-[0.85rem] text-teal-700 text-center;
+  }
+
+  .guess-overlay {
+    @apply absolute bottom-9 left-1/2 -translate-x-1/2 px-5 py-5 rounded-2xl bg-slate-900/85 backdrop-blur shadow-[0_18px_30px_rgba(2,6,23,0.35)] flex flex-col items-center gap-3 w-[min(460px,90%)];
+    @apply max-lg:w-[min(520px,90%)] max-lg:bottom-6;
+  }
+
+  .guess-overlay .instructions {
+    @apply m-0 text-[0.95rem] text-sky-100 text-center;
+  }
+
+  .guess-overlay .hovered {
+    @apply text-[0.85rem] text-sky-200;
+  }
+
+  .guess-overlay form {
+    @apply flex gap-2 w-full;
+  }
+
+  .guess-overlay input {
+    @apply flex-1 py-3 px-3.5 rounded-xl border-0 text-base bg-slate-100/95 text-slate-900;
+  }
+
+  .guess-overlay input:focus {
+    @apply outline outline-[3px] outline-sky-500/75;
+  }
+
+  .guess-overlay button {
+    @apply whitespace-nowrap;
+  }
+
+  .feedback {
+    @apply m-0 text-[0.9rem] text-sky-200 text-center;
+  }
+
+  .hovered strong {
+    @apply text-amber-100;
+  }
+
+  .sr-only {
+    @apply absolute w-px h-px p-0 -m-px overflow-hidden border-0;
+    clip: rect(0, 0, 0, 0);
   }
 }

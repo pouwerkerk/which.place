@@ -820,10 +820,10 @@ function App() {
   }, []);
 
   return (
-    <div className="h-screen text-slate-900 relative overflow-hidden">
-      <div className="relative h-full w-full bg-gradient-to-br from-slate-900 via-slate-800 to-sky-500 text-slate-50">
+    <div className="app">
+      <div className="map-panel">
         <div
-          className="globe-wrapper h-full"
+          className="globe-wrapper"
           ref={globeContainerRef}
           onContextMenu={(event) => event.preventDefault()}
         >
@@ -926,19 +926,18 @@ function App() {
           />
         </div>
 
-        <div className="absolute top-6 left-6 flex items-start gap-8 px-5 py-4 rounded-2xl bg-slate-900/55 backdrop-blur-md max-lg:flex-col max-lg:gap-3 max-lg:left-1/2 max-lg:-translate-x-1/2 max-lg:right-auto max-lg:w-[min(520px,90%)] max-lg:text-center">
-          <div className="flex flex-col gap-1">
-            <h1 className="m-0 text-[1.8rem]">which.place</h1>
-            <p className="m-0 text-[#cbd5f5] text-[0.95rem]">How fast can you name every region?</p>
+        <div className="top-overlay">
+          <div className="brand">
+            <h1>which.place</h1>
+            <p className="tagline">How fast can you name every region?</p>
           </div>
-          <div className="flex flex-col gap-1.5">
+          <div className="mode-select">
             <label htmlFor="game-mode">Game mode</label>
             <select
               id="game-mode"
               value={mode.id}
               onChange={handleModeChange}
               disabled={isLoading}
-              className="text-base py-1.5 px-2.5 rounded-lg border border-slate-400 bg-slate-900/85 text-slate-50 focus:outline focus:outline-2 focus:outline-sky-300/60"
             >
               {GAME_MODES.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -949,35 +948,35 @@ function App() {
           </div>
         </div>
 
-        <div className="absolute top-6 right-6 flex flex-col gap-4 w-[min(320px,28vw)] max-h-[calc(100vh-3rem)] overflow-y-auto p-1 rounded-2xl bg-slate-900/45 backdrop-blur-sm max-lg:top-auto max-lg:bottom-[9.5rem] max-lg:right-1/2 max-lg:translate-x-1/2 max-lg:w-[min(520px,90%)] max-lg:bg-slate-900/60 max-lg:max-h-[45vh]">
-          <div className="bg-slate-900/85 border-slate-700/85 rounded-xl px-4 py-4 shadow-[0_12px_26px_rgba(15,23,42,0.08)] flex flex-col gap-3">
-            <span className="text-xs uppercase tracking-wider text-slate-500">Timer</span>
-            <strong className="text-[2rem]">{secondsToClock(secondsElapsed)}</strong>
-            <div className="flex gap-2">
+        <div className="side-overlay">
+          <div className="timer-card">
+            <span className="label">Timer</span>
+            <strong className="time">{secondsToClock(secondsElapsed)}</strong>
+            <div className="timer-actions">
               <button
                 type="button"
                 onClick={() => setIsRunning((prev) => !prev)}
-                className="bg-slate-200 text-slate-900 font-medium text-base py-2 px-3.5 rounded-xl cursor-pointer transition-all hover:not(:disabled):-translate-y-px hover:not(:disabled):shadow-[0_10px_20px_rgba(14,165,233,0.3)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="secondary"
                 disabled={allCleared || isLoading}
               >
                 {isRunning ? "Pause" : "Start"}
               </button>
-              <button type="button" onClick={handleReset} className="bg-slate-200 text-slate-900 font-medium text-base py-2 px-3.5 rounded-xl cursor-pointer transition-all hover:not(:disabled):-translate-y-px hover:not(:disabled):shadow-[0_10px_20px_rgba(14,165,233,0.3)] disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="button" onClick={handleReset} className="secondary">
                 Reset
               </button>
             </div>
           </div>
 
-          <div className="bg-slate-900/85 border-slate-700/85 rounded-xl px-4 py-4 shadow-[0_12px_26px_rgba(15,23,42,0.08)] flex flex-col gap-3">
-            <div className="flex justify-between items-baseline text-[0.95rem]">
+          <div className="progress-card">
+            <div className="progress-header">
               <strong>
                 {completedDisplayCount}/{progressTotal} complete
               </strong>
               <span>{remainingRequiredCount} required remaining</span>
             </div>
-            <div className="w-full h-2.5 rounded-full bg-slate-200 overflow-hidden">
+            <div className="progress-bar">
               <div
-                className="h-full bg-gradient-to-br from-emerald-400 to-emerald-500 transition-[width] duration-200"
+                className="progress-bar__fill"
                 style={{
                   width:
                     progressTotal === 0
@@ -991,21 +990,21 @@ function App() {
             {!allCleared && !revealed && (
               <button
                 type="button"
-                className="bg-slate-200 text-slate-900 font-medium text-base py-2 px-3.5 rounded-xl cursor-pointer transition-all hover:not(:disabled):-translate-y-px hover:not(:disabled):shadow-[0_10px_20px_rgba(14,165,233,0.3)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="secondary"
                 onClick={handleReveal}
                 disabled={isLoading}
               >
                 Reveal missed {mode.revealNoun}
               </button>
             )}
-            <ul className="list-none m-0 p-0 max-h-[200px] overflow-y-auto grid gap-1">
+            <ul className="guessed-list">
               {completedRegions.map((region) => (
-                <li key={region.id} className="text-[0.85rem]">
+                <li key={region.id}>
                   <button
                     type="button"
-                    className={`w-full flex items-center gap-1.5 text-inherit font-inherit cursor-pointer py-1.5 px-1.5 rounded-xl transition-all duration-150 hover:no-underline hover:bg-slate-200 hover:-translate-y-px ${
+                    className={`region-toggle${
                       isRegionHighlighted(region.id)
-                        ? "shadow-[0_0_18px_rgba(250,204,21,0.55)] bg-yellow-400/[0.18] border-yellow-400/60"
+                        ? " region-toggle--active"
                         : ""
                     }`}
                     onClick={() => focusRegion(region)}
@@ -1018,13 +1017,12 @@ function App() {
                         checked={guessedIds.has(region.id)}
                         onChange={() => handleToggleRegion(region)}
                         onClick={(event) => event.stopPropagation()}
-                        className="pointer-events-auto w-4 h-4 accent-sky-600 m-0"
                       />
                     )}
-                    <span className="flex-1 text-left flex items-center gap-1.5">
+                    <span className="region-toggle__label">
                       {region.name}
                       {region.feature.properties?.__optional && (
-                        <span className="inline-flex items-center py-0.5 px-1.5 rounded-full bg-yellow-400/25 text-amber-700 text-[0.68rem] font-semibold uppercase tracking-wide">Optional</span>
+                        <span className="optional-tag">Optional</span>
                       )}
                     </span>
                   </button>
@@ -1033,15 +1031,15 @@ function App() {
             </ul>
             {revealed && remainingRequiredRegions.length > 0 && (
               <>
-                <h3 className="m-0 mb-1 text-[0.95rem]">Missed {mode.revealNoun}</h3>
-                <ul className="list-none mt-3 mb-0 p-0 max-h-[200px] overflow-y-auto grid gap-1">
+                <h3>Missed {mode.revealNoun}</h3>
+                <ul className="missed-list">
                   {remainingRequiredRegions.map((region) => (
-                    <li key={region.id} className="text-[0.85rem]">
+                    <li key={region.id}>
                       <button
                         type="button"
-                        className={`w-full flex items-center gap-1.5 text-inherit font-inherit cursor-pointer py-1.5 px-1.5 rounded-xl transition-all duration-150 bg-yellow-100/15 border-amber-500/40 text-amber-700 hover:no-underline hover:bg-amber-500/25 ${
+                        className={`region-toggle region-toggle--missed${
                           isRegionHighlighted(region.id)
-                            ? "shadow-[0_0_18px_rgba(250,204,21,0.55)] bg-yellow-400/[0.18] border-yellow-400/60"
+                            ? " region-toggle--active"
                             : ""
                         }`}
                         onClick={() => focusRegion(region)}
@@ -1054,13 +1052,12 @@ function App() {
                             checked={guessedIds.has(region.id)}
                             onChange={() => handleToggleRegion(region)}
                             onClick={(event) => event.stopPropagation()}
-                            className="pointer-events-auto w-4 h-4 accent-sky-600 m-0"
                           />
                         )}
-                        <span className="flex-1 text-left flex items-center gap-1.5">
+                        <span className="region-toggle__label">
                           {region.name}
                           {region.feature.properties?.__optional && (
-                            <span className="inline-flex items-center py-0.5 px-1.5 rounded-full bg-yellow-400/25 text-amber-700 text-[0.68rem] font-semibold uppercase tracking-wide">Optional</span>
+                            <span className="optional-tag">Optional</span>
                           )}
                         </span>
                       </button>
@@ -1070,16 +1067,16 @@ function App() {
               </>
             )}
             {revealed && remainingRequiredRegions.length === 0 && (
-              <p className="mt-3 mb-0 text-[0.85rem] text-teal-700 text-center">No missed regions — amazing run!</p>
+              <p className="all-clear">No missed regions — amazing run!</p>
             )}
           </div>
         </div>
 
-        <div className="absolute bottom-9 left-1/2 -translate-x-1/2 px-5 py-5 rounded-2xl bg-slate-900/85 backdrop-blur shadow-[0_18px_30px_rgba(2,6,23,0.35)] flex flex-col items-center gap-3 w-[min(460px,90%)] max-lg:w-[min(520px,90%)] max-lg:bottom-6">
-          <p className="m-0 text-[0.95rem] text-sky-100 text-center">{mode.instructions}</p>
+        <div className="guess-overlay">
+          <p className="instructions">{mode.instructions}</p>
           {hoveredName && (
-            <span className="text-[0.85rem] text-sky-200">
-              Looking at: <strong className="text-amber-100">{hoveredName}</strong>
+            <span className="hovered">
+              Looking at: <strong>{hoveredName}</strong>
             </span>
           )}
           <form
@@ -1087,9 +1084,8 @@ function App() {
               event.preventDefault();
               submitGuess();
             }}
-            className="flex gap-2 w-full"
           >
-            <label className="absolute w-px h-px p-0 -m-px overflow-hidden whitespace-nowrap border-0" htmlFor="guess" style={{clip: 'rect(0,0,0,0)'}}>
+            <label className="sr-only" htmlFor="guess">
               Enter a country or state name
             </label>
             <input
@@ -1100,39 +1096,38 @@ function App() {
               value={guess}
               onChange={(event) => handleGuessChange(event.target.value)}
               disabled={allCleared || isLoading}
-              className="flex-1 py-3 px-3.5 rounded-xl border-0 text-base bg-slate-100/95 text-slate-900 focus:outline focus:outline-[3px] focus:outline-sky-500/75"
             />
-            <button type="submit" disabled={allCleared || isLoading} className="whitespace-nowrap bg-gradient-to-br from-sky-600 to-sky-500 border-0 text-white text-base font-semibold py-2 px-3.5 rounded-xl cursor-pointer transition-all hover:not(:disabled):-translate-y-px hover:not(:disabled):shadow-[0_10px_20px_rgba(14,165,233,0.3)] disabled:cursor-not-allowed disabled:opacity-60">
+            <button type="submit" disabled={allCleared || isLoading}>
               Submit
             </button>
           </form>
-          {feedback && <p className="m-0 text-[0.9rem] text-sky-200 text-center">{feedback}</p>}
+          {feedback && <p className="feedback">{feedback}</p>}
         </div>
         {pendingReveal && (
           <div
-            className="fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-8 z-20"
+            className="modal-backdrop"
             role="presentation"
             onClick={handleRevealCancel}
           >
             <div
-              className="bg-white rounded-2xl w-[min(420px,100%)] p-7 shadow-[0_24px_48px_rgba(15,23,42,0.25)] text-slate-900 flex flex-col gap-4"
+              className="modal-card"
               role="dialog"
               aria-modal="true"
               aria-labelledby="reveal-modal-title"
               onClick={(event) => event.stopPropagation()}
             >
-              <h2 id="reveal-modal-title" className="m-0 text-[1.35rem]">Reveal this region?</h2>
-              <p className="m-0 text-slate-700">
+              <h2 id="reveal-modal-title">Reveal this region?</h2>
+              <p>
                 Revealing will mark the answer as completed and introduce its
                 name into your list. Are you sure you want to see it now?
               </p>
-              <div className="flex justify-end gap-3">
-                <button type="button" onClick={handleRevealConfirm} className="bg-gradient-to-br from-sky-600 to-sky-500 border-0 text-white text-base font-semibold py-2 px-3.5 rounded-xl cursor-pointer transition-all hover:not(:disabled):-translate-y-px hover:not(:disabled):shadow-[0_10px_20px_rgba(14,165,233,0.3)] disabled:cursor-not-allowed disabled:opacity-60">
+              <div className="modal-actions">
+                <button type="button" onClick={handleRevealConfirm}>
                   Reveal
                 </button>
                 <button
                   type="button"
-                  className="bg-slate-200 text-slate-900 font-medium text-base py-2 px-3.5 rounded-xl cursor-pointer transition-all hover:not(:disabled):-translate-y-px hover:not(:disabled):shadow-[0_10px_20px_rgba(14,165,233,0.3)] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="secondary"
                   onClick={handleRevealCancel}
                 >
                   Cancel
