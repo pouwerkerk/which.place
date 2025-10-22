@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { GlobeMethods } from "react-globe.gl";
-import type { Feature, FeatureCollection } from "geojson";
-import { feature as topoFeature } from "topojson-client";
-import type { Topology } from "topojson-specification";
+import type { Feature } from "geojson";
 
+import loadWorldCountries from "./loaders/world-countries";
+import loadUsStates from "./loaders/us-states";
 import COUNTRY_META_BY_ISO_N3 from "./utils/country-meta-by-iso-n3";
 import COUNTRY_ALIASES from "./utils/country-aliases";
 
@@ -101,48 +101,6 @@ const STATE_ALIASES: Record<string, string[]> = {
     "Washington D.C.",
     "Washington, D.C.",
   ],
-};
-
-const loadUsStates = async (): Promise<
-  FeatureCollection<SupportedGeometry>
-> => {
-  const topoModule = await import("us-atlas/states-10m.json?json");
-  const topology = topoModule.default as Topology;
-  const collection = topoFeature(
-    topology,
-    (topology.objects as Record<string, unknown>)["states"] as any
-  ) as unknown as FeatureCollection<SupportedGeometry>;
-
-  return {
-    type: "FeatureCollection",
-    features: collection.features.map((item) => ({
-      ...item,
-      properties: {
-        ...(item.properties ?? {}),
-      },
-    })),
-  };
-};
-
-const loadWorldCountries = async (): Promise<
-  FeatureCollection<SupportedGeometry>
-> => {
-  const topoModule = await import("world-atlas/countries-110m.json?json");
-  const topology = topoModule.default as Topology;
-  const collection = topoFeature(
-    topology,
-    (topology.objects as Record<string, unknown>)["countries"] as any
-  ) as unknown as FeatureCollection<SupportedGeometry>;
-
-  return {
-    type: "FeatureCollection",
-    features: collection.features.map((item) => ({
-      ...item,
-      properties: {
-        ...(item.properties ?? {}),
-      },
-    })),
-  };
 };
 
 const GAME_MODES: GameMode[] = [
