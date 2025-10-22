@@ -16,6 +16,7 @@ import "./App.css";
 import TopOverlay from "./components/top-overlay";
 import SideOverlay from "./components/side-overlay";
 import GuessOverlay from "./components/guess-overlay";
+import Modal from "./components/modal";
 
 const EARTH_TEXTURE =
   "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg";
@@ -794,37 +795,10 @@ function App() {
         />
 
         {pendingReveal && (
-          <div
-            className="modal-backdrop"
-            role="presentation"
-            onClick={handleRevealCancel}
-          >
-            <div
-              className="modal-card"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="reveal-modal-title"
-              onClick={(event) => event.stopPropagation()}
-            >
-              <h2 id="reveal-modal-title">Reveal this region?</h2>
-              <p>
-                Revealing will mark the answer as completed and introduce its
-                name into your list. Are you sure you want to see it now?
-              </p>
-              <div className="modal-actions">
-                <button type="button" onClick={handleRevealConfirm}>
-                  Reveal
-                </button>
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={handleRevealCancel}
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
+          <Modal
+            handleRevealConfirm={handleRevealConfirm}
+            handleRevealCancel={handleRevealCancel}
+          />
         )}
       </div>
     </div>
