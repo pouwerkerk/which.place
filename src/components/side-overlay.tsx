@@ -1,6 +1,7 @@
 import { MouseEventHandler } from "react";
 import { GameMode, GameRegion } from "../types";
 import TimerCard from "./timer-card";
+import ProgressCard from "./progress-card";
 
 type SideOverlayProps = {
   secondsElapsed: number;
@@ -61,107 +62,25 @@ function SideOverlay({
         isLoading={isLoading}
         handleReset={handleReset}
       />
-      <div className="progress-card">
-        <div className="progress-header">
-          <strong>
-            {completedDisplayCount}/{progressTotal} complete
-          </strong>
-          <span>{remainingRequiredCount} required remaining</span>
-        </div>
-        <div className="progress-bar">
-          <div
-            className="progress-bar__fill"
-            style={{
-              width:
-                progressTotal === 0
-                  ? "0%"
-                  : `${Math.round(
-                      (completedDisplayCount / progressTotal) * 100
-                    )}%`,
-            }}
-          />
-        </div>
-        {!allCleared && !revealed && (
-          <button
-            type="button"
-            className="secondary"
-            onClick={handleReveal}
-            disabled={isLoading}
-          >
-            Reveal missed {mode.revealNoun}
-          </button>
-        )}
-        <ul className="guessed-list">
-          {completedRegions.map((region) => (
-            <li key={region.id}>
-              <button
-                type="button"
-                className={`region-toggle${
-                  isRegionHighlighted(region.id) ? " region-toggle--active" : ""
-                }`}
-                onClick={() => focusRegion(region)}
-                onMouseEnter={() => setHoveredId(region.id)}
-                onMouseLeave={() => setHoveredId(null)}
-              >
-                {debugMode && (
-                  <input
-                    type="checkbox"
-                    checked={guessedIds.has(region.id)}
-                    onChange={() => handleToggleRegion(region)}
-                    onClick={(event) => event.stopPropagation()}
-                  />
-                )}
-                <span className="region-toggle__label">
-                  {region.name}
-                  {region.feature.properties?.__optional && (
-                    <span className="optional-tag">Optional</span>
-                  )}
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-        {revealed && remainingRequiredRegions.length > 0 && (
-          <>
-            <h3>Missed {mode.revealNoun}</h3>
-            <ul className="missed-list">
-              {remainingRequiredRegions.map((region) => (
-                <li key={region.id}>
-                  <button
-                    type="button"
-                    className={`region-toggle region-toggle--missed${
-                      isRegionHighlighted(region.id)
-                        ? " region-toggle--active"
-                        : ""
-                    }`}
-                    onClick={() => focusRegion(region)}
-                    onMouseEnter={() => setHoveredId(region.id)}
-                    onMouseLeave={() => setHoveredId(null)}
-                  >
-                    {debugMode && (
-                      <input
-                        type="checkbox"
-                        checked={guessedIds.has(region.id)}
-                        onChange={() => handleToggleRegion(region)}
-                        onClick={(event) => event.stopPropagation()}
-                      />
-                    )}
-                    <span className="region-toggle__label">
-                      {region.name}
-                      {region.feature.properties?.__optional && (
-                        <span className="optional-tag">Optional</span>
-                      )}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {revealed && remainingRequiredRegions.length === 0 && (
-          <p className="all-clear">No missed regions — amazing run!</p>
-        )}
-      </div>
+
+      <ProgressCard
+        allCleared={allCleared}
+        isLoading={isLoading}
+        completedDisplayCount={completedDisplayCount}
+        progressTotal={progressTotal}
+        remainingRequiredCount={remainingRequiredCount}
+        completedRegions={completedRegions}
+        remainingRequiredRegions={remainingRequiredRegions}
+        revealed={revealed}
+        handleReveal={handleReveal}
+        guessedIds={guessedIds}
+        isRegionHighlighted={isRegionHighlighted}
+        focusRegion={focusRegion}
+        setHoveredId={setHoveredId}
+        handleToggleRegion={handleToggleRegion}
+        mode={mode}
+        debugMode={debugMode}
+      />
     </div>
   );
 }
