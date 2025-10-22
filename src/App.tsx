@@ -15,6 +15,7 @@ import "./App.css";
 
 import TopOverlay from "./components/top-overlay";
 import SideOverlay from "./components/side-overlay";
+import GuessOverlay from "./components/guess-overlay";
 
 const EARTH_TEXTURE =
   "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg";
@@ -781,37 +782,17 @@ function App() {
           debugMode={debugMode}
         />
 
-        <div className="guess-overlay">
-          <p className="instructions">{mode.instructions}</p>
-          {hoveredName && (
-            <span className="hovered">
-              Looking at: <strong>{hoveredName}</strong>
-            </span>
-          )}
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              submitGuess();
-            }}
-          >
-            <label className="sr-only" htmlFor="guess">
-              Enter a country or state name
-            </label>
-            <input
-              id="guess"
-              type="text"
-              autoComplete="off"
-              placeholder="Type a name and hit enter…"
-              value={guess}
-              onChange={(event) => handleGuessChange(event.target.value)}
-              disabled={allCleared || isLoading}
-            />
-            <button type="submit" disabled={allCleared || isLoading}>
-              Submit
-            </button>
-          </form>
-          {feedback && <p className="feedback">{feedback}</p>}
-        </div>
+        <GuessOverlay
+          mode={mode}
+          hoveredName={hoveredName}
+          guess={guess}
+          handleGuessChange={handleGuessChange}
+          submitGuess={submitGuess}
+          allCleared={allCleared}
+          isLoading={isLoading}
+          feedback={feedback}
+        />
+
         {pendingReveal && (
           <div
             className="modal-backdrop"
