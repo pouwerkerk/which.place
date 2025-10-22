@@ -13,6 +13,8 @@ import type {
 } from "./types";
 import "./App.css";
 
+import TopOverlay from "./components/top-overlay";
+
 const EARTH_TEXTURE =
   "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg";
 const EARTH_BUMP =
@@ -757,27 +759,11 @@ function App() {
           />
         </div>
 
-        <div className="top-overlay">
-          <div className="brand">
-            <h1>which.place</h1>
-            <p className="tagline">How fast can you name every region?</p>
-          </div>
-          <div className="mode-select">
-            <label htmlFor="game-mode">Game mode</label>
-            <select
-              id="game-mode"
-              value={mode.id}
-              onChange={handleModeChange}
-              disabled={isLoading}
-            >
-              {GAME_MODES.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
+        <TopOverlay
+          mode={mode}
+          isLoading={isLoading}
+          handleModeChange={handleModeChange}
+        />
 
         <div className="side-overlay">
           <div className="timer-card">
