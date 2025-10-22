@@ -1,5 +1,6 @@
 import { MouseEventHandler } from "react";
 import { GameMode, GameRegion } from "../types";
+import TimerCard from "./timer-card";
 
 type SideOverlayProps = {
   secondsElapsed: number;
@@ -28,14 +29,6 @@ type SideOverlayProps = {
   debugMode: boolean;
 };
 
-const secondsToClock = (seconds: number) => {
-  const mins = Math.floor(seconds / 60)
-    .toString()
-    .padStart(2, "0");
-  const secs = (seconds % 60).toString().padStart(2, "0");
-  return `${mins}:${secs}`;
-};
-
 function SideOverlay({
   secondsElapsed,
   isRunning,
@@ -60,24 +53,14 @@ function SideOverlay({
 }: SideOverlayProps) {
   return (
     <div className="side-overlay">
-      <div className="timer-card">
-        <span className="label">Timer</span>
-        <strong className="time">{secondsToClock(secondsElapsed)}</strong>
-        <div className="timer-actions">
-          <button
-            type="button"
-            onClick={() => setIsRunning((prev: any) => !prev)}
-            className="secondary"
-            disabled={allCleared || isLoading}
-          >
-            {isRunning ? "Pause" : "Start"}
-          </button>
-          <button type="button" onClick={handleReset} className="secondary">
-            Reset
-          </button>
-        </div>
-      </div>
-
+      <TimerCard
+        secondsElapsed={secondsElapsed}
+        isRunning={isRunning}
+        setIsRunning={setIsRunning}
+        allCleared={allCleared}
+        isLoading={isLoading}
+        handleReset={handleReset}
+      />
       <div className="progress-card">
         <div className="progress-header">
           <strong>
