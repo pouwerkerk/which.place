@@ -6,6 +6,7 @@ import loadWorldCountries from "./loaders/world-countries";
 
 import COUNTRY_META_BY_ISO_N3 from "./utils/country-meta-by-iso-n3";
 import COUNTRY_ALIASES from "./utils/country-aliases";
+import STATE_ALIASES from "./utils/state-aliases";
 
 const CONTINENT_FILTERS: Record<string, (region: GameRegion) => boolean> = {
   Africa: (region) => region.feature.properties?.__continent === "Africa",
@@ -52,14 +53,6 @@ const worldAliasProvider = (feature: Feature<SupportedGeometry>) => {
   configuredAliases.forEach(addAlias);
 
   return Array.from(aliases);
-};
-
-const STATE_ALIASES: Record<string, string[]> = {
-  "District of Columbia": [
-    "Washington DC",
-    "Washington D.C.",
-    "Washington, D.C.",
-  ],
 };
 
 const GAME_MODES: GameMode[] = [
