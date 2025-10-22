@@ -327,9 +327,9 @@ function App() {
   const [highlightMap, setHighlightMap] = useState<Map<string, number>>(
     () => new Map()
   );
-  const [highlightProgress, setHighlightProgress] = useState<Map<string, number>>(
-    () => new Map()
-  );
+  const [highlightProgress, setHighlightProgress] = useState<
+    Map<string, number>
+  >(() => new Map());
   const [pendingReveal, setPendingReveal] = useState<GameRegion | null>(null);
   const debugMode = useMemo(() => {
     if (typeof window === "undefined") {
@@ -555,7 +555,7 @@ function App() {
         } else {
           // Fade out
           const fadeOutElapsed = elapsed - fadeInDuration - visibleDuration;
-          progress = 1 - (fadeOutElapsed / fadeOutDuration);
+          progress = 1 - fadeOutElapsed / fadeOutDuration;
         }
 
         newProgress.set(regionId, Math.max(0, Math.min(1, progress)));
@@ -884,9 +884,15 @@ function App() {
                   : [148, 163, 184]; // rgb(148, 163, 184)
                 const highlightColor = [250, 204, 21]; // #facc15
 
-                const r = Math.round(baseColor[0] + (highlightColor[0] - baseColor[0]) * progress);
-                const g = Math.round(baseColor[1] + (highlightColor[1] - baseColor[1]) * progress);
-                const b = Math.round(baseColor[2] + (highlightColor[2] - baseColor[2]) * progress);
+                const r = Math.round(
+                  baseColor[0] + (highlightColor[0] - baseColor[0]) * progress
+                );
+                const g = Math.round(
+                  baseColor[1] + (highlightColor[1] - baseColor[1]) * progress
+                );
+                const b = Math.round(
+                  baseColor[2] + (highlightColor[2] - baseColor[2]) * progress
+                );
 
                 return `rgb(${r}, ${g}, ${b})`;
               }
@@ -907,9 +913,15 @@ function App() {
                 const baseColor = [30, 64, 175]; // rgba(30, 64, 175)
                 const highlightColor = [250, 204, 21]; // rgba(250, 204, 21)
 
-                const r = Math.round(baseColor[0] + (highlightColor[0] - baseColor[0]) * progress);
-                const g = Math.round(baseColor[1] + (highlightColor[1] - baseColor[1]) * progress);
-                const b = Math.round(baseColor[2] + (highlightColor[2] - baseColor[2]) * progress);
+                const r = Math.round(
+                  baseColor[0] + (highlightColor[0] - baseColor[0]) * progress
+                );
+                const g = Math.round(
+                  baseColor[1] + (highlightColor[1] - baseColor[1]) * progress
+                );
+                const b = Math.round(
+                  baseColor[2] + (highlightColor[2] - baseColor[2]) * progress
+                );
                 const alpha = 0.45 + (0.75 - 0.45) * progress;
 
                 return `rgba(${r}, ${g}, ${b}, ${alpha})`;
