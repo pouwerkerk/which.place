@@ -1,18 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { GlobeMethods } from "react-globe.gl";
-import type {
-  Feature,
-  FeatureCollection,
-  GeoJsonProperties,
-  MultiPolygon,
-  Polygon,
-} from "geojson";
+import type { Feature, FeatureCollection } from "geojson";
 import { feature as topoFeature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import worldCountries from "world-countries";
+import type {
+  SupportedGeometry,
+  RegionProperties,
+  GameRegion,
+  GameMode,
+  CountryMeta,
+} from "./types";
 import "./App.css";
-
-type SupportedGeometry = Polygon | MultiPolygon;
 
 const EARTH_TEXTURE =
   "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg";
@@ -45,42 +44,6 @@ const resolveMouseButton = (event: any): number | null => {
     return resolvedButton;
   }
   return null;
-};
-
-type GameMode = {
-  id: string;
-  label: string;
-  instructions: string;
-  initialView: { lat: number; lng: number; altitude: number };
-  revealNoun: string;
-  loadData: () => Promise<FeatureCollection<SupportedGeometry>>;
-  aliasProvider?: (feature: Feature<SupportedGeometry>) => string[];
-  regionFilter?: (region: GameRegion) => boolean;
-  optionalRegionIds?: string[];
-  optionalRegionNames?: string[];
-};
-
-type GameRegion = {
-  id: string;
-  name: string;
-  feature: Feature<SupportedGeometry, RegionProperties>;
-  matchers: string[];
-};
-
-type RegionProperties = GeoJsonProperties & {
-  __regionId: string;
-  __displayName: string;
-  __continent?: string | null;
-  __subregion?: string | null;
-  __optional?: boolean;
-};
-
-type CountryMeta = {
-  continent: string | null;
-  subregion: string | null;
-  commonName: string | null;
-  officialName: string | null;
-  altSpellings: string[];
 };
 
 const COUNTRY_ALIASES: Record<string, string[]> = {
