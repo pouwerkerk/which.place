@@ -14,6 +14,7 @@ import type {
 import "./App.css";
 
 import TopOverlay from "./components/top-overlay";
+import SideOverlay from "./components/side-overlay";
 
 const EARTH_TEXTURE =
   "https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg";
@@ -54,14 +55,6 @@ const normalizeName = (value: string) =>
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
-
-const secondsToClock = (seconds: number) => {
-  const mins = Math.floor(seconds / 60)
-    .toString()
-    .padStart(2, "0");
-  const secs = (seconds % 60).toString().padStart(2, "0");
-  return `${mins}:${secs}`;
-};
 
 const useStopwatch = (isRunning: boolean) => {
   const [secondsElapsed, setSecondsElapsed] = useState(0);
@@ -765,129 +758,28 @@ function App() {
           handleModeChange={handleModeChange}
         />
 
-        <div className="side-overlay">
-          <div className="timer-card">
-            <span className="label">Timer</span>
-            <strong className="time">{secondsToClock(secondsElapsed)}</strong>
-            <div className="timer-actions">
-              <button
-                type="button"
-                onClick={() => setIsRunning((prev) => !prev)}
-                className="secondary"
-                disabled={allCleared || isLoading}
-              >
-                {isRunning ? "Pause" : "Start"}
-              </button>
-              <button type="button" onClick={handleReset} className="secondary">
-                Reset
-              </button>
-            </div>
-          </div>
-
-          <div className="progress-card">
-            <div className="progress-header">
-              <strong>
-                {completedDisplayCount}/{progressTotal} complete
-              </strong>
-              <span>{remainingRequiredCount} required remaining</span>
-            </div>
-            <div className="progress-bar">
-              <div
-                className="progress-bar__fill"
-                style={{
-                  width:
-                    progressTotal === 0
-                      ? "0%"
-                      : `${Math.round(
-                          (completedDisplayCount / progressTotal) * 100
-                        )}%`,
-                }}
-              />
-            </div>
-            {!allCleared && !revealed && (
-              <button
-                type="button"
-                className="secondary"
-                onClick={handleReveal}
-                disabled={isLoading}
-              >
-                Reveal missed {mode.revealNoun}
-              </button>
-            )}
-            <ul className="guessed-list">
-              {completedRegions.map((region) => (
-                <li key={region.id}>
-                  <button
-                    type="button"
-                    className={`region-toggle${
-                      isRegionHighlighted(region.id)
-                        ? " region-toggle--active"
-                        : ""
-                    }`}
-                    onClick={() => focusRegion(region)}
-                    onMouseEnter={() => setHoveredId(region.id)}
-                    onMouseLeave={() => setHoveredId(null)}
-                  >
-                    {debugMode && (
-                      <input
-                        type="checkbox"
-                        checked={guessedIds.has(region.id)}
-                        onChange={() => handleToggleRegion(region)}
-                        onClick={(event) => event.stopPropagation()}
-                      />
-                    )}
-                    <span className="region-toggle__label">
-                      {region.name}
-                      {region.feature.properties?.__optional && (
-                        <span className="optional-tag">Optional</span>
-                      )}
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {revealed && remainingRequiredRegions.length > 0 && (
-              <>
-                <h3>Missed {mode.revealNoun}</h3>
-                <ul className="missed-list">
-                  {remainingRequiredRegions.map((region) => (
-                    <li key={region.id}>
-                      <button
-                        type="button"
-                        className={`region-toggle region-toggle--missed${
-                          isRegionHighlighted(region.id)
-                            ? " region-toggle--active"
-                            : ""
-                        }`}
-                        onClick={() => focusRegion(region)}
-                        onMouseEnter={() => setHoveredId(region.id)}
-                        onMouseLeave={() => setHoveredId(null)}
-                      >
-                        {debugMode && (
-                          <input
-                            type="checkbox"
-                            checked={guessedIds.has(region.id)}
-                            onChange={() => handleToggleRegion(region)}
-                            onClick={(event) => event.stopPropagation()}
-                          />
-                        )}
-                        <span className="region-toggle__label">
-                          {region.name}
-                          {region.feature.properties?.__optional && (
-                            <span className="optional-tag">Optional</span>
-                          )}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            {revealed && remainingRequiredRegions.length === 0 && (
-              <p className="all-clear">No missed regions — amazing run!</p>
-            )}
-          </div>
-        </div>
+        <SideOverlay
+          secondsElapsed={secondsElapsed}
+          isRunning={isRunning}
+          setIsRunning={setIsRunning}
+          isLoading={isLoading}
+          allCleared={allCleared}
+          handleReset={handleReset}
+          completedDisplayCount={completedDisplayCount}
+          progressTotal={progressTotal}
+          remainingRequiredCount={remainingRequiredCount}
+          completedRegions={completedRegions}
+          remainingRequiredRegions={remainingRequiredRegions}
+          revealed={revealed}
+          handleReveal={handleReveal}
+          guessedIds={guessedIds}
+          isRegionHighlighted={isRegionHighlighted}
+          focusRegion={focusRegion}
+          setHoveredId={setHoveredId}
+          handleToggleRegion={handleToggleRegion}
+          mode={mode}
+          debugMode={debugMode}
+        />
 
         <div className="guess-overlay">
           <p className="instructions">{mode.instructions}</p>
