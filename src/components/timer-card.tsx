@@ -120,8 +120,8 @@ export default function TimerCard({
                 press Enter to accept it.
               </p>
               <p>
-                Drag to move, pinch or scroll to zoom. Select a place for a
-                clue. Reveals are counted separately.
+                Drag with one finger to move. Pinch or use the mouse wheel to
+                zoom. Select a place for a clue. Reveals are counted separately.
               </p>
               <p>
                 Open your score to revisit places. Finish the round to practice
