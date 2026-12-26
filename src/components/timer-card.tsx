@@ -1,5 +1,8 @@
+import type { MapView } from "../types";
 import {
   Ellipsis,
+  Globe,
+  Map,
   Flag,
   Pause,
   Play,
@@ -28,6 +31,8 @@ export function formatTime(ms: number) {
 }
 
 type Props = {
+  view: MapView;
+  changeView: (view: MapView) => void;
   clock: Clock;
   practice: boolean;
   finished: boolean;
@@ -37,6 +42,8 @@ type Props = {
 };
 
 export default function TimerCard({
+  view,
+  changeView,
   clock,
   practice,
   finished,
@@ -113,7 +120,7 @@ export default function TimerCard({
                 press Enter to accept it.
               </p>
               <p>
-                Drag to turn, pinch or scroll to zoom. Select a place for a
+                Drag to move, pinch or scroll to zoom. Select a place for a
                 clue. Reveals are counted separately.
               </p>
               <p>
@@ -126,6 +133,33 @@ export default function TimerCard({
             </div>
           ) : (
             <>
+              <div className="view-setting">
+                <strong id="view-label">Map view</strong>
+                <div
+                  className="segments"
+                  role="group"
+                  aria-labelledby="view-label"
+                  data-flat={view === "flat"}
+                >
+                  {(["globe", "flat"] as const).map((option) => (
+                    <button
+                      key={option}
+                      aria-pressed={view === option}
+                      onClick={() => {
+                        menu.current?.close();
+                        changeView(option);
+                      }}
+                    >
+                      {option === "globe" ? (
+                        <Globe size={17} />
+                      ) : (
+                        <Map size={17} />
+                      )}
+                      {option === "globe" ? "Globe" : "Flat map"}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <button onClick={() => setHelp(true)}>
                 <CircleHelp size={18} />
                 How to play
