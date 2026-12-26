@@ -6,14 +6,21 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node tests/data.mjs",
+    "test:browser": "npm run build && node tests/browser.mjs",
+    "offline": "node scripts/offline.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/fraunces": "^6.0.0",
+    "@fontsource-variable/manrope": "^6.0.0",
     "@types/topojson-client": "^3.1.5",
+    "lucide-react": "^1.96.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "react-globe.gl": "^2.36.0",
     "three": "^0.180.0",
+    "three-geojson-geometry": "^2.1.2",
     "topojson-client": "^3.1.0",
     "us-atlas": "^3.0.1",
     "world-atlas": "^2.0.2",
@@ -24,9 +31,11 @@
     "@types/geojson": "^7946.0.14",
     "@types/react": "^18.2.21",
     "@types/react-dom": "^18.2.7",
+    "@types/three": "^0.180.0",
     "@types/topojson-specification": "^1.0.5",
     "@vitejs/plugin-react": "^4.2.0",
     "autoprefixer": "^10.4.21",
+    "playwright": "^1.66.1",
     "tailwindcss": "^4.1.15",
     "typescript": "^5.3.3",
     "vite": "^5.0.0"

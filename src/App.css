@@ -1,238 +1,969 @@
-@import "tailwindcss" layer(components);
+.app {
+  --edge: clamp(24px, 3.1vw, 64px);
+  --top: clamp(22px, 3.5dvh, 48px);
+  --bottom: clamp(32px, 5.5dvh, 72px);
+  isolation: isolate;
+  height: 100dvh;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(
+    ellipse at 50% 46%,
+    #113856 0,
+    #091c32 42%,
+    #050d1a 83%
+  );
+}
+.app::before {
+  content: "";
+  position: absolute;
+  inset: 0;
 
-@layer utilities {
-  .globe-wrapper canvas {
-    width: 100% !important;
-    height: 100% !important;
+  background-image:
+    radial-gradient(1px 1px at 48px 31px, #b3e5ff 40%, transparent),
+    radial-gradient(1.4px 1.4px at 62% 47%, #6ca2c8 10%, transparent),
+    radial-gradient(1px 1px at 15% 32%, #aec4d1 40%, transparent),
+    radial-gradient(1px 1px at 75% 63%, #81b4e2 15%, transparent);
+  background-size:
+    193px 171px,
+    283px 227px,
+    313px 347px,
+    107px 131px;
+  inset: -20%;
+  transform: rotate(-13deg);
+  opacity: 0.36;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 650;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 14px;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 0.28s var(--ease),
+    background-color 0.2s,
+    color 0.2s,
+    box-shadow 0.24s;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+button:active:enabled {
+  transform: scale(0.955);
+  transition-duration: 70ms;
+}
+button:hover:enabled {
+  background-color: #a6d2ff18;
+}
+:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 4px;
+}
+svg {
+  flex-shrink: 0;
+  stroke-width: 1.8;
+}
+.glass,
+.zoom-controls,
+.place-actions,
+.progress-header {
+  background: #102137cc;
+  border: 1px solid var(--line);
+  box-shadow:
+    inset 0 1px #ffffff05,
+    0 4px 16px #0208111a;
+  backdrop-filter: blur(22px) saturate(125%);
+}
+.glass:hover:enabled,
+.progress-header:hover {
+  background: #1b344cde;
+}
+.primary,
+.secondary {
+  min-height: 46px;
+  padding: 0 19px;
+  font-size: 14px;
+  font-weight: 750;
+}
+.primary {
+  background: var(--mint);
+  color: #062220;
+}
+.primary:hover:enabled {
+  background: #b9ffe6;
+}
+.secondary {
+  background: #c4e4ff13;
+}
+.round-button {
+  height: 44px;
+  width: 44px;
+  border-radius: 50%;
+}
+.round-button span {
+  display: flex;
+  animation: pop 0.28s var(--ease);
+}
+/* Map stays centered while the surrounding controls change. */
+.app[data-loading="true"] {
+  cursor: progress;
+}
+.game-controls {
+  display: contents;
+}
+.game-controls:disabled .globe-wrapper {
+  pointer-events: none;
+}
+.globe-wrapper {
+  position: absolute;
+  inset: 0 0 6dvh;
+  animation: earth-in 0.75s var(--ease) both;
+}
+.globe-wrapper canvas {
+  touch-action: none;
+}
+.globe-wrapper > div:first-child:has(canvas) {
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 12%,
+    #000 85%,
+    transparent
+  );
+}
+.zoom-controls {
+  position: absolute;
+  bottom: calc(var(--bottom) + 7px);
+  right: var(--edge);
+  display: flex;
+  align-items: center;
+  border-radius: 28px;
+  padding: 3px;
+}
+.zoom-controls button {
+  border-radius: 50%;
+  width: 43px;
+  height: 43px;
+}
+.zoom-controls i {
+  width: 1px;
+  height: 19px;
+  background: var(--line);
+  margin: 0 4px;
+}
+.zoom-controls button:hover svg {
+  color: var(--mint);
+}
+/* Navigation and transport */
+header {
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+  inset: var(--top) var(--edge) auto;
+  height: 48px;
+  display: flex;
+  align-items: center;
+}
+header button,
+header dialog {
+  pointer-events: auto;
+}
+h1 {
+  display: flex;
+  align-items: center;
+  font:
+    650 31px/1 Fraunces,
+    Georgia,
+    serif;
+  letter-spacing: -1.8px;
+  text-shadow: 0 2px 15px #020712ad;
+}
+h1 svg {
+  width: 35px;
+  margin-right: 9px;
+  color: var(--mint);
+}
+h1 span {
+  color: var(--mint);
+}
+.mode-switch {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  height: 46px;
+  gap: 12px;
+  border-radius: 30px;
+  padding: 0 17px 0 20px;
+  letter-spacing: -0.02em;
+}
+.mode-switch strong {
+  font-size: 15px;
+}
+.mode-switch span {
+  padding-left: 13px;
+  border-left: 1px solid #aecae245;
+  color: #c3d5e5;
+  font-weight: 550;
+}
+.mode-switch svg:first-child {
+  color: var(--mint);
+}
+.mode-switch[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.mode-switch svg {
+  transition: transform 0.24s var(--ease);
+}
+.round-tools {
+  position: absolute;
+  z-index: 1;
+  inset: calc(var(--top) + 2px) var(--edge) auto auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.time {
+  text-shadow: 0 1px 10px #010911;
+  letter-spacing: 0.03em;
+  font-variant-numeric: tabular-nums;
+  font-size: 20px;
+  font-weight: 650;
+  margin-right: 7px;
+}
+/* Score and answer dock */
+.progress-header {
+  position: absolute;
+  z-index: 1;
+  bottom: var(--bottom);
+  left: var(--edge);
+  gap: 13px;
+  border-radius: 36px;
+  padding: 9px 17px 9px 10px;
+}
+.meter {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.meter svg:first-child {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+  fill: none;
+}
+.meter circle {
+  stroke: #394e64;
+  stroke-width: 3;
+}
+.meter circle + circle {
+  stroke: var(--mint);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.54s var(--ease);
+}
+.score {
+  font-size: 17px;
+  text-align: left;
+  line-height: 1.22;
+  font-variant-numeric: tabular-nums;
+}
+.score strong {
+  display: inline-block;
+  animation: pop 0.42s var(--ease);
+}
+.slash {
+  color: #93a9be;
+  padding: 0 3px;
+}
+.score small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  margin-top: 2px;
+}
+.progress-header > svg {
+  color: var(--muted);
+  transition: transform 0.25s var(--ease);
+}
+.progress-header:hover > svg {
+  transform: translateX(3px);
+}
+.bottom {
+  /* The gap between the hints and input contains map controls on mobile. */
+  pointer-events: none;
+  position: absolute;
+  bottom: var(--bottom);
+  left: 50%;
+  translate: -50% 0;
+  width: min(468px, 46vw);
+  text-align: center;
+  z-index: 1;
+}
+.bottom :is(form, .place-actions, .recap) {
+  pointer-events: auto;
+}
+.guess-overlay form {
+  height: 64px;
+  border-radius: 40px;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 0 8px 0 24px;
+  background: #f7faf8;
+  color: #132635;
+  box-shadow:
+    0 12px 40px #0004,
+    0 0 0 1px #ffffff54,
+    inset 0 1px white;
+  transition: box-shadow 0.25s;
+}
+.guess-overlay form:focus-within {
+  box-shadow:
+    0 9px 32px #01091366,
+    0 0 0 4px #95ffe32e,
+    0 0 0 1px #95ffe3;
+}
+form > svg {
+  color: #526473;
+}
+#guess {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+  height: 100%;
+  outline: none;
+  caret-color: #027d68;
+}
+#guess::placeholder {
+  color: #647382;
+  font-weight: 550;
+  opacity: 1;
+}
+form button {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #103d39;
+  color: #c7ffec;
+}
+form button:hover:enabled {
+  background: #146252;
+}
+form button svg {
+  transition: transform 0.25s var(--ease);
+}
+form button:hover svg {
+  transform: translateX(2px);
+}
+form button:focus-visible {
+  outline-color: #103d39;
+}
+.guess-overlay form[aria-busy="true"] button {
+  opacity: 1;
+  cursor: progress;
+}
+.map-loader {
+  animation: spin 0.85s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
   }
 }
-
-@layer components {
+.guess-overlay p {
+  position: absolute;
+  top: calc(100% + 11px);
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: 100%;
+  color: #aec2d6;
+  font-size: 13px;
+  font-weight: 550;
+}
+.guess-overlay p span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  animation: ack 0.24s var(--ease) both;
+}
+.success,
+.found {
+  color: var(--mint);
+}
+.revealed {
+  color: #d5bafa;
+}
+.place-actions {
+  display: inline-flex;
+  padding: 3px;
+  margin-bottom: 14px;
+  border-radius: 25px;
+  animation: ack 0.3s var(--ease) both;
+}
+.place-actions button {
+  height: 36px;
+  border-radius: 22px;
+  padding: 0 13px;
+  font-size: 13px;
+}
+.place-actions svg {
+  color: var(--mint);
+}
+.recap {
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 10px 10px 24px;
+  border-radius: 38px;
+  animation: ack 0.3s var(--ease);
+}
+.recap .primary {
+  border-radius: 35px;
+}
+/* Native dialogs keep focus and Escape behavior consistent. */
+dialog {
+  margin: auto;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: inherit;
+  width: min(370px, calc(100vw - 32px));
+  transition:
+    opacity 0.18s,
+    display 0.18s allow-discrete,
+    overlay 0.18s allow-discrete;
+  opacity: 0;
+  --pivot: center;
+}
+dialog[open] {
+  opacity: 1;
+}
+dialog::backdrop {
+  background: rgb(1 7 14 / 0.55);
+  backdrop-filter: blur(5px);
+  transition:
+    opacity 0.2s,
+    display 0.2s allow-discrete,
+    overlay 0.2s allow-discrete;
+}
+dialog:not([open])::backdrop {
+  opacity: 0;
+}
+/* Clear the picker's blur before the globe starts building the new map. */
+.app[data-loading="true"] .picker:not([open]),
+.app[data-loading="true"] .picker:not([open])::backdrop {
+  transition: none;
+}
+.panel {
+  --panel-padding: 22px;
+  border-radius: 26px;
+  border: 1px solid #a2cbea33;
+  background: linear-gradient(145deg, #172d43, #0b192b 80%);
+  box-shadow:
+    0 25px 96px #01071580,
+    inset 0 1px #fff1;
+  padding: var(--panel-padding);
+  transform-origin: var(--pivot);
+  max-height: calc(100dvh - 48px);
+  overflow: auto;
+  transition: transform 0.3s var(--ease);
+}
+dialog:not([open]) .panel {
+  transform: scale(0.97);
+}
+@starting-style {
+  dialog[open],
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+  dialog[open] .panel {
+    transform: scale(0.94) translateY(6px);
+  }
+}
+h2 {
+  font:
+    560 25px/1.15 Fraunces,
+    Georgia,
+    serif;
+  letter-spacing: -0.045em;
+}
+.panel:has(> .panel-heading) {
+  --close-size: 44px;
+  --close-inset: 12px;
+  /* The outer arc and close button share a center, including the 1px border. */
+  border-radius: calc(1px + var(--close-inset) + var(--close-size) / 2);
+  padding-top: var(--close-inset);
+}
+.panel-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-right: calc(var(--close-inset) - var(--panel-padding));
+  margin-bottom: 15px;
+}
+.panel-heading button {
+  align-self: flex-start;
+  flex: none;
+  width: var(--close-size);
+  height: var(--close-size);
+  background-color: #a6d2ff10;
+}
+.panel p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 12px 0 20px;
+}
+.picker,
+.options {
+  margin: calc(var(--top) + 60px) auto auto;
+  --pivot: top;
+}
+.picker .panel,
+.options .panel {
+  max-height: calc(100dvh - var(--top) - 84px);
+}
+.picker p {
+  font-size: 13px;
+  text-align: center;
+  margin: 14px 0;
+}
+.maps {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.maps button,
+.options .panel > button,
+.region-toggle {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  min-height: 44px;
+  padding: 8px 12px;
+  gap: 14px;
+}
+.maps button[aria-current="true"] {
+  color: var(--mint);
+  background: #86f1d210;
+}
+.maps button svg:last-child:not(:first-child),
+.region-toggle svg:last-child {
+  margin-left: auto;
+}
+.maps button svg:first-child,
+.options .panel > button svg {
+  color: #a5bece;
+}
+.segments {
+  display: flex;
+  position: relative;
+  padding: 4px;
+  background: #07132299;
+  border-radius: 16px;
+  isolation: isolate;
+}
+.segments button {
+  flex: 1;
+  height: 38px;
+}
+.segments::before {
+  content: "";
+  position: absolute;
+  inset: 4px auto 4px 4px;
+  width: calc(50% - 4px);
+  z-index: -1;
+  background: #2d485f;
+  border-radius: 12px;
+  box-shadow: 0 2px 7px #0003;
+  transition: transform 0.26s var(--ease);
+}
+.segments[data-practice="true"]::before {
+  transform: translateX(100%);
+}
+.segments button[aria-pressed="true"] {
+  color: var(--mint);
+}
+.options {
+  margin-right: var(--edge);
+  width: min(310px, calc(100% - 2 * var(--edge)));
+  --pivot: top right;
+}
+.options .panel-heading {
+  margin-bottom: 8px;
+}
+.help button {
+  width: 100%;
+}
+.confirm {
+  padding: 28px;
+}
+.confirm > svg {
+  margin-bottom: 18px;
+  color: var(--mint);
+}
+.modal-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 24px;
+}
+.modal-actions button {
+  flex: auto;
+}
+.drawer {
+  margin: auto auto calc(var(--bottom) + 76px) var(--edge);
+  --pivot: bottom left;
+}
+.drawer .panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--bottom) - 110px);
+}
+.drawer .panel > * {
+  flex-shrink: 0;
+}
+.drawer-score {
+  font-size: 17px;
+}
+.drawer p {
+  font-size: 13px;
+  margin: 10px 0 14px;
+}
+.drawer .places {
+  flex-shrink: 1;
+  overflow: auto;
+  min-height: 60px;
+  margin: 10px 0;
+}
+.places li {
+  display: flex;
+  align-items: center;
+}
+.region-toggle {
+  padding: 9px;
+}
+.region-toggle svg:last-child,
+.region-toggle small {
+  color: var(--muted);
+}
+.empty {
+  gap: 12px;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 14px;
+  padding: 18px 10px 26px;
+}
+progress {
+  width: 100%;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #34485a;
+}
+progress::-webkit-progress-bar {
+  background: #34485a;
+}
+progress::-webkit-progress-value {
+  background: var(--mint);
+}
+progress::-moz-progress-bar {
+  background: var(--mint);
+}
+.map-error,
+.load-error {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  translate: -50% -50%;
+  text-align: center;
+  max-width: 340px;
+}
+.load-error {
+  z-index: 4;
+}
+@keyframes ack {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0.4;
+    transform: scale(0.74);
+  }
+  58% {
+    transform: scale(1.08);
+  }
+}
+@keyframes earth-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@media (max-width: 850px) {
   .app {
-    @apply h-screen text-slate-900 relative overflow-hidden;
+    --edge: 18px;
+    --top: max(16px, env(safe-area-inset-top));
+    --bottom: max(38px, calc(14px + env(safe-area-inset-bottom)));
   }
-
-  .map-panel {
-    @apply relative h-full w-full bg-gradient-to-br from-slate-900 via-slate-800 to-sky-500 text-slate-50;
+  h1 {
+    font-size: 25px;
+    letter-spacing: -1.4px;
   }
-
-  .globe-wrapper {
-    @apply h-full;
+  h1 svg {
+    width: 29px;
+    margin-right: 6px;
   }
-
-  .brand {
-    @apply flex flex-col gap-1;
+  .round-tools {
+    gap: 6px;
   }
-
-  .brand h1 {
-    @apply m-0 text-[1.8rem];
+  .round-button {
+    height: 39px;
+    width: 39px;
   }
-
-  .brand .tagline {
-    @apply m-0 text-[#cbd5f5] text-[0.95rem];
-  }
-
-  .mode-select {
-    @apply flex flex-col gap-1.5;
-  }
-
-  .mode-select select {
-    @apply text-base py-1.5 px-2.5 rounded-lg border border-slate-400 bg-slate-900/85 text-slate-50;
-  }
-
-  .mode-select select:focus {
-    @apply outline outline-2 outline-sky-300/60;
-  }
-
-  .top-overlay {
-    @apply absolute top-6 left-6 flex items-start gap-8 px-5 py-4 rounded-2xl bg-slate-900/55 backdrop-blur-md;
-    @apply max-lg:flex-col max-lg:gap-3 max-lg:left-1/2 max-lg:-translate-x-1/2 max-lg:right-auto max-lg:w-[min(520px,90%)] max-lg:text-center;
-  }
-
-  .side-overlay {
-    @apply absolute top-6 right-6 flex flex-col gap-4 w-[min(320px,28vw)] max-h-[calc(100vh-3rem)] overflow-y-auto p-1 rounded-2xl bg-slate-900/45 backdrop-blur-sm;
-    @apply max-lg:top-auto max-lg:bottom-[9.5rem] max-lg:right-1/2 max-lg:translate-x-1/2 max-lg:w-[min(520px,90%)] max-lg:bg-slate-900/60 max-lg:max-h-[45vh];
-  }
-
-  .timer-card,
-  .progress-card {
-    @apply bg-slate-900/85 border-slate-700/85 rounded-xl px-4 py-4 shadow-[0_12px_26px_rgba(15,23,42,0.08)] flex flex-col gap-3;
-  }
-
-  .timer-card .label {
-    @apply text-xs uppercase tracking-wider text-slate-500;
-  }
-
   .time {
-    @apply text-[2rem];
+    font-size: 16px;
+    margin-right: 3px;
   }
-
-  .timer-actions {
-    @apply flex gap-2;
+  .mode-switch {
+    top: 58px;
+    height: 39px;
+    gap: 9px;
+    white-space: nowrap;
   }
-
-  button {
-    @apply bg-gradient-to-br from-sky-600 to-sky-500 border-0 text-white text-base font-semibold py-2 px-3.5 rounded-xl cursor-pointer transition-all;
-    @apply disabled:cursor-not-allowed disabled:opacity-60;
+  .mode-switch strong {
+    font-size: 14px;
   }
-
-  button:not(:disabled):hover {
-    @apply -translate-y-px shadow-[0_10px_20px_rgba(14,165,233,0.3)];
+  .mode-switch span {
+    font-size: 13px;
   }
-
-  button.secondary {
-    @apply bg-slate-200 text-slate-900 font-medium;
+  .picker {
+    margin-top: calc(var(--top) + 104px);
   }
-
-  .progress-header {
-    @apply flex justify-between items-baseline text-[0.95rem];
+  .picker .panel {
+    max-height: calc(100dvh - var(--top) - 120px);
   }
-
-  .progress-bar {
-    @apply w-full h-2.5 rounded-full bg-slate-200 overflow-hidden;
+  .globe-wrapper {
+    height: min(123vw, calc(100dvh - 220px));
+    top: 50%;
+    transform: translateY(-50%);
+    bottom: auto;
+    animation-name: ack-mobile;
   }
-
-  .progress-bar__fill {
-    @apply h-full bg-gradient-to-br from-emerald-400 to-emerald-500 transition-[width] duration-200;
+  .bottom {
+    width: calc(100% - 2 * var(--edge));
+    max-width: 490px;
   }
-
-  .progress-card h3 {
-    @apply m-0 mb-1 text-[0.95rem];
-  }
-
-  .guessed-list {
-    @apply list-none m-0 p-0 max-h-[200px] overflow-y-auto grid gap-1;
-  }
-
-  .guessed-list li {
-    @apply text-[0.85rem];
-  }
-
-  .missed-list {
-    @apply list-none mt-3 mb-0 p-0 max-h-[200px] overflow-y-auto grid gap-1;
-  }
-
-  .missed-list li {
-    @apply text-[0.85rem];
-  }
-
-  .region-toggle {
-    @apply w-full flex items-center gap-1.5 cursor-pointer py-1.5 px-1.5 rounded-xl transition-all duration-150;
-    color: inherit;
-    font: inherit;
-  }
-
-  .region-toggle:hover {
-    @apply no-underline bg-slate-200 -translate-y-px;
-  }
-
-  .region-toggle input[type="checkbox"] {
-    @apply pointer-events-auto w-4 h-4 accent-sky-600 m-0;
-  }
-
-  .region-toggle__label {
-    @apply flex-1 text-left flex items-center gap-1.5;
-  }
-
-  .region-toggle--missed {
-    @apply bg-yellow-100/15 border-amber-500/40 text-amber-700;
-  }
-
-  .region-toggle--missed:hover {
-    @apply bg-amber-500/25;
-  }
-
-  .region-toggle--active {
-    @apply shadow-[0_0_18px_rgba(250,204,21,0.55)] bg-yellow-400/[0.18] border-yellow-400/60;
-    animation: fade-highlight 3s ease-in-out;
-  }
-
-  @keyframes fade-highlight {
-    0% {
-      opacity: 0;
-      transform: translateY(0);
-    }
-    10% {
-      opacity: 1;
-      transform: translateY(-1px);
-    }
-    90% {
-      opacity: 1;
-      transform: translateY(-1px);
-    }
-    100% {
-      opacity: 0;
-      transform: translateY(0);
-    }
-  }
-
-  .optional-tag {
-    @apply inline-flex items-center py-0.5 px-1.5 rounded-full bg-yellow-400/25 text-amber-700 text-[0.68rem] font-semibold uppercase tracking-wide;
-  }
-
-  .modal-backdrop {
-    @apply fixed inset-0 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-8 z-20;
-  }
-
-  .modal-card {
-    @apply bg-white rounded-2xl w-[min(420px,100%)] p-7 shadow-[0_24px_48px_rgba(15,23,42,0.25)] text-slate-900 flex flex-col gap-4;
-  }
-
-  .modal-card h2 {
-    @apply m-0 text-[1.35rem];
-  }
-
-  .modal-card p {
-    @apply m-0 text-slate-700;
-  }
-
-  .modal-actions {
-    @apply flex justify-end gap-3;
-  }
-
-  .all-clear {
-    @apply mt-3 mb-0 text-[0.85rem] text-teal-700 text-center;
-  }
-
-  .guess-overlay {
-    @apply absolute bottom-9 left-1/2 -translate-x-1/2 px-5 py-5 rounded-2xl bg-slate-900/85 backdrop-blur shadow-[0_18px_30px_rgba(2,6,23,0.35)] flex flex-col items-center gap-3 w-[min(460px,90%)];
-    @apply max-lg:w-[min(520px,90%)] max-lg:bottom-6;
-  }
-
-  .guess-overlay .instructions {
-    @apply m-0 text-[0.95rem] text-sky-100 text-center;
-  }
-
-  .guess-overlay .hovered {
-    @apply text-[0.85rem] text-sky-200;
-  }
-
   .guess-overlay form {
-    @apply flex gap-2 w-full;
+    height: 56px;
+    padding: 0 6px 0 17px;
+    gap: 10px;
   }
-
-  .guess-overlay input {
-    @apply flex-1 py-3 px-3.5 rounded-xl border-0 text-base bg-slate-100/95 text-slate-900;
+  form button {
+    height: 44px;
+    width: 44px;
   }
-
-  .guess-overlay input:focus {
-    @apply outline outline-[3px] outline-sky-500/75;
+  #guess {
+    font-size: 17px;
   }
-
-  .guess-overlay button {
-    @apply whitespace-nowrap;
+  .guess-overlay p {
+    font-size: 12px;
+    top: calc(100% + 8px);
   }
-
-  .feedback {
-    @apply m-0 text-[0.9rem] text-sky-200 text-center;
+  .progress-header,
+  .zoom-controls {
+    padding: 2px 7px;
+    gap: 6px;
+    height: 42px;
   }
-
-  .hovered strong {
-    @apply text-amber-100;
+  .progress-header {
+    bottom: calc(var(--bottom) + 74px);
+    padding-right: 11px;
   }
-
-  .sr-only {
-    @apply absolute w-px h-px p-0 -m-px overflow-hidden border-0;
-    clip: rect(0, 0, 0, 0);
+  .meter {
+    width: 31px;
+    height: 31px;
+  }
+  .meter svg:last-child {
+    width: 15px;
+  }
+  .score {
+    font-size: 14px;
+  }
+  .score small {
+    display: none;
+  }
+  .progress-header > svg {
+    width: 14px;
+  }
+  .zoom-controls {
+    bottom: calc(var(--bottom) + 74px);
+    gap: 0;
+  }
+  .zoom-controls button {
+    width: 37px;
+    height: 37px;
+  }
+  .zoom-controls i {
+    margin: 0 1px;
+  }
+  .place-actions {
+    margin-bottom: 70px;
+  }
+  .drawer {
+    margin: auto auto 12px;
+    width: min(420px, calc(100vw - 20px));
+    --pivot: bottom;
+  }
+  .drawer .panel {
+    max-height: 85dvh;
+  }
+  .recap {
+    min-height: 56px;
+    padding: 6px 7px 6px 18px;
+    font-size: 14px;
+  }
+  .recap button {
+    padding: 0 14px;
+    min-height: 42px;
+  }
+}
+@media (max-width: 850px) and (min-height: 571px) and (max-height: 750px) {
+  .globe-wrapper {
+    height: min(123vw, calc(100dvh - 260px));
+    top: calc(50% - 32px);
+  }
+}
+@media (max-height: 570px) {
+  .app {
+    --top: 8px;
+    --bottom: 28px;
+    --edge: 12px;
+  }
+  .mode-switch {
+    top: 0;
+  }
+  h1 {
+    font-size: 21px;
+  }
+  .globe-wrapper {
+    height: calc(100dvh - 80px);
+    top: 12px;
+    transform: none;
+  }
+  .bottom {
+    width: min(44%, 420px);
+  }
+  .guess-overlay form {
+    height: 46px;
+    padding: 0 5px 0 13px;
+    gap: 6px;
+  }
+  .guess-overlay p {
+    top: calc(100% + 4px);
+  }
+  form button {
+    height: 36px;
+    width: 36px;
+  }
+  .progress-header,
+  .zoom-controls {
+    bottom: var(--bottom);
+  }
+  .place-actions {
+    margin-bottom: 8px;
+  }
+  .picker,
+  .options,
+  .drawer {
+    margin: auto;
+  }
+  .picker .panel,
+  .options .panel,
+  .drawer .panel {
+    max-height: 90dvh;
+  }
+}
+@media (max-width: 559px) and (max-height: 570px) {
+  .app {
+    --edge: 10px;
+  }
+  .mode-switch {
+    top: 45px;
+  }
+  .mode-switch .map-icon {
+    display: none;
+  }
+  .bottom {
+    width: calc(100% - 20px);
+  }
+  .progress-header,
+  .zoom-controls {
+    bottom: 86px;
+  }
+  /* Keep the globe between the picker and hints when the keyboard opens. */
+  .globe-wrapper {
+    top: 80px;
+    height: max(0px, calc(100dvh - 240px));
+  }
+  .place-actions {
+    margin-bottom: 65px;
+  }
+}
+@media (max-width: 365px) {
+  .app {
+    --edge: 10px;
+  }
+  h1 {
+    font-size: 20px;
+  }
+  h1 svg {
+    width: 23px;
+  }
+  .round-tools {
+    gap: 4px;
+  }
+  .place-actions button {
+    padding: 0 9px;
+  }
+}
+@media (min-width: 560px) and (max-width: 680px) and (max-height: 570px) {
+  .mode-switch .map-icon {
+    display: none;
+  }
+  .mode-switch {
+    gap: 6px;
+    padding: 0 10px;
+  }
+  .mode-switch span {
+    padding-left: 7px;
+  }
+}
+@keyframes ack-mobile {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    transition: none !important;
+    animation: none !important;
   }
 }

@@ -1,62 +1,132 @@
-import { GameMode } from "../types";
+import { ArrowRight, Check, LoaderCircle, MapPin } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { GameRegion } from "../types";
+import { indexAnswers, normalize } from "../utils/answers";
 
-type GuessOverlayProps = {
-  mode: GameMode;
-  hoveredName: string | null;
-
-  guess: string;
-  handleGuessChange: Function;
-  submitGuess: Function;
-
-  allCleared: boolean;
-  isLoading: boolean;
-
-  feedback: string | null;
+type Props = {
+  regions: GameRegion[];
+  all: GameRegion[];
+  disabled: boolean;
+  loading: boolean;
+  message: string;
+  noun: string;
+  success: boolean;
+  onGuess: (region: GameRegion) => void;
 };
 
-function GuessOverlay({
-  mode,
-  hoveredName,
-  guess,
-  handleGuessChange,
-  submitGuess,
-  allCleared,
-  isLoading,
-  feedback,
-}: GuessOverlayProps) {
+export default function GuessOverlay({
+  regions,
+  all,
+  disabled,
+  loading,
+  message,
+  noun,
+  success,
+  onGuess,
+}: Props) {
+  const [guess, setGuess] = useState("");
+  const [notice, setNotice] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const { names, prefixes } = useMemo(() => indexAnswers(regions), [regions]);
+  useEffect(() => {
+    // Leave touch keyboards closed until the player taps the field.
+    if (
+      !disabled &&
+      matchMedia("(pointer:fine)").matches &&
+      !document.querySelector("dialog[open]")
+    ) {
+      input.current?.focus({ preventScroll: true });
+    }
+    const type = (event: KeyboardEvent) => {
+      if (
+        disabled ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.isComposing ||
+        !/^\p{L}$/u.test(event.key) ||
+        document.querySelector("dialog[open]") ||
+        event.target instanceof HTMLInputElement
+      )
+        return;
+      input.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", type);
+    return () => window.removeEventListener("keydown", type);
+  }, [disabled]);
+
+  function check(text: string, submit: boolean) {
+    const key = normalize(text);
+    const target = names.get(key);
+    setGuess(text);
+    setNotice("");
+    if (!key) return;
+    if (!target) {
+      if (submit) {
+        const other = indexAnswers(all).names.get(key);
+        setNotice(
+          other
+            ? `${other.name} is outside this round.`
+            : "Try another name or spelling.",
+        );
+        input.current?.select();
+      }
+      return;
+    }
+    if (!submit && prefixes.has(key)) {
+      setNotice(`Enter for ${target.name}, or keep typing.`);
+      return;
+    }
+    setGuess("");
+    onGuess(target);
+  }
+
+  const accepted = success && !notice && !disabled;
+  const text = disabled ? message : notice || message;
   return (
-    <div className="guess-overlay">
-      <p className="instructions">{mode.instructions}</p>
-      {hoveredName && (
-        <span className="hovered">
-          Looking at: <strong>{hoveredName}</strong>
-        </span>
-      )}
+    <section className="guess-overlay">
+      <p role="status" aria-atomic="true">
+        {text && (
+          <span className={accepted ? "success" : ""} key={text}>
+            {accepted && <Check size={16} strokeWidth={2.6} />}
+            {text}
+          </span>
+        )}
+      </p>
       <form
+        aria-busy={loading}
         onSubmit={(event) => {
           event.preventDefault();
-          submitGuess();
+          if (disabled) return;
+          check(guess, true);
+          input.current?.focus();
         }}
       >
-        <label className="sr-only" htmlFor="guess">
-          Enter a country or state name
-        </label>
+        <MapPin size={22} strokeWidth={1.9} />
         <input
+          ref={input}
           id="guess"
-          type="text"
+          aria-label={`Name a ${noun}`}
           autoComplete="off"
-          placeholder="Type a name and hit enter…"
-          value={guess}
-          onChange={(event) => handleGuessChange(event.target.value)}
-          disabled={allCleared || isLoading}
+          autoCorrect="off"
+          spellCheck={false}
+          placeholder={`Name a ${noun}…`}
+          value={loading ? "" : guess}
+          disabled={disabled}
+          onChange={(e) => check(e.target.value, false)}
         />
-        <button type="submit" disabled={allCleared || isLoading}>
-          Submit
+        <button
+          aria-label={loading ? "Loading map" : "Submit"}
+          type="submit"
+          disabled={disabled}
+        >
+          {loading ? (
+            <LoaderCircle className="map-loader" size={22} aria-hidden="true" />
+          ) : (
+            <ArrowRight size={22} />
+          )}
         </button>
       </form>
-      {feedback && <p className="feedback">{feedback}</p>}
-    </div>
+    </section>
   );
 }
-
-export default GuessOverlay;

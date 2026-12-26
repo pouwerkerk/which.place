@@ -1,0 +1,271 @@
+import {
+  PerspectiveCamera,
+  Raycaster,
+  ShaderMaterial,
+  Sphere,
+  Texture,
+  TextureLoader,
+  Vector2,
+  Vector3,
+  Vector4,
+} from "three";
+
+// WebGL2 guarantees 16 fragment texture units. Leave room for the overview.
+const SLOTS = 12;
+const SIZE = 900;
+const GUTTER = 4;
+const DETAIL_COLUMNS = 24;
+const loader = new TextureLoader();
+
+export function createTerrain() {
+  const textures: (Texture | null)[] = Array(SLOTS).fill(null);
+  const bounds = Array.from({ length: SLOTS }, () => new Vector4(0, 0, 0, 0));
+  const material = new ShaderMaterial({
+    uniforms: {
+      atlas: { value: null },
+      ready: { value: false },
+      tiles: { value: textures },
+      bounds: { value: bounds },
+      neighbors: { value: bounds.map((b) => b.clone()) },
+    },
+    vertexShader: `
+      varying vec3 n, eye;
+      varying vec2 coord;
+      void main() {
+        vec4 pos = modelViewMatrix * vec4(position, 1.);
+        eye = -pos.xyz;
+        n = normalMatrix * normal;
+        coord = uv;
+        gl_Position = projectionMatrix * pos;
+      }`,
+    fragmentShader: `
+      varying vec3 n, eye;
+      varying vec2 coord;
+      uniform sampler2D atlas;
+      uniform bool ready;
+      uniform sampler2D tiles[${SLOTS}];
+      uniform vec4 bounds[${SLOTS}];
+      uniform vec4 neighbors[${SLOTS}];
+
+      // Approximate a Mitchell cubic filter with five bilinear samples. The
+      // tile gutter supplies the neighboring texels across each boundary.
+      vec3 upsample(sampler2D tile, vec2 uv) {
+        const float size = ${SIZE + GUTTER * 2}.;
+        vec2 pixel = uv * size - 0.5;
+        vec2 base = floor(pixel) + 0.5;
+        vec2 t = fract(pixel);
+        vec2 left = (1.0 - t) * (1.0 - t) * (1.0 - 7.0 * t) / 18.0;
+        vec2 right = t * t * (7.0 * t - 6.0) / 18.0;
+        vec2 mid = 1.0 - left - right;
+        vec2 offset = (1.0 + t * (9.0 + t * (27.0 - 21.0 * t))) / (18.0 * mid);
+        vec2 center = (base + offset) / size;
+        vec2 lo = (base - 1.0) / size;
+        vec2 hi = (base + 2.0) / size;
+        vec3 c = textureLod(tile, center, 0.0).rgb * mid.x * mid.y;
+        c += textureLod(tile, vec2(lo.x, center.y), 0.0).rgb * left.x * mid.y;
+        c += textureLod(tile, vec2(hi.x, center.y), 0.0).rgb * right.x * mid.y;
+        c += textureLod(tile, vec2(center.x, lo.y), 0.0).rgb * mid.x * left.y;
+        c += textureLod(tile, vec2(center.x, hi.y), 0.0).rgb * mid.x * right.y;
+        // Normalize after omitting the four small corner weights.
+        return c / (mid.x + mid.y - mid.x * mid.y);
+      }
+
+      void main() {
+        vec3 c = ready ? texture2D(atlas, coord).rgb : vec3(.09,.31,.49);
+        vec2 dx = dFdx(coord), dy = dFdy(coord);
+        // Each slot holds a tile's lower left UV, column count and fade.
+        // Sampler array indices must be compile-time constants on WebGL2.
+        ${Array.from(
+          { length: SLOTS },
+          (_, i) => `{
+          vec4 b = bounds[${i}];
+          vec2 scale = vec2(b.z, b.z * .5);
+          vec2 uv = (coord - b.xy) * scale;
+          if (b.w > 0. && all(greaterThanEqual(uv,vec2(0.))) && all(lessThan(uv,vec2(1.)))) {
+            const float inset = ${GUTTER}. / ${SIZE + GUTTER * 2}.;
+            vec2 st = inset + uv * (1. - 2. * inset);
+            vec2 gx = dx * scale * (1. - 2. * inset);
+            vec2 gy = dy * scale * (1. - 2. * inset);
+            // Only reconstruct magnified pixels at the finest level. Keep
+            // hardware filtering at grazing angles and on the smaller tiles.
+            float footprint = max(length(gx), length(gy)) * ${SIZE + GUTTER * 2}.;
+            float amount = b.z == ${DETAIL_COLUMNS}. ? 1. - smoothstep(.45, .9, footprint) : 0.;
+            vec3 detail = vec3(0.);
+            if (amount < 1.) detail = textureGrad(tiles[${i}], st, gx, gy).rgb;
+            if (amount > 0.) detail = mix(detail, upsample(tiles[${i}], st), amount);
+            // Feather only exposed edges where the neighboring tile is unavailable.
+            vec4 edge = max(neighbors[${i}], smoothstep(0., .11, vec4(uv, 1. - uv)));
+            c = mix(c, detail, b.w * min(min(edge.x, edge.y), min(edge.z, edge.w)));
+          }
+        }`,
+        ).join("\n")}
+        // Incarta's daylight and rim, with the view ray for a perspective camera.
+        vec3 N = normalize(n);
+        float l = dot(N, normalize(vec3(-.45,.61,.68)));
+        float f = 1. - clamp(dot(N,normalize(eye)),0.,1.);
+        c = c * (.60 + .50 * smoothstep(-.44,.98,l)) + vec3(.01,.012,.026);
+        c = mix(c,vec3(.04,.22,.38),.35*pow(f,1.6));
+        c += pow(f,3.)*vec3(.30,.59,.66) + vec3(.12,.17,.22)*pow(f,8.);
+        gl_FragColor = vec4(c,1.);
+      }`,
+  });
+  return material;
+}
+
+type Tile = {
+  key: string;
+  x: number;
+  y: number;
+  columns: number;
+  priority: number;
+};
+
+// Intersect rays with the sphere itself, without raycasting the country meshes.
+// Sample the viewport rather than a longitude rectangle, including at the poles.
+export function visibleTiles(
+  camera: PerspectiveCamera,
+  radius: number,
+): Tile[] {
+  const altitude = camera.position.length() / radius - 1;
+  if (altitude > 1.15) return [];
+  const columns = altitude < 0.5 ? DETAIL_COLUMNS : 12;
+  const rows = columns / 2;
+  const sphere = new Sphere(new Vector3(), radius);
+  const ray = new Raycaster();
+  const point = new Vector3();
+  const screen = new Vector2();
+  const tiles = new Map<string, Tile>();
+  for (let i = -10; i <= 10; i++) {
+    for (let j = -7; j <= 7; j++) {
+      screen.set(i / 10, j / 7);
+      ray.setFromCamera(screen, camera);
+      if (!ray.ray.intersectSphere(sphere, point)) continue;
+      const u = Math.atan2(point.x, point.z) / (2 * Math.PI) + 0.5;
+      const v =
+        Math.acos(Math.max(-1, Math.min(1, point.y / radius))) / Math.PI;
+      const x = Math.floor(u * columns) % columns;
+      const y = Math.min(rows - 1, Math.floor(v * rows));
+      const key = `${columns}/${x}-${y}`;
+      const tile = tiles.get(key) ?? { key, x, y, columns, priority: 0 };
+      tile.priority += 1 / (0.1 + screen.lengthSq());
+      tiles.set(key, tile);
+    }
+  }
+  return [...tiles.values()]
+    .sort((a, b) => b.priority - a.priority)
+    .slice(0, SLOTS);
+}
+
+export function attachTerrain(material: ShaderMaterial, onError: () => void) {
+  const { atlas, ready, tiles, bounds } = material.uniforms;
+  const textures: (Texture | null)[] = tiles.value;
+  const rects: Vector4[] = bounds.value;
+  const neighbors: Vector4[] = material.uniforms.neighbors.value;
+  const slots = new Map<string, number>();
+  const pending = new Set<string>();
+  const start = new Float64Array(SLOTS);
+  let wanted: Tile[] = [];
+  let disposed = false;
+  let timer: number;
+  const overview = loader.load(
+    "/terrain/atlas.webp",
+    (texture) => {
+      if (disposed) return;
+      texture.anisotropy = 4;
+      atlas.value = texture;
+      ready.value = true;
+    },
+    undefined,
+    () => {
+      if (!disposed) onError();
+    },
+  );
+
+  const fade = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 240;
+  material.onBeforeRender = () => {
+    const now = performance.now();
+    slots.forEach((i) => {
+      if (rects[i].w < 1)
+        rects[i].w = fade ? Math.min(1, (now - start[i]) / fade) : 1;
+    });
+  };
+
+  function updateEdges() {
+    for (const { key, x, y, columns } of wanted) {
+      const index = slots.get(key);
+      if (index === undefined) continue;
+      const has = (dx: number, dy: number) =>
+        Number(
+          slots.has(`${columns}/${(x + dx + columns) % columns}-${y + dy}`),
+        );
+      neighbors[index].set(has(-1, 0), has(0, 1), has(1, 0), has(0, -1));
+    }
+  }
+
+  function pump() {
+    if (disposed) return;
+    for (const tile of wanted) {
+      if (pending.size >= 4) return;
+      const { key, x, y, columns } = tile;
+      if (slots.has(key) || pending.has(key)) continue;
+      pending.add(key);
+      loader.load(
+        `/terrain/${key}.webp`,
+        (texture) => {
+          pending.delete(key);
+          if (disposed || !wanted.some((t) => t.key === key)) {
+            texture.dispose();
+            pump();
+            return;
+          }
+          // wanted is capped at SLOTS and stale entries are removed on each update.
+          const i = textures.indexOf(null);
+          slots.set(key, i);
+          texture.anisotropy = 4;
+          textures[i] = texture;
+          rects[i].set(x / columns, 1 - ((y + 1) * 2) / columns, columns, 0);
+          start[i] = performance.now();
+          updateEdges();
+          pump();
+        },
+        undefined,
+        () => {
+          // The overview remains usable. Retry only after a new camera movement.
+          pending.delete(key);
+          wanted = wanted.filter((t) => t.key !== key);
+          pump();
+        },
+      );
+    }
+  }
+
+  return {
+    update(camera: PerspectiveCamera, radius: number) {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        wanted = visibleTiles(camera, radius);
+        for (const [key, i] of slots) {
+          if (!wanted.some((t) => t.key === key)) {
+            slots.delete(key);
+            textures[i]?.dispose();
+            textures[i] = null;
+            rects[i].w = 0;
+          }
+        }
+        updateEdges();
+        pump();
+      }, 120);
+    },
+    dispose() {
+      disposed = true;
+      clearTimeout(timer);
+      overview.dispose();
+      textures.forEach((texture) => texture?.dispose());
+      textures.fill(null);
+      rects.forEach((rect) => {
+        rect.w = 0;
+      });
+      material.dispose();
+    },
+  };
+}

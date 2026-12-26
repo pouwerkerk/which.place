@@ -1,0 +1,229 @@
+import { chromium } from "playwright";
+import { preview } from "vite";
+import assert from "node:assert/strict";
+
+const server = await preview({
+  preview: { host: "127.0.0.1", port: 0, open: false },
+});
+let browser;
+try {
+  const url = server.resolvedUrls.local[0];
+  browser = await chromium.launch({
+    channel: process.env.BROWSER || "chrome",
+    args: ["--enable-unsafe-swiftshader"],
+  });
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+    reducedMotion: "reduce",
+  });
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  const tiles = [];
+  page.on("response", (r) => {
+    if (r.url().includes("/terrain/")) tiles.push(new URL(r.url()).pathname);
+    if (!r.ok() || !r.url().startsWith(url)) errors.push(r.url());
+  });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const guess = page.locator("#guess");
+  const status = page.locator(".guess-overlay p");
+  const select = async (id) => {
+    await button("Choose game").click();
+    await button(id).click();
+    if (await button("Change game").isVisible())
+      await button("Change game").click();
+    await page.waitForSelector("#guess:enabled");
+    await page.locator(".mode-switch:not(:disabled)").waitFor();
+  };
+  await page.goto(url);
+  await page.waitForSelector("canvas");
+  await page.waitForLoadState("networkidle");
+  assert.deepEqual(tiles, ["/terrain/atlas.webp"]);
+  for (const level of [12, 24]) {
+    const loaded = page.waitForResponse(
+      (r) =>
+        r.url().includes(`/terrain/${level}/`) &&
+        r.headers()["content-type"].includes("image/webp"),
+    );
+    await button("Zoom in").click();
+    await button("Zoom in").click();
+    await loaded;
+  }
+  await button("Reset view").click();
+  await page.keyboard.type("Texas");
+  assert.match(await status.innerText(), /Texas/);
+  await guess.pressSequentially("Washington DC");
+  assert.match(await status.innerText(), /District of Columbia/);
+  await guess.fill("Ohio");
+  await guess.press("Enter");
+  assert.match(await status.innerText(), /Ohio/);
+  await guess.fill("Ohio");
+  assert.match(await status.innerText(), /already/);
+  await button("Pause").click();
+  assert.ok(await guess.isDisabled());
+  await button("Resume").click();
+  await button("Choose game").click();
+  await button("World").click();
+  await button("Cancel").click();
+  assert.match(await page.locator(".score").textContent(), /2\/50/);
+  await button("Round options").click();
+  await button("Reset").click();
+  await button("Reset round").click();
+  await button("Choose game").click();
+  await button("Practice").click();
+  await button("US States").click();
+  await button("Locate a missing place").waitFor();
+  await page.mouse.move(640, 372, { steps: 4 });
+  await page.waitForTimeout(250);
+  await page.mouse.click(640, 372, { button: "right" });
+  await page.getByRole("dialog", { name: "Reveal this place?" }).waitFor();
+  await page.keyboard.press("Escape");
+  await button("Locate a missing place").click();
+  await button("First letter").click();
+  assert.match(await status.innerText(), /Starts with/);
+  await button("Reveal place").click();
+  await button("Reveal").click();
+  await button("List").click();
+  assert.match(await page.locator(".drawer").innerText(), /1 revealed/);
+  await button("Finish & show answers").click();
+  await button("Finish").click();
+  assert.ok(await guess.isDisabled());
+  await button("Practice missed places").click();
+  await page.waitForSelector("#guess:enabled");
+  // Hold the atlas request so even a fast machine exercises the pending UI.
+  let releaseAtlas;
+  const atlasGate = new Promise((resolve) => {
+    releaseAtlas = resolve;
+  });
+  const atlasUrl = "**/countries-50m-*.js";
+  const requestedAtlas = page.waitForRequest(atlasUrl);
+  await page.route(
+    atlasUrl,
+    async (route) => {
+      await atlasGate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await button("Choose game").click();
+  await button("Africa").click();
+  try {
+    await requestedAtlas;
+    await button("Loading map").waitFor();
+    assert.ok(await guess.isDisabled());
+    for (const name of [
+      "Loading map",
+      "Choose game",
+      "Round options",
+      "List",
+      "Zoom in",
+    ])
+      assert.ok(await button(name).isDisabled(), name);
+    assert.equal(
+      await page
+        .locator(".map-loader")
+        .evaluate((el) => getComputedStyle(el).animationName),
+      "none",
+    );
+    await page.keyboard.type("Ohio");
+    assert.equal(await guess.inputValue(), "");
+  } finally {
+    releaseAtlas();
+  }
+  await page.waitForSelector("#guess:enabled");
+  assert.ok(await button("Submit").isEnabled());
+  assert.ok(await guess.evaluate((el) => document.activeElement === el));
+  await guess.pressSequentially("Comoros");
+  assert.match(await status.innerText(), /Comoros/);
+  await guess.pressSequentially("Nigeria");
+  assert.match(await status.innerText(), /Nigeria/);
+  await guess.pressSequentially("Guinea-Bissau");
+  assert.match(await status.innerText(), /Guinea-Bissau/);
+  await guess.fill("Niger");
+  assert.match(await status.innerText(), /Enter for Niger/);
+  await guess.press("Enter");
+  await guess.fill("France");
+  await guess.press("Enter");
+  assert.match(await status.innerText(), /outside/);
+  await select("World");
+  await guess.pressSequentially("USA");
+  assert.match(await status.innerText(), /United States/);
+  // The hint bar must leave both controls reachable, even in short views.
+  for (const height of [490, 600, 844]) {
+    await page.setViewportSize({ width: 340, height });
+    await button("Reset view").click({ trial: true });
+    await button("List").click({ trial: true });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button("List").click();
+  await page.locator(".region-toggle").first().click();
+  assert.ok(await button("List").isVisible());
+  // Natural Earth's antialiased river banks used to be painted as snow.
+  // Sample an inland crop in and around Virginia, excluding the bright coast.
+  const { river, flecks } = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = "/terrain/24/6-3.webp";
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const { data, width } = ctx.getImageData(0, 0, image.width, image.height);
+    const blue = (i) => data[i] < 95 && data[i + 2] - data[i] > 45;
+    let river = 0,
+      flecks = 0;
+    for (let y = 258; y < 503; y++) {
+      for (let x = 260; x < 700; x++) {
+        const i = (y * width + x) * 4;
+        if (blue(i)) river++;
+        if (
+          data[i] > 191 &&
+          data[i + 1] > 201 &&
+          data[i + 2] > 178 &&
+          [-width, 0, width].some((row) =>
+            [-1, 0, 1].some((col) => blue(i + 4 * (row + col))),
+          )
+        )
+          flecks++;
+      }
+    }
+    return { river, flecks };
+  });
+  assert.ok(river > 2000 && flecks < 30, JSON.stringify({ river, flecks }));
+  assert.deepEqual(errors, []);
+  await page.close();
+
+  const fallback = await browser.newPage();
+  await fallback.addInitScript(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      return type.startsWith("webgl")
+        ? null
+        : original.call(this, type, ...args);
+    };
+  });
+  await fallback.goto(url);
+  await fallback.getByText(/3D map unavailable/).waitFor();
+  await fallback.fill("#guess", "Alabama");
+  assert.match(await fallback.locator(".score").textContent(), /1\/50/);
+  await fallback.route(atlasUrl, (route) => route.abort());
+  const fallbackButton = (name) =>
+    fallback.getByRole("button", { name, exact: true });
+  await fallbackButton("Choose game").click();
+  await fallbackButton("World").click();
+  await fallbackButton("Change game").click();
+  await fallback.getByRole("alert").waitFor();
+  assert.equal(await fallback.locator(".map-loader").count(), 0);
+  await fallbackButton("Dismiss").click();
+  await fallbackButton("Resume").click();
+  await fallback.fill("#guess", "Alaska");
+  assert.match(await fallback.locator(".score").textContent(), /2\/50/);
+  console.log(
+    "Checked local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
+  );
+} finally {
+  await browser?.close();
+  server.httpServer.close();
+}
