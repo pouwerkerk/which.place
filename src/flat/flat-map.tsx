@@ -1,7 +1,9 @@
 import { memo, useEffect, useRef, useState } from "react";
 import Map from "ol/Map";
+import type MapBrowserEvent from "ol/MapBrowserEvent";
 import View from "ol/View";
 import { defaults } from "ol/interaction/defaults";
+import PinchZoom from "ol/interaction/PinchZoom";
 import VectorLayer from "ol/layer/Vector";
 import VectorSource from "ol/source/Vector";
 import { unByKey } from "ol/Observable";
@@ -12,6 +14,16 @@ import { afterPaint } from "../utils/after-paint";
 import { duration, flatGestures, frame, regionalPan } from "./camera";
 import { surface } from "./surface";
 import { gameFeatures, gameStyles } from "./layers";
+
+class ImmediatePinchZoom extends PinchZoom {
+  protected override handleDownEvent(event: MapBrowserEvent) {
+    if (!super.handleDownEvent(event)) return false;
+    // OpenLayers measures finger spacing on its first drag sample. Seed
+    // that measurement on contact so even the first movement changes scale.
+    super.handleDragEvent(event);
+    return true;
+  }
+}
 
 function FlatMap({
   projection,
@@ -48,10 +60,11 @@ function FlatMap({
       interactions: defaults({
         altShiftDragRotate: false,
         pinchRotate: false,
+        pinchZoom: false,
         shiftDragZoom: false,
         doubleClickZoom: false,
         zoomDuration: duration(220),
-      }),
+      }).extend([new ImmediatePinchZoom({ duration: duration(220) })]),
       layers: [places],
       view: new View({
         enableRotation: false,

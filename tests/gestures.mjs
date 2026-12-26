@@ -97,7 +97,14 @@ export async function checkGestures(browser, url, view) {
     Math.abs((await read())[0] - held) < 0.00001,
     `${view} drifted during pinch`,
   );
-  for (let i = 1; i <= 6; i++)
+  // Move just one contact. Moving both together can hide a lost first
+  // sample because Chrome delivers a separate pointermove for each finger.
+  await touch("touchMove", 434, 550);
+  assert.ok(
+    (await read())[2] > scale * 1.05,
+    `${view} lost the first pinch movement`,
+  );
+  for (let i = 2; i <= 6; i++)
     await touch("touchMove", 450 - i * 8, 550 + i * 8);
   await touch("touchEnd");
   assert.ok((await read())[2] > scale * 1.2);
