@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node tests/data.mjs",
-    "test:browser": "npm run build && node tests/browser.mjs"
+    "test:browser": "npm run build && node tests/browser.mjs",
+    "offline": "node scripts/offline.mjs"
   },
   "dependencies": {
     "@fontsource-variable/fraunces": "^6.0.0",
