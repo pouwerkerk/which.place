@@ -3,6 +3,19 @@ import type { GlobeMethods } from "react-globe.gl";
 import type { View } from "../types";
 import type { PlayArea } from "./play-area";
 
+// OrbitControls keeps rotating after a swipe. Drain that rotation in one
+// update, then restore the visible pose before the next frame or pinch.
+export function stopRotation(api: GlobeMethods) {
+  const controls = api.controls();
+  if (!controls.enableDamping) return;
+  const view = api.pointOfView();
+  controls.enableDamping = false;
+  controls.update();
+  controls.enableDamping = true;
+  api.pointOfView(view);
+  controls.update();
+}
+
 // Drive one interruptible movement. A second click starts at the visible
 // position, and repeated zoom clicks accumulate even before the first lands.
 export function useCamera(
@@ -85,13 +98,7 @@ export function useCamera(
           previous = view;
           const target = area.rebound(view, edge);
           if (target) {
-            // Drain queued orbit inertia before the next paint. Otherwise a
-            // fast swipe can carry the globe past the return position.
-            const damping = controls.enableDamping;
-            controls.enableDamping = false;
-            controls.update();
-            controls.enableDamping = damping;
-            api.pointOfView(view);
+            stopRotation(api);
             move(target, 560, true);
             return;
           }

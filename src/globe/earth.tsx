@@ -6,7 +6,7 @@ import type { GameRegion, MapProps } from "../types";
 import { afterPaint } from "../utils/after-paint";
 import { mapGestures } from "../utils/map-gestures";
 import { attachTerrain, createTerrain } from "./terrain";
-import { useCamera } from "./use-camera";
+import { stopRotation, useCamera } from "./use-camera";
 import { playArea } from "./play-area";
 import { focusView } from "./focus";
 import {
@@ -104,11 +104,15 @@ function Earth({
     controls.minDistance = radius * 1.16;
     controls.maxDistance = radius * 4;
     const canvas = g.renderer().domElement;
-    canvas.addEventListener("pointerdown", cancel);
+    const interrupt = () => {
+      cancel();
+      stopRotation(g);
+    };
+    canvas.addEventListener("pointerdown", interrupt, true);
     canvas.addEventListener("wheel", cancel, true);
     const dispose = mapGestures(canvas, {
       start() {
-        cancel();
+        interrupt();
         controls.dispatchEvent({ type: "start" });
       },
       pan(dx, dy) {
@@ -128,7 +132,7 @@ function Earth({
     });
     return () => {
       dispose();
-      canvas.removeEventListener("pointerdown", cancel);
+      canvas.removeEventListener("pointerdown", interrupt, true);
       canvas.removeEventListener("wheel", cancel, true);
     };
   }, [ready, cancel]);

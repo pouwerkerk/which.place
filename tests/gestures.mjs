@@ -40,9 +40,9 @@ export async function checkGestures(browser, url, view) {
       type,
       touchPoints: xs.map((x, id) => ({ x, id, y: 335 })),
     });
-  const send = (type, data) =>
+  const send = (type, ...samples) =>
     page.evaluate(
-      ({ type, data }) => {
+      ({ type, samples }) => {
         const target = document.elementFromPoint(500, 335);
         const options = {
           bubbles: true,
@@ -50,14 +50,16 @@ export async function checkGestures(browser, url, view) {
           clientX: 500,
           clientY: 335,
         };
-        const event =
-          type === "wheel"
-            ? new WheelEvent(type, { ...options, ...data })
-            : Object.assign(new MouseEvent(type, options), data);
-        target.dispatchEvent(event);
-        return event.defaultPrevented;
+        return samples.every((data) => {
+          const event =
+            type === "wheel"
+              ? new WheelEvent(type, { ...options, ...data })
+              : Object.assign(new MouseEvent(type, options), data);
+          target.dispatchEvent(event);
+          return event.defaultPrevented;
+        });
       },
-      { type, data },
+      { type, samples },
     );
   const read = () =>
     page.evaluate(async () => {
@@ -82,12 +84,25 @@ export async function checkGestures(browser, url, view) {
   const [dragged, , afterDrag] = await read();
   assert.ok(dragged < x);
   sameScale(afterDrag);
+
+  // Flick, re-contact immediately and hold the pinch still. No movement
+  // from the flick should survive while the two contacts are stationary.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await touch("touchStart", 490);
+  for (let i = 1; i <= 6; i++) await touch("touchMove", 490 + i * 6);
+  await touch("touchEnd");
   await touch("touchStart", 450, 550);
+  const [held] = await read();
+  assert.ok(
+    Math.abs((await read())[0] - held) < 0.00001,
+    `${view} drifted during pinch`,
+  );
   for (let i = 1; i <= 6; i++)
     await touch("touchMove", 450 - i * 8, 550 + i * 8);
   await touch("touchEnd");
   assert.ok((await read())[2] > scale * 1.2);
   assert.equal(await page.evaluate(() => visualViewport.scale), 1);
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await reset();
 
   await touch("touchStart", 490, 510);
@@ -109,8 +124,21 @@ export async function checkGestures(browser, url, view) {
   const [east, south, afterScroll] = await read();
   assert.ok(east > x && south < y, `${view} did not pan in both axes`);
   sameScale(afterScroll);
-  assert.ok(await send("wheel", { deltaY: -30, ctrlKey: true }));
-  assert.ok((await read())[2] > scale * 1.2);
+  // Deliver the first pinch and the remaining scroll momentum in the same frame.
+  assert.ok(
+    await send(
+      "wheel",
+      { deltaY: -30, ctrlKey: true },
+      { deltaX: 8 },
+      { deltaX: 4 },
+    ),
+  );
+  const [pinched, , zoom] = await read();
+  assert.ok(zoom > scale * 1.2);
+  assert.ok(
+    Math.abs(pinched - east) < 0.00001,
+    `${view} kept scrolling during zoom`,
+  );
   assert.ok(await send("wheel", { deltaY: 30, ctrlKey: true }));
   sameScale((await read())[2]);
   await reset();

@@ -13,12 +13,14 @@ export function mapGestures(element: HTMLElement, camera: Camera) {
   const touches = new Set<number>();
   let tap: PointerEvent | undefined;
   let timer: number | undefined;
+  let wheelPinch = false;
   let scale = 0;
 
   function finish() {
     if (timer === undefined && !scale) return;
     clearTimeout(timer);
     timer = undefined;
+    wheelPinch = false;
     scale = 0;
     camera.end();
   }
@@ -47,6 +49,14 @@ export function mapGestures(element: HTMLElement, camera: Camera) {
     tap = undefined;
   }
 
+  // An explicit browser pinch can take over a single-pointer drag. With
+  // two live contacts the renderer already handles the pinch directly.
+  function beginPinch() {
+    finish();
+    tap = undefined;
+    camera.start();
+  }
+
   function wheel(event: WheelEvent) {
     if (event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) return;
     const input = event as WheelEvent & {
@@ -67,8 +77,15 @@ export function mapGestures(element: HTMLElement, camera: Camera) {
 
     event.preventDefault();
     event.stopPropagation();
-    if (touches.size || scale) return;
-    if (timer === undefined) camera.start();
+    // A pinch can arrive while the browser is still delivering decreasing
+    // scroll deltas from the last swipe. Give the pinch its own interaction
+    // and don't let those trailing deltas move the map or extend its timer.
+    if (scale || touches.size >= 2) return;
+    if (!event.ctrlKey && (touches.size || wheelPinch)) return;
+    if (event.ctrlKey && !wheelPinch) {
+      beginPinch();
+      wheelPinch = true;
+    } else if (timer === undefined) camera.start();
     clearTimeout(timer);
     timer = window.setTimeout(finish, 160);
     if (event.ctrlKey) camera.pinch(Math.exp(-event.deltaY / 100), event);
@@ -78,12 +95,11 @@ export function mapGestures(element: HTMLElement, camera: Camera) {
   // Safari reports a cumulative magnification from the start of a pinch.
   function gesture(event: Event) {
     event.preventDefault();
-    if (touches.size) return;
+    if (touches.size >= 2) return;
     if (event.type === "gestureend") return finish();
     if (event.type === "gesturestart") {
-      finish();
+      beginPinch();
       scale = 1;
-      camera.start();
       return;
     }
     const pinch = event as MouseEvent & { scale: number };
