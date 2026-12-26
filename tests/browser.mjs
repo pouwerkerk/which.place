@@ -38,10 +38,46 @@ try {
     await page.waitForSelector("#guess:enabled");
     await page.locator(".mode-switch:not(:disabled)").waitFor();
   };
-  await page.goto(url);
-  await page.waitForSelector("canvas");
+  // Verify the preview actually reaches WebGL before the full image arrives.
+  await page.addInitScript(() => {
+    window.terrainUploads = [];
+    const gl = WebGL2RenderingContext.prototype;
+    for (const method of ["texImage2D", "texSubImage2D"]) {
+      const upload = gl[method];
+      gl[method] = function (...args) {
+        const image = args.at(-1);
+        if (image instanceof HTMLImageElement && image.src.includes("/terrain/"))
+          window.terrainUploads.push(image.naturalWidth);
+        return upload.apply(this, args);
+      };
+    }
+  });
+  let releaseImage;
+  const imageGate = new Promise((resolve) => {
+    releaseImage = resolve;
+  });
+  await page.route("**/terrain/atlas.webp", async (route) => {
+    await imageGate;
+    await route.continue();
+  });
+  try {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => window.terrainUploads.includes(1024));
+    await page.waitForSelector("#guess:enabled");
+    assert.deepEqual(tiles, ["/terrain/preview.webp"]);
+  } finally {
+    releaseImage();
+  }
+  await page.waitForFunction(() => window.terrainUploads.includes(4096));
   await page.waitForLoadState("networkidle");
-  assert.deepEqual(tiles, ["/terrain/atlas.webp"]);
+  assert.deepEqual(tiles, ["/terrain/preview.webp", "/terrain/atlas.webp"]);
+  const initiators = await page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .filter((entry) => entry.name.includes("/terrain/"))
+      .map((entry) => entry.initiatorType),
+  );
+  assert.deepEqual(initiators, ["link", "img"]);
   for (const level of [12, 24]) {
     const loaded = page.waitForResponse(
       (r) =>
@@ -194,6 +230,20 @@ try {
   assert.ok(river > 2000 && flecks < 30, JSON.stringify({ river, flecks }));
   assert.deepEqual(errors, []);
   await page.close();
+
+  // A failed overview should leave the preview usable. Only show the
+  // borders-only message if neither image arrived.
+  const degraded = await browser.newPage({ reducedMotion: "reduce" });
+  await degraded.route("**/terrain/atlas.webp", (route) => route.abort());
+  await degraded.goto(url, { waitUntil: "networkidle" });
+  await degraded.waitForSelector("#guess:enabled");
+  assert.equal(await degraded.locator(".map-error").count(), 0);
+  await degraded.route("**/terrain/preview.webp", (route) => route.abort());
+  await degraded.reload();
+  await degraded.getByText(/Terrain unavailable/).waitFor();
+  await degraded.fill("#guess", "Alabama");
+  assert.match(await degraded.locator(".score").textContent(), /1\/50/);
+  await degraded.close();
 
   const fallback = await browser.newPage();
   await fallback.addInitScript(() => {

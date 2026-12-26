@@ -10,7 +10,7 @@ import {
   Vector4,
 } from "three";
 
-// WebGL2 guarantees 16 fragment texture units. Leave room for the overview.
+// WebGL2 guarantees 16 fragment texture units. Reserve two for the atlas fade.
 const SLOTS = 12;
 const SIZE = 900;
 const GUTTER = 4;
@@ -23,6 +23,8 @@ export function createTerrain() {
   const material = new ShaderMaterial({
     uniforms: {
       atlas: { value: null },
+      preview: { value: null },
+      atlasMix: { value: 1 },
       ready: { value: false },
       tiles: { value: textures },
       bounds: { value: bounds },
@@ -42,6 +44,8 @@ export function createTerrain() {
       varying vec3 n, eye;
       varying vec2 coord;
       uniform sampler2D atlas;
+      uniform sampler2D preview;
+      uniform float atlasMix;
       uniform bool ready;
       uniform sampler2D tiles[${SLOTS}];
       uniform vec4 bounds[${SLOTS}];
@@ -72,6 +76,7 @@ export function createTerrain() {
 
       void main() {
         vec3 c = ready ? texture2D(atlas, coord).rgb : vec3(.09,.31,.49);
+        if (atlasMix < 1.) c = mix(texture2D(preview, coord).rgb, c, atlasMix);
         vec2 dx = dFdx(coord), dy = dFdy(coord);
         // Each slot holds a tile's lower left UV, column count and fade.
         // Sampler array indices must be compile-time constants on WebGL2.
@@ -157,7 +162,7 @@ export function visibleTiles(
 }
 
 export function attachTerrain(material: ShaderMaterial, onError: () => void) {
-  const { atlas, ready, tiles, bounds } = material.uniforms;
+  const { atlas, ready, preview, atlasMix, tiles, bounds } = material.uniforms;
   const textures: (Texture | null)[] = tiles.value;
   const rects: Vector4[] = bounds.value;
   const neighbors: Vector4[] = material.uniforms.neighbors.value;
@@ -167,23 +172,54 @@ export function attachTerrain(material: ShaderMaterial, onError: () => void) {
   let wanted: Tile[] = [];
   let disposed = false;
   let timer: number;
-  const overview = loader.load(
+  const fade = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 240;
+  let fadeStart = 0;
+  let failures = 0;
+  function failed() {
+    failures++;
+    if (!disposed && failures === 2) onError();
+  }
+
+  // Only the preview is preloaded so the atlas does not compete with game code.
+  // A cached atlas can still win the race.
+  loader.load(
+    "/terrain/preview.webp",
+    (texture) => {
+      if (disposed || ready.value) return;
+      atlas.value = texture;
+      ready.value = true;
+    },
+    undefined,
+    failed,
+  );
+  loader.load(
     "/terrain/atlas.webp",
     (texture) => {
       if (disposed) return;
+      if (ready.value && fade) {
+        preview.value = atlas.value;
+        atlasMix.value = 0;
+        fadeStart = performance.now();
+      } else {
+        atlas.value?.dispose();
+      }
       texture.anisotropy = 4;
       atlas.value = texture;
       ready.value = true;
     },
     undefined,
-    () => {
-      if (!disposed) onError();
-    },
+    failed,
   );
 
-  const fade = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 240;
   material.onBeforeRender = () => {
     const now = performance.now();
+    if (preview.value) {
+      atlasMix.value = Math.min(1, (now - fadeStart) / fade);
+      if (atlasMix.value === 1) {
+        preview.value.dispose();
+        preview.value = null;
+      }
+    }
     slots.forEach((i) => {
       if (rects[i].w < 1)
         rects[i].w = fade ? Math.min(1, (now - start[i]) / fade) : 1;
@@ -259,7 +295,11 @@ export function attachTerrain(material: ShaderMaterial, onError: () => void) {
     dispose() {
       disposed = true;
       clearTimeout(timer);
-      overview.dispose();
+      preview.value?.dispose();
+      atlas.value?.dispose();
+      atlas.value = preview.value = null;
+      atlasMix.value = 1;
+      ready.value = false;
       textures.forEach((texture) => texture?.dispose());
       textures.fill(null);
       rects.forEach((rect) => {
