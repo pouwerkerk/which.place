@@ -238,6 +238,95 @@ try {
     return { river, flecks };
   });
   assert.ok(river > 2000 && flecks < 30, JSON.stringify({ river, flecks }));
+  // Switch a live round in both directions, then check a cold flat-map start.
+  const changeView = async (name, animate = false) => {
+    await button("Round options").click();
+    assert.equal(await button(name).getAttribute("aria-pressed"), "false");
+    await button(name).click();
+    if (animate) {
+      // Both renderers overlap only during the mesh transition.
+      await page.waitForFunction(() => {
+        const stage = document.querySelector(".map-stage[data-from]");
+        return (
+          stage?.querySelector(".globe-wrapper canvas") &&
+          stage.querySelector(".terrain") &&
+          stage.style.getPropertyValue("--sheet") === "1" &&
+          stage.style.getPropertyValue("--outlines") === "0"
+        );
+      });
+    }
+    await page.locator('.app[data-loading="false"]').waitFor();
+    assert.equal(await page.locator(".globe-wrapper, .flat-map").count(), 1);
+  };
+  await changeView("Flat map");
+  await page.locator(".flat-map canvas").first().waitFor();
+  assert.match(await page.locator(".score").textContent(), /1\/194/);
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForSelector("#guess:enabled");
+  await page.locator(".flat-map canvas").first().waitFor();
+  const resources = await page.evaluate(() =>
+    performance.getEntriesByType("resource").map((r) => r.name),
+  );
+  assert.ok(resources.some((url) => url.endsWith("/terrain/atlas.webp")));
+  assert.ok(!resources.some((url) => /\/earth-.*\.js/.test(url)));
+  await select("Oceania");
+  await guess.fill("Fiji");
+  assert.match(await status.innerText(), /Fiji/);
+  await button("List").click();
+  await page.locator(".region-toggle").filter({ hasText: "Fiji" }).click();
+  await button("Reset view").click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await select("US States");
+  await guess.fill("Texas");
+  await page.mouse.click(640, 380, { button: "right" });
+  await page.getByRole("dialog", { name: "Reveal this place?" }).waitFor();
+  await page.keyboard.press("Escape");
+  await page.mouse.click(640, 380);
+  await button("First letter").click();
+  assert.match(await status.innerText(), /Starts with/);
+  await button("Reset view").click();
+  await button("Zoom in").click();
+  await button("Zoom out").click();
+  // Expand a close view with a continuous trackpad gesture. A cached
+  // vector extent previously left just a strip in the middle of the screen.
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const coverage = await page.evaluate(async () => {
+    const viewport = document.querySelector(".ol-viewport");
+    const canvas = viewport.querySelector("canvas");
+    const ctx = canvas.getContext("2d");
+    const samples = [];
+    for (let i = 0; i < 12; i++) {
+      viewport.dispatchEvent(
+        new WheelEvent("wheel", {
+          deltaY: i === 0 ? 1 : i < 5 ? -140 : 85,
+          clientX: 640,
+          clientY: 380,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await new Promise(requestAnimationFrame);
+      // A north-south transect through the Great Plains stays on land.
+      const line = ctx.getImageData(640, 230, 1, 250).data;
+      samples.push(line.filter((v, i) => i % 4 === 3 && v > 0).length);
+    }
+    return samples;
+  });
+  assert.ok(
+    coverage.every((n) => n > 200),
+    JSON.stringify(coverage),
+  );
+  await button("Reset view").click();
+  await guess.fill("Calif");
+  await changeView("Globe", true);
+  await page.locator(".globe-wrapper canvas").waitFor();
+  assert.equal(await guess.inputValue(), "Calif");
+  assert.match(await page.locator(".score").textContent(), /1\/50/);
+  assert.ok(await button("Pause").isVisible());
+  await changeView("Flat map", true);
+  assert.equal(await guess.inputValue(), "Calif");
+  await guess.fill("Ohio");
+  assert.match(await page.locator(".score").textContent(), /2\/50/);
   assert.deepEqual(errors, []);
   await page.close();
 
@@ -314,8 +403,14 @@ try {
   await fallbackButton("Resume").click();
   await fallback.fill("#guess", "Alaska");
   assert.match(await fallback.locator(".score").textContent(), /2\/50/);
+  await fallback.unroute(atlasUrl);
+  await fallback.reload();
+  await fallbackButton("Use flat map").click();
+  await fallback.locator(".flat-map canvas").first().waitFor();
+  await fallback.fill("#guess", "Arizona");
+  assert.match(await fallback.locator(".score").textContent(), /1\/50/);
   console.log(
-    "Checked local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
+    "Checked flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
   );
 } finally {
   await browser?.close();
