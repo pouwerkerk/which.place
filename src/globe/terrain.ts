@@ -14,6 +14,7 @@ import {
 const SLOTS = 12;
 const SIZE = 900;
 const GUTTER = 4;
+const DETAIL_COLUMNS = 24;
 const loader = new TextureLoader();
 
 export function createTerrain() {
@@ -45,6 +46,30 @@ export function createTerrain() {
       uniform sampler2D tiles[${SLOTS}];
       uniform vec4 bounds[${SLOTS}];
       uniform vec4 neighbors[${SLOTS}];
+
+      // Approximate a Mitchell cubic filter with five bilinear samples. The
+      // tile gutter supplies the neighboring texels across each boundary.
+      vec3 upsample(sampler2D tile, vec2 uv) {
+        const float size = ${SIZE + GUTTER * 2}.;
+        vec2 pixel = uv * size - 0.5;
+        vec2 base = floor(pixel) + 0.5;
+        vec2 t = fract(pixel);
+        vec2 left = (1.0 - t) * (1.0 - t) * (1.0 - 7.0 * t) / 18.0;
+        vec2 right = t * t * (7.0 * t - 6.0) / 18.0;
+        vec2 mid = 1.0 - left - right;
+        vec2 offset = (1.0 + t * (9.0 + t * (27.0 - 21.0 * t))) / (18.0 * mid);
+        vec2 center = (base + offset) / size;
+        vec2 lo = (base - 1.0) / size;
+        vec2 hi = (base + 2.0) / size;
+        vec3 c = textureLod(tile, center, 0.0).rgb * mid.x * mid.y;
+        c += textureLod(tile, vec2(lo.x, center.y), 0.0).rgb * left.x * mid.y;
+        c += textureLod(tile, vec2(hi.x, center.y), 0.0).rgb * right.x * mid.y;
+        c += textureLod(tile, vec2(center.x, lo.y), 0.0).rgb * mid.x * left.y;
+        c += textureLod(tile, vec2(center.x, hi.y), 0.0).rgb * mid.x * right.y;
+        // Normalize after omitting the four small corner weights.
+        return c / (mid.x + mid.y - mid.x * mid.y);
+      }
+
       void main() {
         vec3 c = ready ? texture2D(atlas, coord).rgb : vec3(.09,.31,.49);
         vec2 dx = dFdx(coord), dy = dFdy(coord);
@@ -59,7 +84,15 @@ export function createTerrain() {
           if (b.w > 0. && all(greaterThanEqual(uv,vec2(0.))) && all(lessThan(uv,vec2(1.)))) {
             const float inset = ${GUTTER}. / ${SIZE + GUTTER * 2}.;
             vec2 st = inset + uv * (1. - 2. * inset);
-            vec3 detail = textureGrad(tiles[${i}], st, dx * scale, dy * scale).rgb;
+            vec2 gx = dx * scale * (1. - 2. * inset);
+            vec2 gy = dy * scale * (1. - 2. * inset);
+            // Only reconstruct magnified pixels at the finest level. Keep
+            // hardware filtering at grazing angles and on the smaller tiles.
+            float footprint = max(length(gx), length(gy)) * ${SIZE + GUTTER * 2}.;
+            float amount = b.z == ${DETAIL_COLUMNS}. ? 1. - smoothstep(.45, .9, footprint) : 0.;
+            vec3 detail = vec3(0.);
+            if (amount < 1.) detail = textureGrad(tiles[${i}], st, gx, gy).rgb;
+            if (amount > 0.) detail = mix(detail, upsample(tiles[${i}], st), amount);
             // Feather only exposed edges where the neighboring tile is unavailable.
             vec4 edge = max(neighbors[${i}], smoothstep(0., .11, vec4(uv, 1. - uv)));
             c = mix(c, detail, b.w * min(min(edge.x, edge.y), min(edge.z, edge.w)));
@@ -95,7 +128,7 @@ export function visibleTiles(
 ): Tile[] {
   const altitude = camera.position.length() / radius - 1;
   if (altitude > 1.15) return [];
-  const columns = altitude < 0.5 ? 24 : 12;
+  const columns = altitude < 0.5 ? DETAIL_COLUMNS : 12;
   const rows = columns / 2;
   const sphere = new Sphere(new Vector3(), radius);
   const ray = new Raycaster();
