@@ -56,6 +56,7 @@ export function regionalLight() {
   let current: PlayArea = null;
   let changed = 0;
   let loaded = 0;
+  let invalidate = () => {};
 
   function setArea(area: PlayArea, lng: number) {
     if (current === area) return;
@@ -73,6 +74,7 @@ export function regionalLight() {
     if (area && !uniforms.sky.value) {
       uniforms.sky.value = new TextureLoader().load("/terrain/sky.webp", () => {
         loaded = performance.now();
+        invalidate();
       });
       // Sample the two bands at level zero to prevent mip bleed at the poles.
       uniforms.sky.value.generateMipmaps = false;
@@ -90,6 +92,7 @@ export function regionalLight() {
         ? Math.min(1, (now - loaded) / 360)
         : 1;
     if (t === 1 && !current) uniforms.regional.value = false;
+    return t < 1 || (loaded && uniforms.weatherMix.value < 1);
   }
 
   function dispose() {
@@ -102,5 +105,13 @@ export function regionalLight() {
     loaded = 0;
     field.fill(0);
   }
-  return { uniforms, setArea, update, dispose };
+  return {
+    uniforms,
+    setArea,
+    update,
+    dispose,
+    onLoad(callback: () => void) {
+      invalidate = callback;
+    },
+  };
 }

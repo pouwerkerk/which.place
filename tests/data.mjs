@@ -16,7 +16,7 @@ try {
   const { focusView, regionBounds } = await server.ssrLoadModule(
     "/src/globe/focus.ts",
   );
-  const { visibleTiles } = await server.ssrLoadModule(
+  const { visibleTiles, flatTiles } = await server.ssrLoadModule(
     "/src/globe/terrain.ts",
   );
   const states = await modes[0].loadData();
@@ -131,6 +131,22 @@ try {
   assert.ok(island.distance({ lat: 0, lng: 0 }) > 20);
   const dot = playArea([{ marker: { lat: 0, lng: 179.8 } }]);
   assert.ok(dot.distance({ lat: 0, lng: -179.8 }) <= 1);
+
+  // Both sides of the date line should sharpen even on subsequent wraps.
+  assert.deepEqual(flatTiles(0, 0, 240, 1280, 800), []);
+  for (const [scale, columns] of [
+    [1000, 12],
+    [3000, 24],
+  ]) {
+    for (const x of [-3, -1, 1, 3]) {
+      const tiles = flatTiles(x * Math.PI, 0, scale, 1280, 800);
+      assert.ok(tiles.some((t) => t.x === 0));
+      assert.ok(tiles.some((t) => t.x === columns - 1));
+      assert.ok(tiles.every((t) => t.columns === columns));
+      assert.equal(new Set(tiles.map((t) => t.key)).size, tiles.length);
+      assert.ok(tiles.length <= 12);
+    }
+  }
 
   for (const cols of [12, 24]) {
     for (let x = 0; x < cols; x++)
