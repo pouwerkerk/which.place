@@ -1,17 +1,29 @@
-import { MathUtils, Vector3 } from "three";
 import type { GameRegion, View } from "../types";
 
 // One cell per degree, with the south pole at v=0 like the globe's UVs.
 const WIDTH = 360;
 const HEIGHT = 180;
 const RAD = Math.PI / 180;
+const clamp = (x: number, low: number, high: number) =>
+  Math.max(low, Math.min(high, x));
 const wrap = (x: number) => ((x % WIDTH) + WIDTH) % WIDTH;
 const cell = (lng: number, lat: number) =>
-  wrap(Math.floor(lng + 180)) +
-  WIDTH * MathUtils.clamp(Math.floor(lat + 90), 0, 179);
+  wrap(Math.floor(lng + 180)) + WIDTH * clamp(Math.floor(lat + 90), 0, 179);
 
-function direction(lat: number, lng: number) {
-  return new Vector3().setFromSphericalCoords(1, (90 - lat) * RAD, lng * RAD);
+// Keep this shared geography code independent of either renderer.
+type Direction = [number, number, number];
+
+function direction(lat: number, lng: number): Direction {
+  const radius = Math.cos(lat * RAD);
+  return [
+    radius * Math.sin(lng * RAD),
+    Math.sin(lat * RAD),
+    radius * Math.cos(lng * RAD),
+  ];
+}
+
+function dot(a: Direction, b: Direction) {
+  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
 // Rasterize the outside of each polygon, including islands smaller than a
@@ -88,7 +100,7 @@ export function playArea(regions: GameRegion[]) {
         : geometry.coordinates;
     for (const [outer] of polygons) fillRing(grid, outer);
   }
-  const targets: Vector3[] = [];
+  const targets: Direction[] = [];
   grid.forEach((inside, i) => {
     if (inside)
       targets.push(
@@ -98,7 +110,7 @@ export function playArea(regions: GameRegion[]) {
   if (!targets.length) return null;
   const pixels = distances(grid);
   const distance = ({ lng, lat }: View) => pixels[cell(lng, lat)] / 10;
-  const margin = ({ altitude }: View) => MathUtils.clamp(altitude * 10, 2, 15);
+  const margin = ({ altitude }: View) => clamp(altitude * 10, 2, 15);
 
   function rebound(view: View, edge?: View): View | null {
     if (distance(view) <= margin(view)) return null;
@@ -111,15 +123,19 @@ export function playArea(regions: GameRegion[]) {
     const eye = direction(view.lat, view.lng);
     let closest = targets[0];
     for (const point of targets) {
-      if (eye.dot(point) > eye.dot(closest)) closest = point;
+      if (dot(eye, point) > dot(eye, closest)) closest = point;
     }
-    const angle = eye.angleTo(closest);
+    const angle = Math.acos(clamp(dot(eye, closest), -1, 1));
     if (angle <= margin(view) * RAD) return null;
-    const axis = new Vector3().crossVectors(eye, closest).normalize();
-    eye.applyAxisAngle(axis, angle - margin(view) * RAD * 0.55);
+    // Spherical interpolation, stopping just inside the margin. The
+    // common scale factor cancels when converting back to angles.
+    const inset = margin(view) * RAD * 0.55;
+    const a = Math.sin(inset),
+      b = Math.sin(angle - inset);
+    const [x, y, z] = eye.map((v, i) => a * v + b * closest[i]);
     return {
-      lng: Math.atan2(eye.x, eye.z) / RAD,
-      lat: Math.asin(MathUtils.clamp(eye.y, -1, 1)) / RAD,
+      lng: Math.atan2(x, z) / RAD,
+      lat: Math.atan2(y, Math.hypot(x, z)) / RAD,
       altitude: view.altitude,
     };
   }

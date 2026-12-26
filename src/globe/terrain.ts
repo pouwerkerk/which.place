@@ -19,7 +19,7 @@ const GUTTER = 4;
 const DETAIL_COLUMNS = 24;
 const loader = new TextureLoader();
 
-export function createTerrain() {
+export function createTerrain(projection?: string) {
   const textures: (Texture | null)[] = Array(SLOTS).fill(null);
   const bounds = Array.from({ length: SLOTS }, () => new Vector4(0, 0, 0, 0));
   const light = regionalLight();
@@ -34,7 +34,9 @@ export function createTerrain() {
       bounds: { value: bounds },
       neighbors: { value: bounds.map((b) => b.clone()) },
     },
-    vertexShader: `
+    vertexShader:
+      projection ??
+      `
       varying vec3 n, eye;
       varying vec2 coord;
       void main() {
@@ -46,7 +48,7 @@ export function createTerrain() {
       }`,
     fragmentShader: `
       varying vec3 n, eye;
-      varying vec2 coord;
+      ${projection ? "varying vec2 projected; varying float polarY; uniform float fold;" : "varying vec2 coord;"}
       uniform sampler2D atlas;
       uniform sampler2D preview;
       uniform float atlasMix;
@@ -81,9 +83,18 @@ export function createTerrain() {
       }
 
       void main() {
-        vec3 c = ready ? texture2D(atlas, coord).rgb : vec3(.09,.31,.49);
-        if (atlasMix < 1.) c = mix(texture2D(preview, coord).rgb, c, atlasMix);
+        ${
+          projection
+            ? `
+        vec2 coord = projected;
+        if (fold == 0.) coord.y = .5 + atan(sinh(projected.y)) / 3.14159265;
+        `
+            : ""
+        }
         vec2 dx = dFdx(coord), dy = dFdy(coord);
+        ${projection ? "coord.x = fract(coord.x);" : ""}
+        vec3 c = ready ? textureGrad(atlas, coord, dx, dy).rgb : vec3(.09,.31,.49);
+        if (atlasMix < 1.) c = mix(textureGrad(preview, coord, dx, dy).rgb, c, atlasMix);
         // Each slot holds a tile's lower left UV, column count and fade.
         // Sampler array indices must be compile-time constants on WebGL2.
         ${Array.from(
@@ -119,6 +130,15 @@ export function createTerrain() {
         c = mix(c,vec3(.04,.22,.38),.35*pow(f,1.6));
         c += pow(f,3.)*vec3(.30,.59,.66) + vec3(.12,.17,.22)*pow(f,8.);
         gl_FragColor = vec4(c,1.);
+        ${
+          projection
+            ? `
+        // Mercator stretches the poles without bound on tall screens.
+        float edge = smoothstep(polarY > 0. ? 2.45 : 1.55, 3.14159265, abs(polarY));
+        gl_FragColor *= 1. - edge;
+        `
+            : ""
+        }
       }`,
   });
   return { material, light };
@@ -171,7 +191,9 @@ export function visibleTiles(
 export function attachTerrain(
   { material, light }: ReturnType<typeof createTerrain>,
   onError: () => void,
+  invalidate: () => void = () => {},
 ) {
+  light.onLoad(invalidate);
   const { atlas, ready, preview, atlasMix, tiles, bounds } = material.uniforms;
   const textures: (Texture | null)[] = tiles.value;
   const rects: Vector4[] = bounds.value;
@@ -198,6 +220,7 @@ export function attachTerrain(
       if (disposed || ready.value) return;
       atlas.value = texture;
       ready.value = true;
+      invalidate();
     },
     undefined,
     failed,
@@ -216,6 +239,7 @@ export function attachTerrain(
       texture.anisotropy = 4;
       atlas.value = texture;
       ready.value = true;
+      invalidate();
     },
     undefined,
     failed,
@@ -223,8 +247,9 @@ export function attachTerrain(
 
   material.onBeforeRender = () => {
     const now = performance.now();
-    light.update(now, fade > 0);
+    if (light.update(now, fade > 0)) invalidate();
     if (preview.value) {
+      invalidate();
       atlasMix.value = Math.min(1, (now - fadeStart) / fade);
       if (atlasMix.value === 1) {
         preview.value.dispose();
@@ -232,8 +257,10 @@ export function attachTerrain(
       }
     }
     slots.forEach((i) => {
-      if (rects[i].w < 1)
+      if (rects[i].w < 1) {
         rects[i].w = fade ? Math.min(1, (now - start[i]) / fade) : 1;
+        invalidate();
+      }
     });
   };
 
@@ -272,6 +299,7 @@ export function attachTerrain(
           textures[i] = texture;
           rects[i].set(x / columns, 1 - ((y + 1) * 2) / columns, columns, 0);
           start[i] = performance.now();
+          invalidate();
           updateEdges();
           pump();
         },
@@ -286,23 +314,38 @@ export function attachTerrain(
     }
   }
 
+  function schedule(select: () => Tile[]) {
+    clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      wanted = select();
+      for (const [key, i] of slots) {
+        if (!wanted.some((t) => t.key === key)) {
+          slots.delete(key);
+          textures[i]?.dispose();
+          textures[i] = null;
+          rects[i].w = 0;
+        }
+      }
+      updateEdges();
+      pump();
+    }, 120);
+  }
+
   return {
     setArea: light.setArea,
     update(camera: PerspectiveCamera, radius: number) {
-      clearTimeout(timer);
-      timer = window.setTimeout(() => {
-        wanted = visibleTiles(camera, radius);
-        for (const [key, i] of slots) {
-          if (!wanted.some((t) => t.key === key)) {
-            slots.delete(key);
-            textures[i]?.dispose();
-            textures[i] = null;
-            rects[i].w = 0;
-          }
-        }
-        updateEdges();
-        pump();
-      }, 120);
+      schedule(() => visibleTiles(camera, radius));
+    },
+    updateFlat(
+      lng: number,
+      mercator: number,
+      scale: number,
+      screenWidth: number,
+      screenHeight: number,
+    ) {
+      schedule(() =>
+        flatTiles(lng, mercator, scale, screenWidth, screenHeight),
+      );
     },
     dispose() {
       disposed = true;
@@ -321,4 +364,37 @@ export function attachTerrain(
       material.dispose();
     },
   };
+}
+
+// The flat camera uses radians and CSS pixels per radian. Rank tiles by
+// proximity to the viewport center and wrap a view across the date line.
+export function flatTiles(
+  lng: number,
+  mercator: number,
+  scale: number,
+  screenWidth: number,
+  screenHeight: number,
+) {
+  const width = scale * 2 * Math.PI;
+  if (width < 3300) return [];
+  const columns = width < 9000 ? 12 : DETAIL_COLUMNS;
+  const rows = columns / 2;
+  const center = (lng / (2 * Math.PI) + 0.5) * columns;
+  const span = (screenWidth * columns) / width / 2;
+  const row = (y: number) => (0.5 - Math.atan(Math.sinh(y)) / Math.PI) * rows;
+  const top = row(mercator + (screenHeight * 0.5) / scale);
+  const bottom = row(mercator - (screenHeight * 0.5) / scale);
+  const tiles = new Map<string, Tile>();
+  for (let j = Math.floor(center - span); j <= center + span; j++) {
+    const x = ((j % columns) + columns) % columns;
+    for (let y = Math.floor(top); y <= bottom && y < rows; y++) {
+      const priority = (j + 0.5 - center) ** 2 + (y + 0.5 - row(mercator)) ** 2;
+      const key = `${columns}/${x}-${y}`;
+      if (priority < (tiles.get(key)?.priority ?? Infinity))
+        tiles.set(key, { key, x, y, columns, priority });
+    }
+  }
+  return [...tiles.values()]
+    .sort((a, b) => a.priority - b.priority)
+    .slice(0, SLOTS);
 }

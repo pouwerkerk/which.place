@@ -1,16 +1,17 @@
 # which.place
 
-A geography memory game on an illustrated, interactive Earth. Choose the 50 US states, the world or one of six continents. Type a name to start the stopwatch or select Practice for an untimed round.
+A geography memory game on a 3D globe or flat map. Choose the 50 US states, the world or one of six continents. Type a name to start the stopwatch or select Practice for an untimed round.
 
 ## Play
 
 - Matching ignores case, accents and punctuation. An unambiguous answer counts immediately. Press Enter for a shorter match such as Niger, or keep typing for Nigeria.
 - Open the game picker at the top, choose Timed or Practice, then select a map.
-- Drag to rotate. Pinch, scroll or use the zoom buttons for more detail. Select the crosshair to return to the starting view.
+- Open the three-dot menu and choose **Globe** or **Flat map** under **Map view**. Switching views keeps the current round, clock, selected place and any text in the answer field. The browser remembers the view when local storage is available.
+- Drag to rotate the globe or pan the flat map. Pinch, scroll or use the zoom buttons for more detail. Select the crosshair to return to the starting view.
 - In US and continent games, the playable area stays in daylight. Drag past the coast to see night lights to the east and clouds to the west. Release a long drag to spring back toward the map. World allows unrestricted rotation.
 - Click a place or a list entry to locate it. Select a place to ask for its first letter or reveal it. A right-click or Ctrl/Cmd-click opens the reveal dialog directly.
 - Practice can locate a random missing place. Revealed answers are tracked separately from recalled answers. Finish a round to review answers or practice just the places you missed.
-- Open the score ring to revisit places. The three-dot menu has help, reset and finish controls. The game still accepts typed answers if the browser cannot create a WebGL context.
+- Open the score ring to revisit places. The three-dot menu has help, reset and finish controls. If WebGL is unavailable, switch to the flat map or keep playing by typing names.
 
 ## Development
 
@@ -33,6 +34,10 @@ The data tests check the answer index, camera framing and tile inventory. The br
 ## Geography
 
 [US Atlas](https://github.com/topojson/us-atlas) supplies 10m state boundaries. DC and the five included territories are bonuses. [World Atlas](https://github.com/topojson/world-atlas) supplies 50m country boundaries. Vite extracts a compact roster from [world-countries](https://github.com/mledoze/countries) (ODbL). The game uses the installed dataset’s `unMember` flag as a scoring convention, with 194 required entries including Vatican City. Other entries are bonuses and Antarctica is excluded. Check `vite.config.ts` and `src/loaders/world-countries.ts` for the exact rules. Small places and entries without polygons have point markers.
+
+## Flat map
+
+Both views use the same terrain atlas, detail tiles and regional lighting. OpenLayers handles the north-up Web Mercator camera, place outlines and hit testing. The flat renderer projects the terrain directly into each frame. When you change views, a mesh bends the map into a sphere or unfolds it. The game respects reduced motion and uses a 2D canvas with the overview image when WebGL is unavailable. The fallback skips the fold, detailed terrain tiles and lighting effects.
 
 ## Terrain
 

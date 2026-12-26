@@ -1,24 +1,26 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import GAME_MODES from "./game-modes";
 import { Compass, Eye, Lightbulb, Play, RotateCcw } from "lucide-react";
-import type { GameMode, GameRegion } from "./types";
+import type { GameMode, GameRegion, MapView } from "./types";
 import TopOverlay from "./components/top-overlay";
 import ProgressCard from "./components/progress-card";
 import TimerCard, { Clock, formatTime, stop } from "./components/timer-card";
 import GuessOverlay from "./components/guess-overlay";
 import Modal from "./components/modal";
-import MapBoundary from "./globe/map-boundary";
+import MapStage from "./components/map-stage";
 import { afterPaint } from "./utils/after-paint";
 import "./App.css";
 
-const Earth = lazy(() => import("./globe/earth"));
+const viewKey = "which.place.mapView";
+
+function savedView(): MapView {
+  try {
+    return localStorage.getItem(viewKey) === "flat" ? "flat" : "globe";
+  } catch {
+    return "globe";
+  }
+}
+
 const debug = new URLSearchParams(location.search).get("debug") === "true";
 const initialClock: Clock = { elapsed: 0, started: null };
 
@@ -29,6 +31,7 @@ function App() {
   const [all, setAll] = useState<GameRegion[]>([]);
   const [drawn, setDrawn] = useState<GameRegion[] | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
+  const [view, setView] = useState(savedView);
   const [subset, setSubset] = useState<GameRegion[] | null>(null);
   const [guessed, setGuessed] = useState(new Set<string>());
   const [assisted, setAssisted] = useState(new Set<string>());
@@ -195,6 +198,18 @@ function App() {
         : stop(clock),
     );
   }
+  function changeView(next: MapView) {
+    if (view === next) return;
+    setDrawn(null);
+    setMapUnavailable(false);
+    setView(next);
+    try {
+      localStorage.setItem(viewKey, next);
+    } catch {
+      // The setting still applies to this tab when storage is disabled.
+    }
+  }
+
   function change(mode: GameMode, practice: boolean) {
     setNextGame({ mode, practice });
     if (started && !finished) setModal("switch");
@@ -211,7 +226,7 @@ function App() {
   }
 
   return (
-    <main className="app" data-loading={loading}>
+    <main className="app" data-view={view} data-loading={loading}>
       <TopOverlay
         mode={requested ?? mode}
         isLoading={loading}
@@ -223,21 +238,20 @@ function App() {
         disabled={loading}
         aria-busy={loading}
       >
-        <MapBoundary onUnavailable={() => setMapUnavailable(true)}>
-          <Suspense fallback={null}>
-            <Earth
-              home={mode.initialView}
-              areaRegions={mode.id === "world-countries" ? null : gameRegions}
-              regions={regions}
-              onDrawn={setDrawn}
-              guessed={guessed}
-              assisted={assisted}
-              focus={focus}
-              onFocus={locate}
-              onReveal={requestReveal}
-            />
-          </Suspense>
-        </MapBoundary>
+        <MapStage
+          view={view}
+          changeView={changeView}
+          onUnavailable={() => setMapUnavailable(true)}
+          mode={mode}
+          areaRegions={mode.id === "world-countries" ? null : gameRegions}
+          regions={regions}
+          onDrawn={setDrawn}
+          guessed={guessed}
+          assisted={assisted}
+          focus={focus}
+          onFocus={locate}
+          onReveal={requestReveal}
+        />
         {failed && !loading && (
           <div className="load-error" role="alert">
             Couldn’t load {failed.label}.
@@ -250,6 +264,8 @@ function App() {
         <aside className="side-overlay">
           {!!regions.length && (
             <TimerCard
+              view={view}
+              changeView={changeView}
               clock={clock}
               practice={practice}
               finished={finished}

@@ -17,7 +17,34 @@ export type GameMode = {
   id: string;
   label: string;
   initialView: View;
+  flatBounds: [west: number, south: number, east: number, north: number];
   revealNoun: "states" | "countries";
   continent?: string;
   loadData: () => Promise<GameRegion[]>;
+};
+
+export type MapView = "globe" | "flat";
+
+export type SpherePose = View & { focal: number; centerY: number };
+export type Projection = {
+  sphere?: () => SpherePose;
+  bend?: (
+    view: MapView,
+    pose: SpherePose,
+    stage: HTMLElement,
+    done: () => void,
+  ) => () => void;
+};
+
+export type MapProps = {
+  projection: Projection;
+  mode: GameMode;
+  areaRegions: GameRegion[] | null;
+  regions: GameRegion[];
+  onDrawn: (regions: GameRegion[]) => void;
+  guessed: Set<string>;
+  assisted: Set<string>;
+  focus: { region: GameRegion | null };
+  onFocus: (region: GameRegion | null) => void;
+  onReveal: (region: GameRegion) => void;
 };

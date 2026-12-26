@@ -1,8 +1,8 @@
-import { LocateFixed, Minus, Plus } from "lucide-react";
+import MapControls from "../components/map-controls";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { GlobeMethods } from "react-globe.gl";
 import type { PerspectiveCamera } from "three";
-import type { GameRegion, View } from "../types";
+import type { GameRegion, MapProps } from "../types";
 import { afterPaint } from "../utils/after-paint";
 import { attachTerrain, createTerrain } from "./terrain";
 import { useCamera } from "./use-camera";
@@ -15,20 +15,9 @@ import {
   markerRadiusDegrees,
 } from "./borders";
 
-type EarthProps = {
-  home: View;
-  areaRegions: GameRegion[] | null;
-  regions: GameRegion[];
-  onDrawn: (regions: GameRegion[]) => void;
-  guessed: Set<string>;
-  assisted: Set<string>;
-  focus: { region: GameRegion | null };
-  onFocus: (region: GameRegion | null) => void;
-  onReveal: (region: GameRegion) => void;
-};
-
 function Earth({
-  home,
+  projection,
+  mode: { initialView: home },
   areaRegions,
   regions,
   onDrawn,
@@ -37,14 +26,15 @@ function Earth({
   focus,
   onFocus,
   onReveal,
-}: EarthProps) {
+}: MapProps) {
   const globe = useRef<GlobeMethods>();
+  const [entering] = useState(() => !projection.bend);
   const wrapper = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [active, setActive] = useState<GameRegion | null>(null);
   const [mapError, setMapError] = useState(false);
   const [markerRadius, setMarkerRadius] = useState(0.34);
-  const surface = useMemo(createTerrain, []);
+  const surface = useMemo(() => createTerrain(), []);
   const terrain = useRef<ReturnType<typeof attachTerrain>>();
   const polygons = useMemo(() => regions.filter((r) => r.geometry), [regions]);
   const markers = useMemo(() => regions.filter((r) => r.marker), [regions]);
@@ -85,6 +75,23 @@ function Earth({
     terrain.current?.setArea(area, home.lng);
   }, [area, home]);
   useEffect(() => {
+    const api = globe.current;
+    if (!ready || !api) return;
+    projection.sphere = () => {
+      cancel();
+      const rect = wrapper.current!.getBoundingClientRect();
+      const camera = api.camera() as PerspectiveCamera;
+      return {
+        ...api.pointOfView(),
+        focal: rect.height / (2 * Math.tan((camera.fov * Math.PI) / 360)),
+        centerY: rect.top + rect.height / 2,
+      };
+    };
+    return () => {
+      delete projection.sphere;
+    };
+  }, [ready, projection, cancel]);
+  useEffect(() => {
     if (ready && globe.current) return attachBorders(globe.current, polygons);
   }, [ready, polygons]);
 
@@ -101,7 +108,8 @@ function Earth({
     const view = focus.region
       ? focusView(focus.region, camera.fov, camera.aspect)
       : home;
-    move(view);
+    if (wrapper.current?.closest("[data-from=flat]")) g.pointOfView(view);
+    else move(view);
     setActive(focus.region);
     const timer = window.setTimeout(() => setActive(null), 2400);
     return () => {
@@ -141,6 +149,7 @@ function Earth({
     <>
       <div
         className="globe-wrapper"
+        style={entering ? undefined : { animation: "none" }}
         ref={wrapper}
         onContextMenu={(e) => e.preventDefault()}
       >
@@ -187,26 +196,7 @@ function Earth({
           </p>
         )}
       </div>
-      <div className="zoom-controls" role="group" aria-label="Map controls">
-        <button
-          aria-label="Reset view"
-          title="Reset view"
-          onClick={() => onFocus(null)}
-        >
-          <LocateFixed size={19} />
-        </button>
-        <i />
-        <button
-          aria-label="Zoom out"
-          title="Zoom out"
-          onClick={() => zoom(1 / 0.65)}
-        >
-          <Minus size={19} />
-        </button>
-        <button aria-label="Zoom in" title="Zoom in" onClick={() => zoom(0.65)}>
-          <Plus size={19} />
-        </button>
-      </div>
+      <MapControls reset={() => onFocus(null)} zoom={zoom} />
     </>
   );
 }
