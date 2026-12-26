@@ -208,6 +208,7 @@ function App() {
       <MapBoundary>
         <Suspense fallback={<div className="map-error">Loading Earth…</div>}>
           <Earth
+            countries={mode.revealNoun === "countries"}
             home={mode.initialView}
             regions={regions}
             guessed={guessed}

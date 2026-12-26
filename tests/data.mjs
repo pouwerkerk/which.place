@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createServer } from "vite";
-import { PerspectiveCamera } from "three";
+import { EventDispatcher, PerspectiveCamera, Scene } from "three";
 
 const server = await createServer({
   server: { middlewareMode: true, hmr: false },
@@ -59,6 +59,39 @@ try {
       }
   }
   const camera = new PerspectiveCamera(50, 1.6);
+  const { attachBorders, markerRadiusDegrees } = await server.ssrLoadModule(
+    "/src/globe/borders.ts",
+  );
+  const scene = new Scene();
+  const controls = new EventDispatcher();
+  camera.position.z = 308;
+  const detach = attachBorders(
+    {
+      camera: () => camera,
+      scene: () => scene,
+      controls: () => controls,
+      getGlobeRadius: () => 100,
+    },
+    countries,
+  );
+  assert.equal(scene.children.length, 1);
+  const [borders] = scene.children;
+  const overviewWidth = borders.material.linewidth;
+  assert.ok(overviewWidth > 1);
+  assert.equal(markerRadiusDegrees(camera, 100, 800), 0.34);
+  camera.position.z = 116;
+  controls.dispatchEvent({ type: "change" });
+  const closeWidth = borders.material.linewidth;
+  assert.ok(closeWidth > overviewWidth);
+  assert.ok(
+    markerRadiusDegrees(camera, 100, 800) <
+      markerRadiusDegrees(camera, 100, 400),
+  );
+  detach();
+  assert.equal(scene.children.length, 0);
+  camera.position.z = 308;
+  controls.dispatchEvent({ type: "change" });
+  assert.equal(borders.material.linewidth, closeWidth);
   for (const [z, columns] of [
     [300, null],
     [180, 12],
@@ -81,7 +114,7 @@ try {
     }
   }
   console.log(
-    "Checked answers, camera framing, tile selection and all 360 terrain files.",
+    "Checked answers, borders, camera framing, tile selection and all 360 terrain files.",
   );
 } finally {
   await server.close();

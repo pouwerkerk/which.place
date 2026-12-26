@@ -6,8 +6,15 @@ import type { GameRegion, View } from "../types";
 import { attachTerrain, createTerrain } from "./terrain";
 import { useCamera } from "./use-camera";
 import { focusView } from "./focus";
+import {
+  attachBorders,
+  CAP_ALTITUDE,
+  CURVATURE,
+  markerRadiusDegrees,
+} from "./borders";
 
 type EarthProps = {
+  countries: boolean;
   home: View;
   regions: GameRegion[];
   guessed: Set<string>;
@@ -18,6 +25,7 @@ type EarthProps = {
 };
 
 function Earth({
+  countries,
   home,
   regions,
   guessed,
@@ -32,6 +40,7 @@ function Earth({
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [active, setActive] = useState<GameRegion | null>(null);
   const [mapError, setMapError] = useState(false);
+  const [markerRadius, setMarkerRadius] = useState(0.34);
   const material = useMemo(createTerrain, []);
   const terrain = useRef<ReturnType<typeof attachTerrain>>();
   const polygons = useMemo(() => regions.filter((r) => r.geometry), [regions]);
@@ -39,12 +48,13 @@ function Earth({
 
   const updateTiles = useCallback(() => {
     const g = globe.current;
-    if (g)
-      terrain.current?.update(
-        g.camera() as PerspectiveCamera,
-        g.getGlobeRadius(),
-      );
-  }, []);
+    if (!g) return;
+    const camera = g.camera() as PerspectiveCamera;
+    const radius = g.getGlobeRadius();
+    terrain.current?.update(camera, radius);
+    if (markers.length && size.height)
+      setMarkerRadius(markerRadiusDegrees(camera, radius, size.height));
+  }, [markers.length, size.height]);
 
   useEffect(() => {
     const layer = attachTerrain(material, () => setMapError(true));
@@ -62,6 +72,11 @@ function Earth({
   }, [material]);
 
   const ready = size.width > 0 && size.height > 0;
+  useEffect(() => {
+    if (ready && countries && globe.current)
+      return attachBorders(globe.current, polygons);
+  }, [ready, countries, polygons]);
+
   useEffect(() => {
     const g = globe.current;
     if (!ready || !g) return;
@@ -127,19 +142,19 @@ function Earth({
             onGlobeReady={updateTiles}
             polygonsData={polygons}
             polygonGeoJsonGeometry="geometry"
-            polygonCapCurvatureResolution={1.5}
-            polygonAltitude={0.0006}
+            polygonCapCurvatureResolution={CURVATURE}
+            polygonAltitude={CAP_ALTITUDE}
             polygonSideColor={() => ""}
             polygonsTransitionDuration={0}
             polygonCapColor={color}
-            polygonStrokeColor={() => "rgba(255,252,222,0.93)"}
+            polygonStrokeColor={countries ? null : "rgba(255,252,222,0.93)"}
             polygonLabel={label}
             onPolygonClick={select}
             onPolygonRightClick={select}
             pointsData={markers}
             pointLat={(r) => (r as GameRegion).marker!.lat}
             pointLng={(r) => (r as GameRegion).marker!.lng}
-            pointRadius={0.34}
+            pointRadius={markerRadius}
             pointAltitude={0.002}
             pointsTransitionDuration={0}
             pointColor={(item) =>
