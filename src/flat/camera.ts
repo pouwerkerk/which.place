@@ -4,6 +4,7 @@ import { unByKey } from "ol/Observable";
 import type { GameMode, GameRegion, View } from "../types";
 import { regionBounds } from "../globe/focus";
 import type { PlayArea } from "../globe/play-area";
+import { mapGestures } from "../utils/map-gestures";
 
 export const duration = (ms: number) =>
   matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms;
@@ -50,6 +51,28 @@ export function frame(
   });
 }
 
+export function flatGestures(map: Map) {
+  const view = map.getView();
+  return mapGestures(map.getViewport()!, {
+    start() {
+      view.cancelAnimations();
+      view.beginInteraction();
+    },
+    pan(dx, dy) {
+      const resolution = view.getResolution()!;
+      view.adjustCenter([dx * resolution, -dy * resolution]);
+    },
+    pinch(factor, event) {
+      const anchor =
+        Number.isFinite(event.clientX) && Number.isFinite(event.clientY)
+          ? map.getEventCoordinate(event)
+          : undefined;
+      view.adjustResolution(1 / factor, anchor);
+    },
+    end: () => view.endInteraction(duration(200)),
+  });
+}
+
 // Only user gestures should spring back. Programmatic flights may cross
 // oceans or end between islands belonging to the same country.
 export function regionalPan(map: Map, area: NonNullable<PlayArea>) {
@@ -66,7 +89,8 @@ export function regionalPan(map: Map, area: NonNullable<PlayArea>) {
     if (!edge || area.distance(point) <= area.margin(point) / 2) edge = point;
   };
   const viewport = map.getViewport()!;
-  viewport.addEventListener("wheel", track);
+  viewport.addEventListener("wheel", track, true);
+  viewport.addEventListener("gesturestart", track);
   const keys = [
     map.on("pointerdrag", track),
     map.on("moveend", () => {
@@ -84,6 +108,7 @@ export function regionalPan(map: Map, area: NonNullable<PlayArea>) {
   ];
   return () => {
     unByKey(keys);
-    viewport.removeEventListener("wheel", track);
+    viewport.removeEventListener("wheel", track, true);
+    viewport.removeEventListener("gesturestart", track);
   };
 }

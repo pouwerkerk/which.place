@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { checkGestures } from "./gestures.mjs";
 import { preview } from "vite";
 import assert from "node:assert/strict";
 
@@ -298,7 +299,8 @@ try {
     for (let i = 0; i < 12; i++) {
       viewport.dispatchEvent(
         new WheelEvent("wheel", {
-          deltaY: i === 0 ? 1 : i < 5 ? -140 : 85,
+          ctrlKey: true,
+          deltaY: i === 0 ? 1 : i < 5 ? -32 : 20,
           clientX: 640,
           clientY: 380,
           bubbles: true,
@@ -409,8 +411,9 @@ try {
   await fallback.locator(".flat-map canvas").first().waitFor();
   await fallback.fill("#guess", "Arizona");
   assert.match(await fallback.locator(".score").textContent(), /1\/50/);
+  for (const view of ["globe", "flat"]) await checkGestures(browser, url, view);
   console.log(
-    "Checked flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
+    "Checked touch and scroll gestures, flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
   );
 } finally {
   await browser?.close();

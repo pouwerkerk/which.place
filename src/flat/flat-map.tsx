@@ -9,7 +9,7 @@ import MapControls from "../components/map-controls";
 import { playArea } from "../globe/play-area";
 import type { GameRegion, MapProps } from "../types";
 import { afterPaint } from "../utils/after-paint";
-import { duration, frame, regionalPan } from "./camera";
+import { duration, flatGestures, frame, regionalPan } from "./camera";
 import { surface } from "./surface";
 import { gameFeatures, gameStyles } from "./layers";
 
@@ -61,10 +61,12 @@ function FlatMap({
       }),
     });
     map.current = instance;
+    const disposeGestures = flatGestures(instance);
     terrain.current = surface(container.current!, instance, projection, () =>
       setError(true),
     );
     return () => {
+      disposeGestures();
       terrain.current?.dispose();
       instance.dispose();
       map.current = undefined;
