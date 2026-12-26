@@ -4,6 +4,9 @@ import { Compass, Eye, Lightbulb, Play, RotateCcw } from "lucide-react";
 import type { GameMode, GameRegion, MapView } from "./types";
 import TopOverlay from "./components/top-overlay";
 import ProgressCard from "./components/progress-card";
+import RunHistory, { RunComparison } from "./components/run-history";
+import { scoreRun, type Run } from "./utils/run-history";
+import { useRunHistory } from "./utils/use-run-history";
 import TimerCard, { Clock, formatTime, stop } from "./components/timer-card";
 import GuessOverlay from "./components/guess-overlay";
 import Modal from "./components/modal";
@@ -37,7 +40,10 @@ function App() {
   const [assisted, setAssisted] = useState(new Set<string>());
   const [clock, setClock] = useState(initialClock);
   const [practice, setPractice] = useState(false);
-  const [finished, setFinished] = useState(false);
+  const [resultRun, setResultRun] = useState<Run | null>(null);
+  const finished = resultRun !== null;
+  const history = useRunHistory();
+  const [historyFilter, setHistoryFilter] = useState<Run | "all" | null>(null);
   const [feedback, setFeedback] = useState("");
   const [round, setRound] = useState(0);
   const [focus, setFocus] = useState<{ region: GameRegion | null }>({
@@ -78,7 +84,7 @@ function App() {
     setFeedback("");
     setSuccess(false);
     setFocus({ region: null });
-    setFinished(false);
+    setResultRun(null);
     setModal(null);
     setHint(false);
     setClock(initialClock);
@@ -117,9 +123,21 @@ function App() {
     };
   }, [requested, reset, nextGame, all, mode]);
 
-  function finish() {
-    setClock(stop(clock));
-    setFinished(true);
+  function finish(finalGuesses = guessed, finalReveals = assisted) {
+    if (finished) return;
+    const stopped = stop(clock);
+    const run = scoreRun(
+      mode.id,
+      regions,
+      finalGuesses,
+      finalReveals,
+      practice ? null : stopped.elapsed,
+      subset !== null,
+    );
+    if (!debug && (started || finalGuesses.size || finalReveals.size))
+      history.record(run);
+    setClock(stopped);
+    setResultRun(run);
     setModal(null);
   }
 
@@ -132,12 +150,13 @@ function App() {
       );
       return;
     }
+    const updated = new Set(reveal ? assisted : guessed).add(region.id);
     if (reveal) {
-      setAssisted(new Set(assisted).add(region.id));
+      setAssisted(updated);
       setFocus({ region });
       setModal(null);
     } else {
-      setGuessed(new Set(guessed).add(region.id));
+      setGuessed(updated);
       setSuccess(true);
     }
     setHint(false);
@@ -146,7 +165,9 @@ function App() {
         ? `Revealed ${region.name}.`
         : `${region.name}${region.optional ? " · Bonus" : ""}`,
     );
-    if (!region.optional && remaining.length === 1) finish();
+    // React hasn't committed the final answer yet when a round auto-finishes.
+    if (!region.optional && remaining.length === 1)
+      finish(reveal ? guessed : updated, reveal ? updated : assisted);
     else if (!practice && clock.started === null)
       setClock({ elapsed: 0, started: performance.now() });
   }
@@ -264,6 +285,7 @@ function App() {
         <aside className="side-overlay">
           {!!regions.length && (
             <TimerCard
+              showHistory={() => setHistoryFilter("all")}
               view={view}
               changeView={changeView}
               clock={clock}
@@ -277,6 +299,17 @@ function App() {
           {!!regions.length && (
             <ProgressCard
               key={round}
+              elapsed={resultRun?.elapsedMs}
+              comparison={
+                resultRun && (
+                  <RunComparison
+                    run={resultRun}
+                    runs={history.runs}
+                    temporary={history.temporary}
+                    open={() => setHistoryFilter(resultRun)}
+                  />
+                )
+              }
               regions={regions}
               guessed={guessed}
               assisted={assisted}
@@ -377,6 +410,15 @@ function App() {
           </div>
         )}
       </div>
+      {historyFilter && (
+        <RunHistory
+          initial={historyFilter === "all" ? undefined : historyFilter}
+          runs={history.runs}
+          temporary={history.temporary}
+          clear={history.clear}
+          close={() => setHistoryFilter(null)}
+        />
+      )}
       {modal && (
         <Modal
           action={typeof modal === "string" ? modal : "reveal"}

@@ -13,6 +13,12 @@ A geography memory game on a 3D globe or flat map. Choose the 50 US states, the 
 - Practice can locate a random missing place. Revealed answers are tracked separately from recalled answers. Finish a round to review answers or practice just the places you missed.
 - Open the score ring to revisit places. The three-dot menu has help, reset and finish controls. If WebGL is unavailable, switch to the flat map or keep playing by typing names.
 
+## Run history
+
+Open **Round options → Run history** to filter results by map and mode. Select a run to compare it with the previous run and your best earlier score. The score counts required places you recalled. Bonuses and reveals are listed separately. For two perfect timed scores, compare finish times. Missed-place practice compares only runs with the same set of places.
+
+Finishing a played round saves its unique ID, finish date, map, mode, score totals, time for timed games and the set of place IDs for retries. The browser keeps the latest 200 runs in local storage. Resetting, leaving a round unfinished or playing in debug mode adds no result. You can clear history without changing your current game or map preference. If storage is unavailable, new results last only in the current tab.
+
 ## Development
 
 Use Node 20 or newer. Run these commands from the project directory.

@@ -9,6 +9,7 @@ import {
   RotateCcw,
   X,
   CircleHelp,
+  History,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -31,6 +32,7 @@ export function formatTime(ms: number) {
 }
 
 type Props = {
+  showHistory: () => void;
   view: MapView;
   changeView: (view: MapView) => void;
   clock: Clock;
@@ -42,6 +44,7 @@ type Props = {
 };
 
 export default function TimerCard({
+  showHistory,
   view,
   changeView,
   clock,
@@ -160,6 +163,16 @@ export default function TimerCard({
                   ))}
                 </div>
               </div>
+              <button
+                aria-haspopup="dialog"
+                onClick={() => {
+                  menu.current?.close();
+                  showHistory();
+                }}
+              >
+                <History size={18} />
+                Run history
+              </button>
               <button onClick={() => setHelp(true)}>
                 <CircleHelp size={18} />
                 How to play

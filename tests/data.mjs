@@ -21,6 +21,37 @@ try {
   );
   const states = await modes[0].loadData();
   const countries = await modes[1].loadData();
+  const { scoreRun, compareRun } = await server.ssrLoadModule(
+    "/src/utils/run-history.ts",
+  );
+  const required = states.filter((r) => !r.optional);
+  const complete = scoreRun(
+    modes[0].id,
+    states,
+    new Set(required.map((r) => r.id)),
+    new Set(),
+    70000,
+    false,
+  );
+  const last = { ...complete, id: "last", found: 49, elapsedMs: 40000 };
+  const best = { ...complete, id: "best", elapsedMs: 60000 };
+  assert.deepEqual(
+    compareRun(complete, [
+      { ...best, modeId: modes[1].id },
+      { ...best, kind: "practice", elapsedMs: null },
+      { ...best, total: 51 },
+      last,
+      { ...complete, id: "slower" },
+      best,
+    ]),
+    { previous: last, best },
+  );
+  const retry = (places) =>
+    scoreRun(modes[0].id, places, new Set(), new Set(), null, true);
+  const pair = retry(required.slice(0, 2));
+  const reversed = retry(required.slice(0, 2).reverse());
+  const different = retry(required.slice(1, 3));
+  assert.equal(compareRun(pair, [different, reversed]).previous, reversed);
   for (const places of [states, countries]) {
     const { names, prefixes } = indexAnswers(places);
     assert.equal(new Set(places.map((r) => r.id)).size, places.length);
@@ -211,7 +242,7 @@ try {
     }
   }
   console.log(
-    "Checked answers, borders, regional lighting and camera limits, camera framing, tile selection and all 360 terrain files.",
+    "Checked run comparisons, answers, borders, regional lighting and camera limits, camera framing, tile selection and all 360 terrain files.",
   );
 } finally {
   await server.close();
