@@ -441,13 +441,14 @@ dialog:not([open])::backdrop {
   opacity: 0;
 }
 .panel {
+  --panel-padding: 22px;
   border-radius: 26px;
   border: 1px solid #a2cbea33;
   background: linear-gradient(145deg, #172d43, #0b192b 80%);
   box-shadow:
     0 25px 96px #01071580,
     inset 0 1px #fff1;
-  padding: 22px;
+  padding: var(--panel-padding);
   transform-origin: var(--pivot);
   max-height: calc(100dvh - 48px);
   overflow: auto;
@@ -472,14 +473,26 @@ h2 {
     serif;
   letter-spacing: -0.045em;
 }
+.panel:has(> .panel-heading) {
+  --close-size: 44px;
+  --close-inset: 12px;
+  /* The outer arc and close button share a center, including the 1px border. */
+  border-radius: calc(1px + var(--close-inset) + var(--close-size) / 2);
+  padding-top: var(--close-inset);
+}
 .panel-heading {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin-right: calc(var(--close-inset) - var(--panel-padding));
   margin-bottom: 15px;
 }
 .panel-heading button {
-  margin-right: -8px;
+  align-self: flex-start;
+  flex: none;
+  width: var(--close-size);
+  height: var(--close-size);
+  background-color: #a6d2ff10;
 }
 .panel p {
   font-size: 14px;
