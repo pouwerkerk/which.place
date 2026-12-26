@@ -226,7 +226,6 @@ function App() {
         <MapBoundary onUnavailable={() => setMapUnavailable(true)}>
           <Suspense fallback={null}>
             <Earth
-              countries={mode.revealNoun === "countries"}
               home={mode.initialView}
               regions={regions}
               onDrawn={setDrawn}

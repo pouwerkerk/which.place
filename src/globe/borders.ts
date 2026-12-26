@@ -22,7 +22,7 @@ export function markerRadiusDegrees(
   return MathUtils.clamp(Math.round(degrees / 0.04) * 0.04, 0.08, 0.34);
 }
 
-// Native WebGL strokes stay one device pixel wide. Batch country rings into
+// Native WebGL strokes stay one device pixel wide. Batch all region rings into
 // one screen-space line mesh with the same curvature as the playable polygons.
 export function attachBorders(globe: GlobeMethods, regions: GameRegion[]) {
   const coordinates = regions.flatMap(({ geometry }) => {
@@ -55,7 +55,7 @@ export function attachBorders(globe: GlobeMethods, regions: GameRegion[]) {
   });
   const lines = new LineSegments2(geometry, material);
   lines.renderOrder = 1;
-  // Leave hover and click detection to the original country polygons.
+  // Leave hover and click detection to the original region polygons.
   lines.raycast = () => {};
   const camera = globe.camera();
   const controls = globe.controls();

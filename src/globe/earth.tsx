@@ -15,7 +15,6 @@ import {
 } from "./borders";
 
 type EarthProps = {
-  countries: boolean;
   home: View;
   regions: GameRegion[];
   onDrawn: (regions: GameRegion[]) => void;
@@ -27,7 +26,6 @@ type EarthProps = {
 };
 
 function Earth({
-  countries,
   home,
   regions,
   onDrawn,
@@ -76,9 +74,8 @@ function Earth({
 
   const ready = size.width > 0 && size.height > 0;
   useEffect(() => {
-    if (ready && countries && globe.current)
-      return attachBorders(globe.current, polygons);
-  }, [ready, countries, polygons]);
+    if (ready && globe.current) return attachBorders(globe.current, polygons);
+  }, [ready, polygons]);
 
   useEffect(() => {
     const g = globe.current;
@@ -156,7 +153,6 @@ function Earth({
             polygonSideColor={() => ""}
             polygonsTransitionDuration={0}
             polygonCapColor={color}
-            polygonStrokeColor={countries ? null : "rgba(255,252,222,0.93)"}
             polygonLabel={label}
             onPolygonClick={select}
             onPolygonRightClick={select}

@@ -243,6 +243,28 @@ try {
   await degraded.route("**/terrain/preview.webp", (route) => route.abort());
   await degraded.reload();
   await degraded.getByText(/Terrain unavailable/).waitFor();
+  // On the plain blue globe, only state outlines should be bright in this
+  // central US crop. Hide the error text for the screenshot.
+  await degraded.waitForSelector("#guess:enabled");
+  const crop = await degraded.screenshot({
+    clip: { x: 560, y: 290, width: 160, height: 100 },
+    style: ".map-error { visibility: hidden }",
+  });
+  const borderPixels = await degraded.evaluate(async (png) => {
+    const image = new Image();
+    image.src = "data:image/png;base64," + png;
+    await image.decode();
+    const { width, height } = image;
+    const ctx = new OffscreenCanvas(width, height).getContext("2d");
+    ctx.drawImage(image, 0, 0);
+    const { data } = ctx.getImageData(0, 0, width, height);
+    let bright = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] > 180 && data[i + 1] > 180 && data[i + 2] > 160) bright++;
+    }
+    return bright;
+  }, crop.toString("base64"));
+  assert.ok(borderPixels > 100, `Only ${borderPixels} state border pixels`);
   await degraded.fill("#guess", "Alabama");
   assert.match(await degraded.locator(".score").textContent(), /1\/50/);
   await degraded.close();
