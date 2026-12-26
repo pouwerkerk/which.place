@@ -1,8 +1,11 @@
 import { Check, ChevronRight, Eye, ListCheck, MapPin, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { formatTime } from "./timer-card";
 import type { GameRegion } from "../types";
 
 type Props = {
+  elapsed?: number | null;
+  comparison: ReactNode;
   regions: GameRegion[];
   guessed: Set<string>;
   assisted: Set<string>;
@@ -15,6 +18,8 @@ type Props = {
 };
 
 export default function ProgressCard({
+  comparison,
+  elapsed,
   regions,
   guessed,
   assisted,
@@ -97,12 +102,14 @@ export default function ProgressCard({
           </div>
           <strong className="drawer-score">
             {count} of {total} found
+            {elapsed != null && <span>{formatTime(elapsed)}</span>}
           </strong>
           <progress value={count} max={total || 1} aria-label="Found" />
           <p>
             {remaining.length} left · {guessed.size - count} bonus ·{" "}
             {assisted.size} revealed
           </p>
+          {comparison}
           {finished && (
             <div className="segments" data-practice={review}>
               <button aria-pressed={!review} onClick={() => setReview(false)}>

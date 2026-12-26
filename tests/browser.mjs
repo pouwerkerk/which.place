@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { checkHistory } from "./history.mjs";
 import { checkGestures } from "./gestures.mjs";
 import { preview } from "vite";
 import assert from "node:assert/strict";
@@ -138,6 +139,14 @@ try {
   await button("Finish & show answers").click();
   await button("Finish").click();
   assert.ok(await guess.isDisabled());
+  const practiceRuns = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem("which.place.runs.v1")),
+  );
+  // Resetting the timed round must not record an extra result.
+  assert.equal(practiceRuns.length, 1);
+  assert.equal(practiceRuns[0].kind, "practice");
+  assert.equal(practiceRuns[0].revealed, 1);
+  assert.equal(practiceRuns[0].found, 0);
   await button("Practice missed places").click();
   await page.waitForSelector("#guess:enabled");
   // Hold the atlas request so even a fast machine exercises the pending UI.
@@ -411,9 +420,10 @@ try {
   await fallback.locator(".flat-map canvas").first().waitFor();
   await fallback.fill("#guess", "Arizona");
   assert.match(await fallback.locator(".score").textContent(), /1\/50/);
+  await checkHistory(browser, url);
   for (const view of ["globe", "flat"]) await checkGestures(browser, url, view);
   console.log(
-    "Checked touch and scroll gestures, flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
+    "Checked run history, touch and scroll gestures, flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
   );
 } finally {
   await browser?.close();
