@@ -80,7 +80,7 @@ function Earth({
     () => areaRegions && playArea(areaRegions),
     [areaRegions],
   );
-  const { move, zoom, cancel } = useCamera(globe);
+  const { move, zoom, cancel } = useCamera(globe, ready ? area : null);
   useEffect(() => {
     terrain.current?.setArea(area, home.lng);
   }, [area, home]);
@@ -96,7 +96,7 @@ function Earth({
     g.controls().maxDistance = radius * 4;
     const canvas = g.renderer().domElement;
     canvas.addEventListener("pointerdown", cancel);
-    canvas.addEventListener("wheel", cancel);
+    canvas.addEventListener("wheel", cancel, true);
     const camera = g.camera() as PerspectiveCamera;
     const view = focus.region
       ? focusView(focus.region, camera.fov, camera.aspect)
@@ -107,7 +107,7 @@ function Earth({
     return () => {
       clearTimeout(timer);
       canvas.removeEventListener("pointerdown", cancel);
-      canvas.removeEventListener("wheel", cancel);
+      canvas.removeEventListener("wheel", cancel, true);
     };
   }, [home, focus, ready, move, cancel]);
   useEffect(updateTiles, [size, updateTiles]);

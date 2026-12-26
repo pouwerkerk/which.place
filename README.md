@@ -7,6 +7,7 @@ A geography memory game on an illustrated, interactive Earth. Choose the 50 US s
 - Matching ignores case, accents and punctuation. An unambiguous answer counts immediately. Press Enter for a shorter match such as Niger, or keep typing for Nigeria.
 - Open the game picker at the top, choose Timed or Practice, then select a map.
 - Drag to rotate. Pinch, scroll or use the zoom buttons for more detail. Select the crosshair to return to the starting view.
+- In US and continent games, the playable area stays in daylight. Drag past the coast to see night lights to the east and clouds to the west. Release a long drag to spring back toward the map. World allows unrestricted rotation.
 - Click a place or a list entry to locate it. Select a place to ask for its first letter or reveal it. A right-click or Ctrl/Cmd-click opens the reveal dialog directly.
 - Practice can locate a random missing place. Revealed answers are tracked separately from recalled answers. Finish a round to review answers or practice just the places you missed.
 - Open the score ring to revisit places. The three-dot menu has help, reset and finish controls. The game still accepts typed answers if the browser cannot create a WebGL context.
