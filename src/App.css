@@ -152,6 +152,9 @@ svg {
 }
 .flat-map .ol-viewport {
   opacity: var(--outlines, 1);
+}
+.flat-map .ol-viewport,
+.globe-wrapper canvas {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -164,9 +167,6 @@ svg {
   position: absolute;
   inset: 0 0 6dvh;
   animation: earth-in 0.75s var(--ease) both;
-}
-.globe-wrapper canvas {
-  touch-action: none;
 }
 .globe-wrapper > div:first-child:has(canvas) {
   mask-image: linear-gradient(

@@ -7,7 +7,7 @@ A geography memory game on a 3D globe or flat map. Choose the 50 US states, the 
 - Matching ignores case, accents and punctuation. An unambiguous answer counts immediately. Press Enter for a shorter match such as Niger, or keep typing for Nigeria.
 - Open the game picker at the top, choose Timed or Practice, then select a map.
 - Open the three-dot menu and choose **Globe** or **Flat map** under **Map view**. Switching views keeps the current round, clock, selected place and any text in the answer field. The browser remembers the view when local storage is available.
-- Drag to rotate the globe or pan the flat map. Pinch, scroll or use the zoom buttons for more detail. Select the crosshair to return to the starting view.
+- Drag with one finger or a mouse to rotate the globe or pan the flat map. On a Mac, smooth scrolling also moves the map. Pinch with two fingers, turn the mouse wheel or use the zoom buttons for more detail. Select the crosshair to return to the starting view.
 - In US and continent games, the playable area stays in daylight. Drag past the coast to see night lights to the east and clouds to the west. Release a long drag to spring back toward the map. World allows unrestricted rotation.
 - Click a place or a list entry to locate it. Select a place to ask for its first letter or reveal it. A right-click or Ctrl/Cmd-click opens the reveal dialog directly.
 - Practice can locate a random missing place. Revealed answers are tracked separately from recalled answers. Finish a round to review answers or practice just the places you missed.

@@ -4,8 +4,9 @@ import Globe, { GlobeMethods } from "react-globe.gl";
 import type { PerspectiveCamera } from "three";
 import type { GameRegion, MapProps } from "../types";
 import { afterPaint } from "../utils/after-paint";
+import { mapGestures } from "../utils/map-gestures";
 import { attachTerrain, createTerrain } from "./terrain";
-import { useCamera } from "./use-camera";
+import { stopRotation, useCamera } from "./use-camera";
 import { playArea } from "./play-area";
 import { focusView } from "./focus";
 import {
@@ -99,11 +100,46 @@ function Earth({
     const g = globe.current;
     if (!ready || !g) return;
     const radius = g.getGlobeRadius();
-    g.controls().minDistance = radius * 1.16;
-    g.controls().maxDistance = radius * 4;
+    const controls = g.controls();
+    controls.minDistance = radius * 1.16;
+    controls.maxDistance = radius * 4;
     const canvas = g.renderer().domElement;
-    canvas.addEventListener("pointerdown", cancel);
+    const interrupt = () => {
+      cancel();
+      stopRotation(g);
+    };
+    canvas.addEventListener("pointerdown", interrupt, true);
     canvas.addEventListener("wheel", cancel, true);
+    const dispose = mapGestures(canvas, {
+      start() {
+        interrupt();
+        controls.dispatchEvent({ type: "start" });
+      },
+      pan(dx, dy) {
+        // Use the same altitude and edge resistance as a pointer drag.
+        const { lat, lng } = g.pointOfView();
+        const degrees = (360 * controls.rotateSpeed) / canvas.clientHeight;
+        g.pointOfView({
+          lat: Math.max(-89.99, Math.min(89.99, lat - dy * degrees)),
+          lng: lng + dx * degrees,
+        });
+      },
+      pinch(factor) {
+        const altitude = g.pointOfView().altitude / factor;
+        g.pointOfView({ altitude: Math.max(0.16, Math.min(3, altitude)) });
+      },
+      end: () => controls.dispatchEvent({ type: "end" }),
+    });
+    return () => {
+      dispose();
+      canvas.removeEventListener("pointerdown", interrupt, true);
+      canvas.removeEventListener("wheel", cancel, true);
+    };
+  }, [ready, cancel]);
+
+  useEffect(() => {
+    const g = globe.current;
+    if (!ready || !g) return;
     const camera = g.camera() as PerspectiveCamera;
     const view = focus.region
       ? focusView(focus.region, camera.fov, camera.aspect)
@@ -112,12 +148,8 @@ function Earth({
     else move(view);
     setActive(focus.region);
     const timer = window.setTimeout(() => setActive(null), 2400);
-    return () => {
-      clearTimeout(timer);
-      canvas.removeEventListener("pointerdown", cancel);
-      canvas.removeEventListener("wheel", cancel, true);
-    };
-  }, [home, focus, ready, move, cancel]);
+    return () => clearTimeout(timer);
+  }, [home, focus, ready, move]);
   useEffect(updateTiles, [size, updateTiles]);
 
   useEffect(() => {
@@ -127,6 +159,7 @@ function Earth({
   }, [ready, regions, onDrawn]);
 
   function select(item: object, event: MouseEvent) {
+    if (event.defaultPrevented) return;
     if (event.ctrlKey || event.metaKey || event.button === 2)
       onReveal(item as GameRegion);
     else onFocus(item as GameRegion);
