@@ -1,6 +1,7 @@
 import type { Feature, FeatureCollection, GeoJsonProperties, MultiPolygon, Polygon } from "geojson";
 
 export type SupportedGeometry = Polygon | MultiPolygon;
+export type View = { lat: number; lng: number; altitude: number };
 
 export type RegionProperties = GeoJsonProperties & {
   __regionId: string;
@@ -15,6 +16,8 @@ export type GameRegion = {
   name: string;
   feature: Feature<SupportedGeometry, RegionProperties>;
   matchers: string[];
+  geometry?: SupportedGeometry;
+  marker?: { lat: number; lng: number };
 };
 
 export type GameMode = {
