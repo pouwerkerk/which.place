@@ -1,42 +1,54 @@
 # which.place
 
-Interactive geography memory game rendered on a 3D globe.
+A geography memory game on an illustrated, interactive Earth. Choose the 50 US states, the world or one of six continents. Type a name to start the stopwatch or select Practice for an untimed round.
 
-## Getting started
+## Play
 
-```bash
-npm install
+- Matching ignores case, accents and punctuation. An unambiguous answer counts immediately. Press Enter for a shorter match such as Niger, or keep typing for Nigeria.
+- Open the game picker at the top, choose Timed or Practice, then select a map.
+- Drag to rotate. Pinch, scroll or use the zoom buttons for more detail. Select the crosshair to return to the starting view.
+- Click a place or a list entry to locate it. Select a place to ask for its first letter or reveal it. A right-click or Ctrl/Cmd-click opens the reveal dialog directly.
+- Practice can locate a random missing place. Revealed answers are tracked separately from recalled answers. Finish a round to review answers or practice just the places you missed.
+- Open the score ring to revisit places. The three-dot menu has help, reset and finish controls. The game still accepts typed answers if the browser cannot create a WebGL context.
+
+## Development
+
+Use Node 20 or newer. Run these commands from the project directory.
+
+```sh
+npm ci
 npm run dev
+npm test
+npm run test:browser
 ```
 
-The development server (Vite) will print a local URL. Open it in the browser to play.
+The data tests check the answer index, camera framing and tile inventory. The browser test runs a production build, starts a temporary local preview and drives Chrome with Playwright. It uses installed Chrome by default. Set BROWSER=chromium to use a Playwright Chromium installation.
 
-## Game modes
+- `npm run build` type-checks and builds the web app in `dist`. The Pages workflow publishes this directory.
+- `npm run preview` serves that build locally.
+- `npm run offline` creates a separate, self-contained `dist/Which Place.html` for offline play. It embeds all levels of terrain. A new web build clears this file.
+- Add `?debug=true` to show answer toggles.
 
-- **USA · 50 States** – guess every state by its full name (District of Columbia counts).
-- **World · Countries** – name every sovereign country using its full, common name.
+## Geography
 
-Each correct answer highlights the region, updates your checklist, and bumps the polygon altitude so it pops off the globe. Pause, resume, or reset the built-in timer at any point.
+[US Atlas](https://github.com/topojson/us-atlas) supplies 10m state boundaries. DC and the five included territories are bonuses. [World Atlas](https://github.com/topojson/world-atlas) supplies 50m country boundaries. Vite extracts a compact roster from [world-countries](https://github.com/mledoze/countries) (ODbL). The game uses the installed dataset’s `unMember` flag as a scoring convention, with 194 required entries including Vatican City. Other entries are bonuses and Antarctica is excluded. Check `vite.config.ts` and `src/loaders/world-countries.ts` for the exact rules. Small places and entries without polygons have point markers.
 
-## Data sources
+## Terrain
 
-- [US Atlas · States 10m (TopoJSON)](https://github.com/topojson/us-atlas) (public domain)
-- [Natural Earth Admin 0 Countries](https://www.naturalearthdata.com/) via [world-atlas (TopoJSON)](https://github.com/topojson/world-atlas) (public domain)
+The overview uses Incarta’s 4096 × 2048 WebP derived from [Natural Earth I 50m](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/). The two closer views use [Natural Earth I 10m](https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-1/) with shaded relief, water and drainages. Natural Earth data is public domain. All textures live under `public/terrain`. The web app uses the overview until the camera settles, then requests up to 12 visible tiles, with at most four detail requests in flight. A failed tile leaves the overview in place.
 
-Both datasets stream in as compact TopoJSON bundles and are converted to GeoJSON polygons on the fly, keeping the initial page load snappy.
+The prebuilt tiles are included. To regenerate the 10,800 × 5,400 and 21,600 × 10,800 levels, extract the large [source GeoTIFF](https://naturalearth.s3.amazonaws.com/10m_raster/NE1_HR_LC_SR_W_DR.zip) outside this repository and run the following command with uv.
 
-## Next steps
+```sh
+uv run scripts/terrain.py /path/to/NE1_HR_LC_SR_W_DR.tif
+```
 
-- Add more difficulty settings (territories, capitals, rivers, etc.).
-- Persist best times per mode in `localStorage`.
-- Support multiplayer or head-to-head races over WebRTC/WebSockets.
-- Right click to guess the region
-- Switch to annotated region IDs
-- Add canadian provinces
-- improve styles to look better in 3D
-- hints: in full world mode, say how many in each continent are missing; as extra hint maybe zoom to missing regions.
-- Africa: Add Cape Verde, Mauritius, São Tomé and Principe, Seychelles, fix eSwatini, The Gambia, Republic of the Congo; Western Sahara should be optional
-- Review aliases (UK, USA, DRC, for example); if an accent is used, is that OK?
-- Shake text box if a country is already in the list (or perhaps in a different continent)
-- It should minify and use best bundle practices. Perhaps it can also only load the region polygons if that specific mode is activated.
-- Use react-router to key off game mode in the URL.
+The generator outputs 900-pixel tiles with four pixels of overlap on every side. Keep the gutter, tile size and column counts in sync with `src/globe/terrain.ts`.
+
+## Future ideas
+
+- Add Canadian provinces, capitals, rivers and territory challenges.
+- Show the count of missing places per continent in World practice.
+- Keep personal bests by mode in localStorage.
+- Link directly to a mode with the URL.
+- Support head-to-head rounds using WebRTC or WebSockets.
