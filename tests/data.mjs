@@ -12,8 +12,13 @@ try {
   const { normalize, indexAnswers } = await server.ssrLoadModule(
     "/src/utils/answers.ts",
   );
-  const { focusView } = await server.ssrLoadModule("/src/globe/focus.ts");
-  const { visibleTiles } = await server.ssrLoadModule("/src/globe/terrain.ts");
+  const { flatGeometry } = await server.ssrLoadModule("/src/flat/geometry.ts");
+  const { focusView, regionBounds } = await server.ssrLoadModule(
+    "/src/globe/focus.ts",
+  );
+  const { visibleTiles } = await server.ssrLoadModule(
+    "/src/globe/terrain.ts",
+  );
   const states = await modes[0].loadData();
   const countries = await modes[1].loadData();
   for (const places of [states, countries]) {
@@ -27,6 +32,25 @@ try {
         for (let i = 1; i < key.length; i++) {
           const prefix = key.slice(0, i);
           if (names.has(prefix)) assert.ok(prefixes.has(prefix), n);
+        }
+      }
+      if (region.geometry) {
+        const geometry = flatGeometry(region.geometry);
+        const rings =
+          geometry.type === "Polygon"
+            ? geometry.coordinates
+            : geometry.coordinates.flat();
+        for (const ring of rings) {
+          assert.ok(
+            ring.every(
+              ([lng], i) => i === 0 || Math.abs(lng - ring[i - 1][0]) <= 180,
+            ),
+            region.name,
+          );
+        }
+        if (["Alaska", "Fiji"].includes(region.name)) {
+          const { west, east } = regionBounds(region.geometry);
+          assert.ok(east - west < 65, region.name);
         }
       }
       const view = focusView(region, 50, 1.5);
