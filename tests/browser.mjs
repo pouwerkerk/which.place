@@ -46,7 +46,10 @@ try {
       const upload = gl[method];
       gl[method] = function (...args) {
         const image = args.at(-1);
-        if (image instanceof HTMLImageElement && image.src.includes("/terrain/"))
+        if (
+          image instanceof HTMLImageElement &&
+          image.src.includes("/terrain/")
+        )
           window.terrainUploads.push(image.naturalWidth);
         return upload.apply(this, args);
       };
@@ -66,17 +69,22 @@ try {
     await page.waitForSelector("#guess:enabled");
     assert.equal(await guess.getAttribute("autocomplete"), "off");
     assert.equal(await guess.getAttribute("data-1p-ignore"), "true");
-    assert.deepEqual(tiles, ["/terrain/preview.webp"]);
+    assert.ok(tiles.includes("/terrain/preview.webp"));
+    assert.ok(!tiles.includes("/terrain/atlas.webp"));
   } finally {
     releaseImage();
   }
   await page.waitForFunction(() => window.terrainUploads.includes(4096));
   await page.waitForLoadState("networkidle");
-  assert.deepEqual(tiles, ["/terrain/preview.webp", "/terrain/atlas.webp"]);
+  assert.deepEqual(tiles.sort(), [
+    "/terrain/atlas.webp",
+    "/terrain/preview.webp",
+    "/terrain/sky.webp",
+  ]);
   const initiators = await page.evaluate(() =>
     performance
       .getEntriesByType("resource")
-      .filter((entry) => entry.name.includes("/terrain/"))
+      .filter((entry) => /\/terrain\/(preview|atlas)\.webp$/.test(entry.name))
       .map((entry) => entry.initiatorType),
   );
   assert.deepEqual(initiators, ["link", "img"]);
@@ -236,6 +244,7 @@ try {
   // A failed overview should leave the preview usable. Only show the
   // borders-only message if neither image arrived.
   const degraded = await browser.newPage({ reducedMotion: "reduce" });
+  await degraded.route("**/terrain/sky.webp", (route) => route.abort());
   await degraded.route("**/terrain/atlas.webp", (route) => route.abort());
   await degraded.goto(url, { waitUntil: "networkidle" });
   await degraded.waitForSelector("#guess:enabled");
@@ -246,25 +255,36 @@ try {
   // On the plain blue globe, only state outlines should be bright in this
   // central US crop. Hide the error text for the screenshot.
   await degraded.waitForSelector("#guess:enabled");
-  const crop = await degraded.screenshot({
-    clip: { x: 560, y: 290, width: 160, height: 100 },
-    style: ".map-error { visibility: hidden }",
-  });
-  const borderPixels = await degraded.evaluate(async (png) => {
-    const image = new Image();
-    image.src = "data:image/png;base64," + png;
-    await image.decode();
-    const { width, height } = image;
-    const ctx = new OffscreenCanvas(width, height).getContext("2d");
-    ctx.drawImage(image, 0, 0);
-    const { data } = ctx.getImageData(0, 0, width, height);
-    let bright = 0;
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i] > 180 && data[i + 1] > 180 && data[i + 2] > 160) bright++;
-    }
-    return bright;
-  }, crop.toString("base64"));
-  assert.ok(borderPixels > 100, `Only ${borderPixels} state border pixels`);
+  const countBorders = async () => {
+    const crop = await degraded.screenshot({
+      clip: { x: 560, y: 290, width: 160, height: 100 },
+      style: ".map-error { visibility: hidden }",
+    });
+    return degraded.evaluate(async (png) => {
+      const image = new Image();
+      image.src = "data:image/png;base64," + png;
+      await image.decode();
+      const { width, height } = image;
+      const ctx = new OffscreenCanvas(width, height).getContext("2d");
+      ctx.drawImage(image, 0, 0);
+      const { data } = ctx.getImageData(0, 0, width, height);
+      let bright = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] > 180 && data[i + 1] > 180 && data[i + 2] > 160) bright++;
+      }
+      return bright;
+    }, crop.toString("base64"));
+  };
+  assert.ok((await countBorders()) > 100, "No state outlines at home");
+  // Drag into the Atlantic. The map should stay there until release.
+  await degraded.mouse.move(640, 360);
+  await degraded.mouse.down();
+  await degraded.mouse.move(360, 360, { steps: 12 });
+  await degraded.waitForTimeout(650);
+  assert.ok((await countBorders()) < 10, "Pulled back before release");
+  await degraded.mouse.up();
+  await degraded.waitForTimeout(450);
+  assert.ok((await countBorders()) > 30, "Did not return to the US coast");
   await degraded.fill("#guess", "Alabama");
   assert.match(await degraded.locator(".score").textContent(), /1\/50/);
   await degraded.close();

@@ -6,6 +6,7 @@ import type { GameRegion, View } from "../types";
 import { afterPaint } from "../utils/after-paint";
 import { attachTerrain, createTerrain } from "./terrain";
 import { useCamera } from "./use-camera";
+import { playArea } from "./play-area";
 import { focusView } from "./focus";
 import {
   attachBorders,
@@ -16,6 +17,7 @@ import {
 
 type EarthProps = {
   home: View;
+  areaRegions: GameRegion[] | null;
   regions: GameRegion[];
   onDrawn: (regions: GameRegion[]) => void;
   guessed: Set<string>;
@@ -27,6 +29,7 @@ type EarthProps = {
 
 function Earth({
   home,
+  areaRegions,
   regions,
   onDrawn,
   guessed,
@@ -36,13 +39,12 @@ function Earth({
   onReveal,
 }: EarthProps) {
   const globe = useRef<GlobeMethods>();
-  const { move, zoom, cancel } = useCamera(globe);
   const wrapper = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [active, setActive] = useState<GameRegion | null>(null);
   const [mapError, setMapError] = useState(false);
   const [markerRadius, setMarkerRadius] = useState(0.34);
-  const material = useMemo(createTerrain, []);
+  const surface = useMemo(createTerrain, []);
   const terrain = useRef<ReturnType<typeof attachTerrain>>();
   const polygons = useMemo(() => regions.filter((r) => r.geometry), [regions]);
   const markers = useMemo(() => regions.filter((r) => r.marker), [regions]);
@@ -58,7 +60,7 @@ function Earth({
   }, [markers.length, size.height]);
 
   useEffect(() => {
-    const layer = attachTerrain(material, () => setMapError(true));
+    const layer = attachTerrain(surface, () => setMapError(true));
     terrain.current = layer;
     const observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
@@ -70,9 +72,18 @@ function Earth({
       layer.dispose();
       terrain.current = undefined;
     };
-  }, [material]);
+  }, [surface]);
 
   const ready = size.width > 0 && size.height > 0;
+  // Practice may narrow the answers, but keeps the original play area.
+  const area = useMemo(
+    () => areaRegions && playArea(areaRegions),
+    [areaRegions],
+  );
+  const { move, zoom, cancel } = useCamera(globe, ready ? area : null);
+  useEffect(() => {
+    terrain.current?.setArea(area, home.lng);
+  }, [area, home]);
   useEffect(() => {
     if (ready && globe.current) return attachBorders(globe.current, polygons);
   }, [ready, polygons]);
@@ -85,7 +96,7 @@ function Earth({
     g.controls().maxDistance = radius * 4;
     const canvas = g.renderer().domElement;
     canvas.addEventListener("pointerdown", cancel);
-    canvas.addEventListener("wheel", cancel);
+    canvas.addEventListener("wheel", cancel, true);
     const camera = g.camera() as PerspectiveCamera;
     const view = focus.region
       ? focusView(focus.region, camera.fov, camera.aspect)
@@ -96,7 +107,7 @@ function Earth({
     return () => {
       clearTimeout(timer);
       canvas.removeEventListener("pointerdown", cancel);
-      canvas.removeEventListener("wheel", cancel);
+      canvas.removeEventListener("wheel", cancel, true);
     };
   }, [home, focus, ready, move, cancel]);
   useEffect(updateTiles, [size, updateTiles]);
@@ -139,7 +150,7 @@ function Earth({
             width={size.width}
             height={size.height}
             animateIn={false}
-            globeMaterial={material}
+            globeMaterial={surface.material}
             globeCurvatureResolution={1.5}
             backgroundColor="rgba(0,0,0,0)"
             atmosphereColor="#6bceef"

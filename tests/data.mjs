@@ -51,6 +51,63 @@ try {
   assert.equal(names.get("drc").id, "180");
   assert.equal(names.get("usa").id, "840");
 
+  const { playArea } = await server.ssrLoadModule("/src/globe/play-area.ts");
+  assert.equal(playArea([]), null);
+  for (const mode of modes.filter((m) => m.continent)) {
+    const places = countries.filter((p) => p.continent === mode.continent);
+    const area = playArea(places);
+    assert.equal(area.rebound(mode.initialView), null, mode.label);
+    for (const place of places) {
+      if (place.marker)
+        assert.equal(area.distance(place.marker), 0, place.name);
+    }
+  }
+  const us = playArea(states);
+  const home = modes[0].initialView;
+  for (const [lat, lng] of [
+    [38, -96],
+    [61, -150],
+    [21.3, -157.8],
+    [18.4, -66.1],
+  ]) {
+    assert.equal(us.distance({ lat, lng }), 0);
+    assert.equal(us.rebound({ lat, lng, altitude: 0.16 }), null);
+  }
+  const offshore = { lat: 38, lng: -67, altitude: 2 };
+  assert.equal(us.rebound(offshore), null);
+  const close = us.rebound({ ...offshore, altitude: 0.16 });
+  assert.equal(close.altitude, 0.16);
+  assert.equal(us.rebound(close), null);
+  const europe = { lat: 48, lng: 12, altitude: 1.8 };
+  assert.deepEqual(us.rebound(europe, home), {
+    ...home,
+    altitude: europe.altitude,
+  });
+
+  // The mask must follow the short arc at the date line, including on
+  // the opposite side of the texture from an isolated point marker.
+  const island = playArea([
+    {
+      geometry: {
+        type: "Polygon",
+        coordinates: [
+          [
+            [178, -2],
+            [-178, -2],
+            [-178, 2],
+            [178, 2],
+            [178, -2],
+          ],
+        ],
+      },
+    },
+  ]);
+  assert.equal(island.distance({ lat: 0, lng: 179 }), 0);
+  assert.equal(island.distance({ lat: 0, lng: -179 }), 0);
+  assert.ok(island.distance({ lat: 0, lng: 0 }) > 20);
+  const dot = playArea([{ marker: { lat: 0, lng: 179.8 } }]);
+  assert.ok(dot.distance({ lat: 0, lng: -179.8 }) <= 1);
+
   for (const cols of [12, 24]) {
     for (let x = 0; x < cols; x++)
       for (let y = 0; y < cols / 2; y++) {
@@ -114,7 +171,7 @@ try {
     }
   }
   console.log(
-    "Checked answers, borders, camera framing, tile selection and all 360 terrain files.",
+    "Checked answers, borders, regional lighting and camera limits, camera framing, tile selection and all 360 terrain files.",
   );
 } finally {
   await server.close();
