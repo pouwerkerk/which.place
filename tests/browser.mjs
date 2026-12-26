@@ -92,8 +92,50 @@ try {
   await button("Finish").click();
   assert.ok(await guess.isDisabled());
   await button("Practice missed places").click();
-  await guess.waitFor();
-  await select("Africa");
+  await page.waitForSelector("#guess:enabled");
+  // Hold the atlas request so even a fast machine exercises the pending UI.
+  let releaseAtlas;
+  const atlasGate = new Promise((resolve) => {
+    releaseAtlas = resolve;
+  });
+  const atlasUrl = "**/countries-50m-*.js";
+  const requestedAtlas = page.waitForRequest(atlasUrl);
+  await page.route(
+    atlasUrl,
+    async (route) => {
+      await atlasGate;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await button("Choose game").click();
+  await button("Africa").click();
+  try {
+    await requestedAtlas;
+    await button("Loading map").waitFor();
+    assert.ok(await guess.isDisabled());
+    for (const name of [
+      "Loading map",
+      "Choose game",
+      "Round options",
+      "List",
+      "Zoom in",
+    ])
+      assert.ok(await button(name).isDisabled(), name);
+    assert.equal(
+      await page
+        .locator(".map-loader")
+        .evaluate((el) => getComputedStyle(el).animationName),
+      "none",
+    );
+    await page.keyboard.type("Ohio");
+    assert.equal(await guess.inputValue(), "");
+  } finally {
+    releaseAtlas();
+  }
+  await page.waitForSelector("#guess:enabled");
+  assert.ok(await button("Submit").isEnabled());
+  assert.ok(await guess.evaluate((el) => document.activeElement === el));
   await guess.pressSequentially("Comoros");
   assert.match(await status.innerText(), /Comoros/);
   await guess.pressSequentially("Nigeria");
@@ -166,8 +208,20 @@ try {
   await fallback.getByText(/3D map unavailable/).waitFor();
   await fallback.fill("#guess", "Alabama");
   assert.match(await fallback.locator(".score").textContent(), /1\/50/);
+  await fallback.route(atlasUrl, (route) => route.abort());
+  const fallbackButton = (name) =>
+    fallback.getByRole("button", { name, exact: true });
+  await fallbackButton("Choose game").click();
+  await fallbackButton("World").click();
+  await fallbackButton("Change game").click();
+  await fallback.getByRole("alert").waitFor();
+  assert.equal(await fallback.locator(".map-loader").count(), 0);
+  await fallbackButton("Dismiss").click();
+  await fallbackButton("Resume").click();
+  await fallback.fill("#guess", "Alaska");
+  assert.match(await fallback.locator(".score").textContent(), /2\/50/);
   console.log(
-    "Checked local terrain, round controls, hints, guesses, mobile list and WebGL fallback.",
+    "Checked local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
   );
 } finally {
   await browser?.close();

@@ -15,6 +15,7 @@ import TimerCard, { Clock, formatTime, stop } from "./components/timer-card";
 import GuessOverlay from "./components/guess-overlay";
 import Modal from "./components/modal";
 import MapBoundary from "./globe/map-boundary";
+import { afterPaint } from "./utils/after-paint";
 import "./App.css";
 
 const Earth = lazy(() => import("./globe/earth"));
@@ -26,6 +27,8 @@ function App() {
   const [requested, requestMode] = useState<typeof mode | null>(mode);
   const [failed, setFailed] = useState<typeof mode | null>(null);
   const [all, setAll] = useState<GameRegion[]>([]);
+  const [drawn, setDrawn] = useState<GameRegion[] | null>(null);
+  const [mapUnavailable, setMapUnavailable] = useState(false);
   const [subset, setSubset] = useState<GameRegion[] | null>(null);
   const [guessed, setGuessed] = useState(new Set<string>());
   const [assisted, setAssisted] = useState(new Set<string>());
@@ -61,7 +64,9 @@ function App() {
     [regions, guessed, assisted],
   );
   const paused = clock.started === null && clock.elapsed > 0 && !finished;
-  const disabled = paused || finished || !!requested || !regions.length;
+  const loading =
+    !!requested || (!mapUnavailable && regions.length > 0 && drawn !== regions);
+  const disabled = paused || finished || loading || !regions.length;
 
   const reset = useCallback((retry: GameRegion[] | null = null) => {
     setSubset(retry);
@@ -80,27 +85,34 @@ function App() {
   useEffect(() => {
     if (!requested) return;
     let cancelled = false;
-    requested
-      .loadData()
-      .then((data) => {
+    const cancel = afterPaint(async () => {
+      try {
+        // Continent modes share the same atlas and polygon identities.
+        const data =
+          all.length && requested.loadData === mode.loadData
+            ? all
+            : (await requested.loadData()).sort((a, b) =>
+                a.name.localeCompare(b.name),
+              );
         if (cancelled) return;
-        setAll(data.sort((a, b) => a.name.localeCompare(b.name)));
+        setAll(data);
         setMode(requested);
         if (nextGame) setPractice(nextGame.practice);
         setNextGame(null);
         reset();
         setFailed(null);
         requestMode(null);
-      })
-      .catch(() => {
+      } catch {
         if (cancelled) return;
         setFailed(requested);
         requestMode(null);
-      });
+      }
+    });
     return () => {
       cancelled = true;
+      cancel();
     };
-  }, [requested, reset, nextGame]);
+  }, [requested, reset, nextGame, all, mode]);
 
   function finish() {
     setClock(stop(clock));
@@ -173,7 +185,7 @@ function App() {
     : practice
       ? "Take your time. Hints are on."
       : "Your first answer starts the clock.";
-  const message = requested
+  const message = loading
     ? "Loading map…"
     : feedback || (known ? target.name : prompt);
   function toggleClock() {
@@ -193,79 +205,87 @@ function App() {
     else if (modal === "reset") reset();
     else if (modal === "switch" && nextGame) {
       setModal(null);
+      setClock(stop(clock));
       requestMode(nextGame.mode);
     } else if (modal && typeof modal === "object") answer(modal, true);
   }
 
   return (
-    <main className="app">
+    <main className="app" data-loading={loading}>
       <TopOverlay
         mode={requested ?? mode}
-        isLoading={!!requested}
+        isLoading={loading}
         practice={practice}
         change={change}
       />
-      <MapBoundary>
-        <Suspense fallback={<div className="map-error">Loading Earth…</div>}>
-          <Earth
-            countries={mode.revealNoun === "countries"}
-            home={mode.initialView}
-            regions={regions}
-            guessed={guessed}
-            assisted={assisted}
-            focus={focus}
-            onFocus={locate}
-            onReveal={requestReveal}
-          />
-        </Suspense>
-      </MapBoundary>
-      {failed && (
-        <div className="load-error" role="alert">
-          Couldn’t load {failed.label}.
-          <button onClick={() => requestMode(failed)}>Retry</button>
+      <fieldset
+        className="game-controls"
+        disabled={loading}
+        aria-busy={loading}
+      >
+        <MapBoundary onUnavailable={() => setMapUnavailable(true)}>
+          <Suspense fallback={null}>
+            <Earth
+              countries={mode.revealNoun === "countries"}
+              home={mode.initialView}
+              regions={regions}
+              onDrawn={setDrawn}
+              guessed={guessed}
+              assisted={assisted}
+              focus={focus}
+              onFocus={locate}
+              onReveal={requestReveal}
+            />
+          </Suspense>
+        </MapBoundary>
+        {failed && !loading && (
+          <div className="load-error" role="alert">
+            Couldn’t load {failed.label}.
+            <button onClick={() => requestMode(failed)}>Retry</button>
+            {!!regions.length && (
+              <button onClick={() => setFailed(null)}>Dismiss</button>
+            )}
+          </div>
+        )}
+        <aside className="side-overlay">
           {!!regions.length && (
-            <button onClick={() => setFailed(null)}>Dismiss</button>
+            <TimerCard
+              clock={clock}
+              practice={practice}
+              finished={finished}
+              toggle={toggleClock}
+              reset={() => (started && !finished ? setModal("reset") : reset())}
+              finish={() => setModal("finish")}
+            />
           )}
-        </div>
-      )}
-      <aside className="side-overlay" aria-busy={!!requested}>
-        {!!regions.length && (
-          <TimerCard
-            clock={clock}
-            practice={practice}
-            finished={finished}
-            toggle={toggleClock}
-            reset={() => (started && !finished ? setModal("reset") : reset())}
-            finish={() => setModal("finish")}
-          />
-        )}
-        {!!regions.length && (
-          <ProgressCard
-            key={round}
-            regions={regions}
-            guessed={guessed}
-            assisted={assisted}
-            remaining={remaining}
-            finished={finished}
-            onReveal={() => setModal("finish")}
-            onFocus={locate}
-            onRetry={() => {
-              setPractice(true);
-              reset(regions.filter((r) => !r.optional && !guessed.has(r.id)));
-            }}
-            toggleRegion={
-              debug
-                ? (region) => {
-                    const next = new Set(guessed);
-                    if (next.has(region.id)) next.delete(region.id);
-                    else next.add(region.id);
-                    setGuessed(next);
-                  }
-                : undefined
-            }
-          />
-        )}
-      </aside>
+          {!!regions.length && (
+            <ProgressCard
+              key={round}
+              regions={regions}
+              guessed={guessed}
+              assisted={assisted}
+              remaining={remaining}
+              finished={finished}
+              onReveal={() => setModal("finish")}
+              onFocus={locate}
+              onRetry={() => {
+                setPractice(true);
+                reset(regions.filter((r) => !r.optional && !guessed.has(r.id)));
+              }}
+              toggleRegion={
+                debug
+                  ? (region) => {
+                      const next = new Set(guessed);
+                      if (next.has(region.id)) next.delete(region.id);
+                      else next.add(region.id);
+                      setGuessed(next);
+                    }
+                  : undefined
+              }
+            />
+          )}
+        </aside>
+      </fieldset>
       <div className="bottom">
         {!disabled && (practice || (target && !known)) && (
           <div className="place-actions">
@@ -304,19 +324,22 @@ function App() {
             )}
           </div>
         )}
-        <div hidden={paused || finished}>
+        <div hidden={!loading && (paused || finished)}>
           <GuessOverlay
             key={round}
             regions={regions}
             all={all}
             disabled={disabled}
-            noun={mode.revealNoun === "states" ? "state" : "country"}
+            loading={loading}
+            noun={
+              (requested ?? mode).revealNoun === "states" ? "state" : "country"
+            }
             success={success}
             message={message}
             onGuess={answer}
           />
         </div>
-        {(paused || finished) && (
+        {!loading && (paused || finished) && (
           <div className="recap glass">
             <strong>{paused ? "Round paused" : result}</strong>
             <button

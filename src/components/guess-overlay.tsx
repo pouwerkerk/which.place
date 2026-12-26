@@ -1,4 +1,4 @@
-import { ArrowRight, Check, MapPin } from "lucide-react";
+import { ArrowRight, Check, LoaderCircle, MapPin } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameRegion } from "../types";
 import { indexAnswers, normalize } from "../utils/answers";
@@ -7,6 +7,7 @@ type Props = {
   regions: GameRegion[];
   all: GameRegion[];
   disabled: boolean;
+  loading: boolean;
   message: string;
   noun: string;
   success: boolean;
@@ -17,6 +18,7 @@ export default function GuessOverlay({
   regions,
   all,
   disabled,
+  loading,
   message,
   noun,
   success,
@@ -92,8 +94,10 @@ export default function GuessOverlay({
         )}
       </p>
       <form
+        aria-busy={loading}
         onSubmit={(event) => {
           event.preventDefault();
+          if (disabled) return;
           check(guess, true);
           input.current?.focus();
         }}
@@ -107,12 +111,20 @@ export default function GuessOverlay({
           autoCorrect="off"
           spellCheck={false}
           placeholder={`Name a ${noun}…`}
-          value={guess}
+          value={loading ? "" : guess}
           disabled={disabled}
           onChange={(e) => check(e.target.value, false)}
         />
-        <button aria-label="Submit" type="submit" disabled={disabled}>
-          <ArrowRight size={22} />
+        <button
+          aria-label={loading ? "Loading map" : "Submit"}
+          type="submit"
+          disabled={disabled}
+        >
+          {loading ? (
+            <LoaderCircle className="map-loader" size={22} aria-hidden="true" />
+          ) : (
+            <ArrowRight size={22} />
+          )}
         </button>
       </form>
     </section>

@@ -110,6 +110,15 @@ svg {
   animation: pop 0.28s var(--ease);
 }
 /* Map stays centered while the surrounding controls change. */
+.app[data-loading="true"] {
+  cursor: progress;
+}
+.game-controls {
+  display: contents;
+}
+.game-controls:disabled .globe-wrapper {
+  pointer-events: none;
+}
 .globe-wrapper {
   position: absolute;
   inset: 0 0 6dvh;
@@ -358,6 +367,18 @@ form button:hover svg {
 form button:focus-visible {
   outline-color: #103d39;
 }
+.guess-overlay form[aria-busy="true"] button {
+  opacity: 1;
+  cursor: progress;
+}
+.map-loader {
+  animation: spin 0.85s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
 .guess-overlay p {
   position: absolute;
   top: calc(100% + 11px);
@@ -439,6 +460,11 @@ dialog::backdrop {
 }
 dialog:not([open])::backdrop {
   opacity: 0;
+}
+/* Clear the picker's blur before the globe starts building the new map. */
+.app[data-loading="true"] .picker:not([open]),
+.app[data-loading="true"] .picker:not([open])::backdrop {
+  transition: none;
 }
 .panel {
   --panel-padding: 22px;

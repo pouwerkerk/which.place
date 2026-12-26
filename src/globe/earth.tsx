@@ -3,6 +3,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { GlobeMethods } from "react-globe.gl";
 import type { PerspectiveCamera } from "three";
 import type { GameRegion, View } from "../types";
+import { afterPaint } from "../utils/after-paint";
 import { attachTerrain, createTerrain } from "./terrain";
 import { useCamera } from "./use-camera";
 import { focusView } from "./focus";
@@ -17,6 +18,7 @@ type EarthProps = {
   countries: boolean;
   home: View;
   regions: GameRegion[];
+  onDrawn: (regions: GameRegion[]) => void;
   guessed: Set<string>;
   assisted: Set<string>;
   focus: { region: GameRegion | null };
@@ -28,6 +30,7 @@ function Earth({
   countries,
   home,
   regions,
+  onDrawn,
   guessed,
   assisted,
   focus,
@@ -100,6 +103,12 @@ function Earth({
     };
   }, [home, focus, ready, move, cancel]);
   useEffect(updateTiles, [size, updateTiles]);
+
+  useEffect(() => {
+    // Globe applies polygon updates asynchronously. Keep the game locked
+    // for the first paint, but allow dragging during the camera animation.
+    if (ready && regions.length) return afterPaint(() => onDrawn(regions));
+  }, [ready, regions, onDrawn]);
 
   function select(item: object, event: MouseEvent) {
     if (event.ctrlKey || event.metaKey || event.button === 2)
