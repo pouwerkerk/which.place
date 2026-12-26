@@ -53,6 +53,20 @@ cwebp -resize 1024 512 -q 75 -m 6 public/terrain/atlas.webp -o public/terrain/pr
 
 The tile generator outputs 900-pixel tiles with four pixels of overlap on every side. Keep the gutter, tile size and column counts in sync with `src/globe/terrain.ts`.
 
+## Regional lighting
+
+The globe builds a one-degree distance map from the selected game's polygons and island markers. It uses this map for both the lighting transition and the camera margin. Practice rounds keep the whole game area. Reduced motion skips the fade and return animation.
+
+`public/terrain/sky.webp` packs two grayscale maps into a single texture. The upper half uses NASA Earth Observatory’s [2016 Black Marble night lights](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/). The lower half uses the [Blue Marble cloud composite](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/) by Reto Stöckli, NASA Goddard. The lighting and cloud cover are illustrative. No live weather service is involved.
+
+To rebuild the texture, download the [night lights](https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144897/BlackMarble_2016_01deg_gray.jpg) as `lights.jpg` and [clouds](https://assets.science.nasa.gov/content/dam/science/esd/eo/content-feature/bluemarble/images/cloud_combined_2048.jpg) as `clouds.jpg`, then run ImageMagick.
+
+```sh
+magick \( lights.jpg -resize 1536x768 -gamma 1.45 \) \
+  \( clouds.jpg -resize 1536x768 -blur 0x0.7 \) \
+  -colorspace gray -append -strip -quality 68 public/terrain/sky.webp
+```
+
 ## Future ideas
 
 - Add Canadian provinces, capitals, rivers and territory challenges.

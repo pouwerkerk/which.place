@@ -9,8 +9,10 @@ import {
   Vector3,
   Vector4,
 } from "three";
+import { regionalLight, regionalShader } from "./regional-light";
 
-// WebGL2 guarantees 16 fragment texture units. Reserve two for the atlas fade.
+// WebGL2 guarantees 16 fragment texture units. Reserve two for the atlas
+// fade and two for regional lighting.
 const SLOTS = 12;
 const SIZE = 900;
 const GUTTER = 4;
@@ -20,8 +22,10 @@ const loader = new TextureLoader();
 export function createTerrain() {
   const textures: (Texture | null)[] = Array(SLOTS).fill(null);
   const bounds = Array.from({ length: SLOTS }, () => new Vector4(0, 0, 0, 0));
+  const light = regionalLight();
   const material = new ShaderMaterial({
     uniforms: {
+      ...light.uniforms,
       atlas: { value: null },
       preview: { value: null },
       atlasMix: { value: 1 },
@@ -50,6 +54,8 @@ export function createTerrain() {
       uniform sampler2D tiles[${SLOTS}];
       uniform vec4 bounds[${SLOTS}];
       uniform vec4 neighbors[${SLOTS}];
+
+      ${regionalShader}
 
       // Approximate a Mitchell cubic filter with five bilinear samples. The
       // tile gutter supplies the neighboring texels across each boundary.
@@ -109,12 +115,13 @@ export function createTerrain() {
         float l = dot(N, normalize(vec3(-.45,.61,.68)));
         float f = 1. - clamp(dot(N,normalize(eye)),0.,1.);
         c = c * (.60 + .50 * smoothstep(-.44,.98,l)) + vec3(.01,.012,.026);
+        if (regional) c = regionalLight(c, coord);
         c = mix(c,vec3(.04,.22,.38),.35*pow(f,1.6));
         c += pow(f,3.)*vec3(.30,.59,.66) + vec3(.12,.17,.22)*pow(f,8.);
         gl_FragColor = vec4(c,1.);
       }`,
   });
-  return material;
+  return { material, light };
 }
 
 type Tile = {
@@ -161,7 +168,10 @@ export function visibleTiles(
     .slice(0, SLOTS);
 }
 
-export function attachTerrain(material: ShaderMaterial, onError: () => void) {
+export function attachTerrain(
+  { material, light }: ReturnType<typeof createTerrain>,
+  onError: () => void,
+) {
   const { atlas, ready, preview, atlasMix, tiles, bounds } = material.uniforms;
   const textures: (Texture | null)[] = tiles.value;
   const rects: Vector4[] = bounds.value;
@@ -213,6 +223,7 @@ export function attachTerrain(material: ShaderMaterial, onError: () => void) {
 
   material.onBeforeRender = () => {
     const now = performance.now();
+    light.update(now, fade > 0);
     if (preview.value) {
       atlasMix.value = Math.min(1, (now - fadeStart) / fade);
       if (atlasMix.value === 1) {
@@ -276,6 +287,7 @@ export function attachTerrain(material: ShaderMaterial, onError: () => void) {
   }
 
   return {
+    setArea: light.setArea,
     update(camera: PerspectiveCamera, radius: number) {
       clearTimeout(timer);
       timer = window.setTimeout(() => {
@@ -305,6 +317,7 @@ export function attachTerrain(material: ShaderMaterial, onError: () => void) {
       rects.forEach((rect) => {
         rect.w = 0;
       });
+      light.dispose();
       material.dispose();
     },
   };

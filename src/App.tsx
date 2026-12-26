@@ -50,12 +50,12 @@ function App() {
   const [success, setSuccess] = useState(false);
   const [hint, setHint] = useState(false);
 
-  const regions = useMemo(
+  const gameRegions = useMemo(
     () =>
-      subset ??
-      all.filter((r) => !mode.continent || mode.continent === r.continent),
-    [all, mode, subset],
+      mode.continent ? all.filter((r) => mode.continent === r.continent) : all,
+    [all, mode],
   );
+  const regions = subset ?? gameRegions;
   const remaining = useMemo(
     () =>
       regions.filter(
@@ -227,6 +227,7 @@ function App() {
           <Suspense fallback={null}>
             <Earth
               home={mode.initialView}
+              areaRegions={mode.id === "world-countries" ? null : gameRegions}
               regions={regions}
               onDrawn={setDrawn}
               guessed={guessed}
