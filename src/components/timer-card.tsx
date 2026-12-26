@@ -1,52 +1,159 @@
-import { MouseEventHandler } from "react";
+import {
+  Ellipsis,
+  Flag,
+  Pause,
+  Play,
+  RotateCcw,
+  X,
+  CircleHelp,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
-const secondsToClock = (seconds: number) => {
-  const mins = Math.floor(seconds / 60)
-    .toString()
-    .padStart(2, "0");
-  const secs = (seconds % 60).toString().padStart(2, "0");
-  return `${mins}:${secs}`;
-};
+export type Clock = { elapsed: number; started: number | null };
 
-type TimerCardProps = {
-  secondsElapsed: number;
-
-  isRunning: boolean;
-  setIsRunning: Function;
-
-  allCleared: boolean;
-  isLoading: boolean;
-
-  handleReset: MouseEventHandler<HTMLButtonElement>;
-};
-
-function TimerCard({
-  secondsElapsed,
-  isRunning,
-  setIsRunning,
-  allCleared,
-  isLoading,
-  handleReset,
-}: TimerCardProps) {
-  return (
-    <div className="timer-card">
-      <span className="label">Timer</span>
-      <strong className="time">{secondsToClock(secondsElapsed)}</strong>
-      <div className="timer-actions">
-        <button
-          type="button"
-          onClick={() => setIsRunning((prev: any) => !prev)}
-          className="secondary"
-          disabled={allCleared || isLoading}
-        >
-          {isRunning ? "Pause" : "Start"}
-        </button>
-        <button type="button" onClick={handleReset} className="secondary">
-          Reset
-        </button>
-      </div>
-    </div>
-  );
+export function stop(clock: Clock): Clock {
+  return {
+    elapsed:
+      clock.elapsed +
+      (clock.started === null ? 0 : performance.now() - clock.started),
+    started: null,
+  };
 }
 
-export default TimerCard;
+export function formatTime(ms: number) {
+  const seconds = Math.floor(ms / 1000);
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
+}
+
+type Props = {
+  clock: Clock;
+  practice: boolean;
+  finished: boolean;
+  toggle: () => void;
+  reset: () => void;
+  finish: () => void;
+};
+
+export default function TimerCard({
+  clock,
+  practice,
+  finished,
+  toggle,
+  reset,
+  finish,
+}: Props) {
+  const [now, setNow] = useState(() => performance.now());
+  useEffect(() => {
+    if (clock.started === null) return;
+    const timer = setInterval(() => setNow(performance.now()), 200);
+    return () => clearInterval(timer);
+  }, [clock.started]);
+  const elapsed =
+    clock.elapsed +
+    (clock.started === null ? 0 : Math.max(0, now - clock.started));
+  const menu = useRef<HTMLDialogElement>(null);
+  const [help, setHelp] = useState(false);
+  const running = clock.started !== null;
+  const label = running ? "Pause" : clock.elapsed ? "Resume" : "Start";
+  return (
+    <section className="round-tools">
+      {!practice && <span className="time">{formatTime(elapsed)}</span>}
+      {!practice && !finished && (
+        <button
+          className="round-button glass"
+          aria-label={label}
+          title={label}
+          onClick={toggle}
+        >
+          <span key={label}>
+            {running ? (
+              <Pause size={15} fill="currentColor" />
+            ) : (
+              <Play size={15} fill="currentColor" />
+            )}
+          </span>
+        </button>
+      )}
+      <button
+        className="round-button glass"
+        aria-label="Round options"
+        title="Round options"
+        onClick={() => {
+          setHelp(false);
+          menu.current?.showModal();
+        }}
+      >
+        <Ellipsis size={21} />
+      </button>
+      <dialog
+        className="options"
+        ref={menu}
+        aria-label="Round options"
+        onClick={(e) => {
+          if (e.target === menu.current) menu.current.close();
+        }}
+      >
+        <div className="panel">
+          <div className="panel-heading">
+            <h2>{help ? "How to play" : "Round options"}</h2>
+            <button
+              className="round-button"
+              aria-label="Close"
+              onClick={() => menu.current?.close()}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          {help ? (
+            <div className="help">
+              <p>
+                Type a name to mark it on Earth. If the name could be longer,
+                press Enter to accept it.
+              </p>
+              <p>
+                Drag to turn, pinch or scroll to zoom. Select a place for a
+                clue. Reveals are counted separately.
+              </p>
+              <p>
+                Open your score to revisit places. Finish the round to practice
+                just the ones you missed.
+              </p>
+              <button className="primary" onClick={() => menu.current?.close()}>
+                Got it
+              </button>
+            </div>
+          ) : (
+            <>
+              <button onClick={() => setHelp(true)}>
+                <CircleHelp size={18} />
+                How to play
+              </button>
+              <button
+                onClick={() => {
+                  menu.current?.close();
+                  reset();
+                }}
+              >
+                <RotateCcw size={18} />
+                {finished ? "Play again" : "Reset"}
+              </button>
+              {!finished && (
+                <button
+                  onClick={() => {
+                    menu.current?.close();
+                    finish();
+                  }}
+                >
+                  <Flag size={18} />
+                  Finish &amp; show answers
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </dialog>
+    </section>
+  );
+}

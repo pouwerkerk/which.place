@@ -1,27 +1,54 @@
-import { FeatureCollection } from "geojson";
-import { SupportedGeometry } from "../types";
-import { Topology } from "topojson-specification";
-import { feature as topoFeature } from "topojson-client";
+import type { GameRegion } from "../types";
+import COUNTRY_ALIASES from "../utils/country-aliases";
+import { regionsFromTopology } from "./topology";
+import type { Country } from "world-countries";
 
-const loadWorldCountries = async (): Promise<
-  FeatureCollection<SupportedGeometry>
-> => {
-  const topoModule = await import("world-atlas/countries-110m.json?json");
-  const topology = topoModule.default as Topology;
-  const collection = topoFeature(
-    topology,
-    (topology.objects as Record<string, unknown>)["countries"] as any
-  ) as unknown as FeatureCollection<SupportedGeometry>;
+// Only these fields are bundled by Vite. The roster is independent of map scale.
+declare const __COUNTRIES__: (Pick<
+  Country,
+  "ccn3" | "region" | "subregion" | "area" | "latlng" | "unMember"
+> & { name: { common: string; official: string } })[];
 
-  return {
-    type: "FeatureCollection",
-    features: collection.features.map((item) => ({
-      ...item,
-      properties: {
-        ...(item.properties ?? {}),
-      },
-    })),
-  };
-};
+export default async function loadWorldCountries(): Promise<GameRegion[]> {
+  const { default: atlas } = await import(
+    "world-atlas/countries-50m.json?json"
+  );
+  const features = regionsFromTopology(atlas, "countries");
+  const byId = new Map<string, (typeof features)[number]>();
+  for (const feature of features) {
+    // Natural Earth has unnumbered shapes and two records for Australia.
+    // Never use an array position as a country code.
+    const id = feature.properties?.name === "Kosovo" ? "XK" : feature.id;
+    if (id && !byId.has(String(id))) byId.set(String(id), feature);
+  }
 
-export default loadWorldCountries;
+  return __COUNTRIES__.map((country) => {
+    const {
+      ccn3: id,
+      name,
+      region,
+      subregion,
+      latlng: [lat, lng],
+    } = country;
+    const feature = byId.get(id);
+    const continent =
+      region === "Americas"
+        ? subregion === "South America"
+          ? "South America"
+          : "North America"
+        : region;
+    return {
+      id,
+      name: name.common,
+      geometry: feature?.geometry,
+      continent,
+      optional: !country.unMember,
+      marker: !feature || country.area < 1000 ? { lat, lng } : undefined,
+      aliases: [
+        name.official,
+        feature?.properties?.name,
+        ...(COUNTRY_ALIASES[id] ?? []),
+      ].filter(Boolean),
+    };
+  });
+}
