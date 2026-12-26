@@ -64,6 +64,8 @@ try {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.terrainUploads.includes(1024));
     await page.waitForSelector("#guess:enabled");
+    assert.equal(await guess.getAttribute("autocomplete"), "off");
+    assert.equal(await guess.getAttribute("data-1p-ignore"), "true");
     assert.deepEqual(tiles, ["/terrain/preview.webp"]);
   } finally {
     releaseImage();

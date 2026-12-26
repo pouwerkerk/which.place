@@ -94,6 +94,7 @@ export default function GuessOverlay({
         )}
       </p>
       <form
+        autoComplete="off"
         aria-busy={loading}
         onSubmit={(event) => {
           event.preventDefault();
@@ -108,6 +109,10 @@ export default function GuessOverlay({
           id="guess"
           aria-label={`Name a ${noun}`}
           autoComplete="off"
+          data-1p-ignore="true"
+          data-lpignore="true"
+          data-bwignore="true"
+          data-form-type="other"
           autoCorrect="off"
           spellCheck={false}
           placeholder={`Name a ${noun}…`}
