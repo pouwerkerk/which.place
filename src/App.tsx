@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { GlobeMethods } from "react-globe.gl";
 import type { Feature } from "geojson";
+import type { PerspectiveCamera } from "three";
 
 import GAME_MODES from "./game-modes";
 import COUNTRY_META_BY_ISO_N3 from "./utils/country-meta-by-iso-n3";
@@ -504,7 +505,7 @@ function App() {
         }
       });
 
-      const camera = globeRef.current?.camera?.();
+      const camera = globeRef.current?.camera?.() as PerspectiveCamera | undefined;
       const fovYRad = ((camera?.fov ?? 60) * Math.PI) / 180;
       const aspect =
         camera?.aspect ??

@@ -2,7 +2,7 @@ import { MouseEventHandler } from "react";
 
 type ModalProps = {
   handleRevealConfirm: MouseEventHandler<HTMLButtonElement>;
-  handleRevealCancel: MouseEventHandler<HTMLButtonElement>;
+  handleRevealCancel: MouseEventHandler<HTMLButtonElement | HTMLDivElement>;
 };
 function Modal({ handleRevealConfirm, handleRevealCancel }: ModalProps) {
   return (
