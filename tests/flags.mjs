@@ -145,6 +145,18 @@ export async function checkFlags(browser, url) {
   await click("Finish & show answers");
   await click("Finish");
   await page.locator(".flag-end").waitFor();
+  const review = page.getByRole("list", { name: "Review answers" });
+  const waitForFade = (visible) =>
+    page.waitForFunction((visible) => {
+      const list = document.querySelector(".flag-review");
+      const fade = getComputedStyle(list).getPropertyValue("--review-fade");
+      return fade && (parseFloat(fade) > 0) === visible;
+    }, visible);
+  await waitForFade(true);
+  await review.evaluate((list) => (list.scrollTop = list.scrollHeight));
+  await waitForFade(false);
+  await review.evaluate((list) => (list.scrollTop = 0));
+  await waitForFade(true);
   const [first] = await scores();
   assert.equal(first.modeId, "flags-CA-match");
   assert.equal(first.found, 1);
@@ -220,6 +232,7 @@ export async function checkFlags(browser, url) {
   const [retry] = await scores();
   assert.equal(retry.kind, "retry");
   assert.equal(retry.found, 1);
+  await waitForFade(false);
   await page.reload();
   await click("Round options");
   await click("Run history");

@@ -135,6 +135,23 @@ function FlagRound({
   const [found, setFound] = useState(new Set<string>());
   const [streak, setStreak] = useState(0);
   const [result, setResult] = useState<Run | null>(null);
+  const review = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const list = review.current;
+    if (!list) return;
+    const updateFade = () => {
+      const remaining = list.scrollHeight - list.clientHeight - list.scrollTop;
+      const height = remaining > 1 ? Math.min(64, remaining) : 0;
+      list.style.setProperty("--review-fade", height + "px");
+    };
+    const observer = new ResizeObserver(updateFade);
+    observer.observe(list);
+    list.addEventListener("scroll", updateFade);
+    return () => {
+      observer.disconnect();
+      list.removeEventListener("scroll", updateFade);
+    };
+  }, [result]);
   const [showHistory, setHistory] = useState(false);
   const [confirm, setConfirm] = useState<
     "finish" | "reset" | "maps" | Settings | null
@@ -455,7 +472,7 @@ function FlagRound({
               temporary={history.temporary}
               open={() => setHistory(true)}
             />
-            <ol className="flag-review" aria-label="Review answers">
+            <ol ref={review} className="flag-review" aria-label="Review answers">
               {cards.map((card, i) => (
                 <li key={card.id}>
                   <img src={card.image} loading="lazy" alt="" />
