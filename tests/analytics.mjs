@@ -283,7 +283,8 @@ try {
     assert.ok(await sharing.isDisabled());
     assert.equal(await sharing.isChecked(), false);
     const info = await sharing.getAttribute("aria-describedby");
-    assert.ok((await page.locator("#" + info).innerText()).includes(reason));
+    const explanation = await page.locator(`[id="${info}"]`).innerText();
+    assert.ok(explanation.includes(reason));
     await checkEvents();
   }
   console.log(

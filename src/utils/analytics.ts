@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { sharingBlockedBy } from "./privacy-signals";
 import type { MapView } from "../types";
 import type { Run } from "./run-history";
 
@@ -9,7 +10,7 @@ declare const __POSTHOG__: {
 } | null;
 
 const preferenceKey = "which.place.analytics";
-export const showAnalyticsSetting =
+export const analyticsAvailable =
   import.meta.env.PROD &&
   !!__POSTHOG__ &&
   typeof window !== "undefined" &&
@@ -17,16 +18,7 @@ export const showAnalyticsSetting =
   location.protocol === "https:" &&
   new URLSearchParams(location.search).get("debug") !== "true";
 
-function privacySignals() {
-  const signals = [];
-  if (navigator.doNotTrack === "1") signals.push("Do Not Track");
-  if ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl)
-    signals.push("Global Privacy Control");
-  return signals.join(" and ");
-}
-
-export const sharingBlockedBy = showAnalyticsSetting ? privacySignals() : "";
-const config = showAnalyticsSetting && !sharingBlockedBy ? __POSTHOG__ : null;
+const config = analyticsAvailable && !sharingBlockedBy ? __POSTHOG__ : null;
 let storageBlocked = false;
 
 export function analyticsEnabled() {
