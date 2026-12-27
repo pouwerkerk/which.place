@@ -1,8 +1,19 @@
 # which.place
 
-A geography memory game on a 3D globe or flat map. Choose the 50 US states, the world or one of six continents. Type a name to start the stopwatch or select Practice for an untimed round.
+A geography memory game with flag quizzes, a 3D globe and a flat map. Choose Timed for a stopwatch or Practice for an untimed round.
 
-## Play
+## Flags
+
+Select **Flags** beside the logo or open `/#flags`. Choose World, a continent, the 50 US states or Canada’s 10 provinces and 3 territories from the top menu. Select **Maps** to return to the globe or flat map.
+
+- **Match** shows a place name. Pick one of six flags or press 1–6.
+- **Type** shows one flag. Enter the place name and press Enter or tap the arrow. Case, accents and punctuation are optional. US and Canadian rounds also accept postal abbreviations.
+- **Skip** moves the flag to the end of the round without revealing the answer or changing your score, streak or attempt count. When one flag remains, answer it or select **Finish round**.
+- Expand **Auto-advance** in **Round options** to set separate timings. By default, correct answers and skips advance immediately, and wrong answers wait three seconds. Pick a countdown of 1–5 seconds, Immediate for a brief notification while the next flag is playable, or Manual to wait for Next. Click the countdown or press Enter to move on early. The browser remembers these settings for both flag modes.
+- A correct guess adds a point and extends your streak. A wrong guess reveals the answer and resets your streak.
+- Finish early from **Round options** or play through the whole set. Review the flags and retry missed flags without a clock. Unplayed flags stay out of retries.
+
+## Maps
 
 - Matching ignores case, accents and punctuation. An unambiguous answer counts immediately. Press Enter for a shorter match such as Niger, or keep typing for Nigeria.
 - Open the game picker at the top, choose Timed or Practice, then select a map.
@@ -34,7 +45,7 @@ The data tests check flag sets and choices, the answer index, camera framing and
 
 - `npm run build` type-checks and builds the web app in `dist`. The Pages workflow publishes this directory.
 - `npm run preview` serves that build locally.
-- `npm run offline` creates a separate, self-contained `dist/Which Place.html` for offline play. It embeds all levels of terrain. A new web build clears this file.
+- `npm run offline` creates a separate, self-contained `dist/Which Place.html` for offline play. It embeds the flags and all levels of terrain. A new web build clears this file.
 - Add `?debug=true` to show answer toggles.
 
 ## Geography
@@ -85,7 +96,7 @@ magick \( lights.jpg -resize 1536x768 -gamma 1.45 \) \
 
 ## Future ideas
 
-- Add Canadian provinces, capitals, rivers and territory challenges.
+- Add Canadian provinces to the maps, along with capitals, rivers and territory challenges.
 - Show the count of missing places per continent in World practice.
 - Keep personal bests by mode in localStorage.
 - Link directly to a mode with the URL.
