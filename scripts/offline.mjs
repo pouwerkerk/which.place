@@ -5,6 +5,7 @@ import { build } from "vite";
 
 const { output } = await build({
   publicDir: false,
+  define: { __POSTHOG__: "null" },
   build: {
     write: false,
     assetsInlineLimit: Number.MAX_SAFE_INTEGER,

@@ -27,6 +27,7 @@ import Modal from "../components/modal";
 import RunHistory, { RunComparison } from "../components/run-history";
 import { scoreRun, type Run } from "../utils/run-history";
 import { normalize } from "../utils/answers";
+import { useRoundAnalytics } from "../utils/analytics";
 import { type Card, deck, shuffle, choices } from "./deck";
 import {
   type Scope,
@@ -85,7 +86,7 @@ export default function Flags(props: GameProps) {
 
 type Props = GameProps &
   ReturnType<typeof useAdvanceSettings> & {
-    round: Round;
+    round: Round & { number: number };
     start: (settings: Settings, retry?: Card[]) => void;
   };
 
@@ -99,6 +100,16 @@ function FlagRound({
   changeDelay,
 }: Props) {
   const { scope, practice, style, pool, retry } = round;
+  const analytics = useRoundAnalytics(
+    round.number,
+    {
+      game: "flags",
+      region: scope.id,
+      style,
+      kind: retry ? "retry" : practice ? "practice" : "timed",
+    },
+    true,
+  );
   const [cards, setCards] = useState(round.cards);
   const [clock, setClock] = useState<Clock>({ started: null, elapsed: 0 });
   const [index, setIndex] = useState(0);
@@ -172,12 +183,14 @@ function FlagRound({
       retry,
     );
     if (!debug && attempts) history.record(run);
+    analytics.finish(run, attempts === cards.length);
     setClock(stopped);
     setResult(run);
     setConfirm(null);
   }
 
   function begin() {
+    analytics.start();
     if (!practice && clock.started === null)
       setClock({ elapsed: clock.elapsed, started: performance.now() });
   }
@@ -193,6 +206,7 @@ function FlagRound({
     setStreak(correct ? streak + 1 : 0);
     const response: Feedback = { kind: correct ? "correct" : "wrong", chosen };
     if (last) {
+      analytics.start();
       setFeedback(response);
       finish(score, cards.length);
     } else respond(response);
@@ -422,7 +436,10 @@ function FlagRound({
               {!!missed.length && (
                 <button
                   className="primary"
-                  onClick={() => start({ ...settings, practice: true }, missed)}
+                  onClick={() => {
+                    analytics.retry();
+                    start({ ...settings, practice: true }, missed);
+                  }}
                 >
                   Retry {missed.length} missed
                 </button>

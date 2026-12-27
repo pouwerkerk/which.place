@@ -25,6 +25,10 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+        env:
+          POSTHOG_PROJECT_TOKEN: ${{ vars.POSTHOG_PROJECT_TOKEN }}
+          POSTHOG_REGION: ${{ vars.POSTHOG_REGION }}
+          ANALYTICS_ORIGIN: ${{ vars.ANALYTICS_ORIGIN }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

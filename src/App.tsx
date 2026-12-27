@@ -14,6 +14,7 @@ import ProgressCard from "./components/progress-card";
 import RunHistory, { RunComparison } from "./components/run-history";
 import { scoreRun, type Run } from "./utils/run-history";
 import { useRunHistory } from "./utils/use-run-history";
+import { useRoundAnalytics } from "./utils/analytics";
 import TimerCard, { Clock, formatTime, stop } from "./components/timer-card";
 import GuessOverlay from "./components/guess-overlay";
 import Modal from "./components/modal";
@@ -116,6 +117,16 @@ function MapGame({ switchGame, history, debug }: GameProps) {
   const loading =
     !!requested || (!mapUnavailable && regions.length > 0 && drawn !== regions);
   const disabled = paused || finished || loading || !regions.length;
+  const analytics = useRoundAnalytics(
+    round,
+    {
+      game: "map",
+      region: mode.id,
+      style: view,
+      kind: subset ? "retry" : practice ? "practice" : "timed",
+    },
+    !disabled,
+  );
 
   const reset = useCallback((retry: GameRegion[] | null = null) => {
     setSubset(retry);
@@ -163,7 +174,11 @@ function MapGame({ switchGame, history, debug }: GameProps) {
     };
   }, [requested, reset, nextGame, all, mode]);
 
-  function finish(finalGuesses = guessed, finalReveals = assisted) {
+  function finish(
+    finalGuesses = guessed,
+    finalReveals = assisted,
+    completed = false,
+  ) {
     if (finished) return;
     const stopped = stop(clock);
     const run = scoreRun(
@@ -176,6 +191,7 @@ function MapGame({ switchGame, history, debug }: GameProps) {
     );
     if (!debug && (started || finalGuesses.size || finalReveals.size))
       history.record(run);
+    analytics.finish(run, completed);
     setClock(stopped);
     setResultRun(run);
     setModal(null);
@@ -190,6 +206,7 @@ function MapGame({ switchGame, history, debug }: GameProps) {
       );
       return;
     }
+    analytics.start();
     const updated = new Set(reveal ? assisted : guessed).add(region.id);
     if (reveal) {
       setAssisted(updated);
@@ -207,7 +224,7 @@ function MapGame({ switchGame, history, debug }: GameProps) {
     );
     // React hasn't committed the final answer yet when a round auto-finishes.
     if (!region.optional && remaining.length === 1)
-      finish(reveal ? guessed : updated, reveal ? updated : assisted);
+      finish(reveal ? guessed : updated, reveal ? updated : assisted, true);
     else if (!practice && clock.started === null)
       setClock({ elapsed: 0, started: performance.now() });
   }
@@ -253,6 +270,7 @@ function MapGame({ switchGame, history, debug }: GameProps) {
     ? "Loading map…"
     : feedback || (known ? target.name : prompt);
   function toggleClock() {
+    if (clock.started === null) analytics.start();
     setClock(
       clock.started === null
         ? { ...clock, started: performance.now() }
@@ -362,6 +380,7 @@ function MapGame({ switchGame, history, debug }: GameProps) {
               onReveal={() => setModal("finish")}
               onFocus={locate}
               onRetry={() => {
+                analytics.retry();
                 setPractice(true);
                 reset(regions.filter((r) => !r.optional && !guessed.has(r.id)));
               }}

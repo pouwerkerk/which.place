@@ -30,6 +30,42 @@ Open **Round options → Run history** to filter results by game and mode. Match
 
 Finishing a played round saves its unique ID, finish date, game, mode, score totals, time for timed games and the set of place IDs for retries. The browser keeps the latest 200 runs in local storage. Resetting, leaving a round unfinished or playing in debug mode adds no result. You can clear history without changing your current game or map preference. If storage is unavailable, new results last only in the current tab.
 
+## Optional analytics
+
+The game runs without a PostHog account or any environment variables. A configured site offers **Round options → Share game stats**, off by default. Turning it on stores a local preference and applies to new rounds. Turning it off stops future events. Local scores work independently.
+
+Development, debug mode, the standalone offline build and other origins send no events. The game also disables sharing when the browser signals Do Not Track or Global Privacy Control. There is no analytics SDK, session replay, automatic click capture or tracking cookie.
+
+### Configure a deployment
+
+1. Use an existing or dedicated PostHog project. Review access, data retention and [IP address discard](https://posthog.com/docs/privacy/data-collection) before enabling analytics. Project settings affect every app sharing the project. The browser connects directly to PostHog, so the service receives network metadata including the IP address.
+2. Set the following **build environment** variables. For GitHub Pages, use Settings → Secrets and variables → Actions → Variables in your own repository. For local production builds, use a Git-ignored `.env` file in the repository root. Shell variables take precedence. Forks can leave them unset.
+
+| Variable | Value |
+| --- | --- |
+| `POSTHOG_PROJECT_TOKEN` | The project's public token starting with `phc_`. It is visible in the built JavaScript. Never use a personal API key. |
+| `POSTHOG_REGION` | `us` or `eu`, matching the PostHog Cloud project |
+| `ANALYTICS_ORIGIN` | Exact HTTPS origin, for example `https://quiz.example`, without a trailing slash |
+
+3. Rebuild and deploy. Check the setting on the configured site. To disable analytics for the whole site, remove the variables and redeploy. Do not commit account settings or built files. The origin check prevents accidental reporting from copied builds. It cannot authenticate a sender with a public token.
+
+### Events and reporting
+
+Events include the game, selected region, play style and round kind. The region describes the quiz, not the player's location. The game sends no guesses, individual place IDs, saved run IDs, history, page URLs or referrer. It disables PostHog person profiles and GeoIP enrichment for these [capture events](https://posthog.com/docs/api/capture).
+
+| Event | Trigger and fields |
+| --- | --- |
+| `game_ready` | Once per page load with prior consent. Milliseconds to the first game's controls and the first HTML byte (`controls_ms`, `ttfb_ms`). Images may still be loading. |
+| `round_started` | Start the clock, answer or reveal a map place, or begin typing, answering or skipping flags. Pauses, further skips and view changes keep the same round. |
+| `round_finished` | Finish manually or reach the end. Includes `completed`, `total`, `found`, `bonus`, `revealed` and `elapsed_ms` (null for practice). Revealed counts wrong answers for flags. Resetting or leaving a game sends no finish. |
+| `retry_requested` | Choose to practice missed places. The next round has kind `retry`. |
+
+Every event carries the event property `app = which.place`. In a shared project, apply that filter to the game's dashboard and exclude these events from other apps' reports. Each round gets a fresh random ID and readiness uses its own ID, so unfiltered unique-user counts can overstate the number of visitors.
+
+To measure round completion, create a funnel from `round_started` to `round_finished` and filter the finish step to `completed = true`. Group by the starting game and style. The retry request belongs to the finished round. Reports cover only players who opted in and whose browser delivered the events.
+
+Run `npm run test:analytics` to exercise a configured production build with a fake token and intercepted requests. It needs no account and sends no events to PostHog.
+
 ## Development
 
 Use Node 24 or newer. Run these commands from the project directory.
