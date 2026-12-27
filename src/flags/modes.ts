@@ -1,12 +1,13 @@
 import GAME_MODES from "../game-modes";
 
+// The id is saved in run history. The slug is the public address.
 export const scopes = [
-  { id: "world", name: "World" },
-  ...GAME_MODES.flatMap(({ continent, id }) =>
-    continent ? [{ id, name: continent }] : [],
+  { id: "world", slug: "world", name: "World" },
+  ...GAME_MODES.flatMap(({ continent, id, slug }) =>
+    continent ? [{ id, slug, name: continent }] : [],
   ),
-  { id: "US", name: "US states" },
-  { id: "CA", name: "Canada" },
+  { id: "US", slug: "us-states", name: "US states" },
+  { id: "CA", slug: "canada", name: "Canada" },
 ];
 
 export type Scope = (typeof scopes)[number];

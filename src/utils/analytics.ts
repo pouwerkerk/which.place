@@ -96,10 +96,13 @@ function capture(
   return true;
 }
 
-export function capturePageView(game: Game["game"]) {
-  if (!config) return;
-  // Only the two public routes, even if the visitor arrived via a private link.
-  const path = game === "flags" ? "/#flags" : "/";
+let viewed = "";
+
+// Report each page once, however often React runs the effect that calls this.
+export function capturePageView(path: string, game: Game["game"]) {
+  if (!config || path === viewed) return;
+  viewed = path;
+  // Only the page's public address, even if the visitor arrived via a private link.
   capture(
     { game },
     { event: "$pageview", $pathname: path, $current_url: config.origin + path },

@@ -82,7 +82,9 @@
   transform: rotate(-13deg);
   opacity: 0.36;
 }
-button {
+/* A link styled as a button weighs no more than the button it stands in for. */
+button,
+:where(a.button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -103,11 +105,13 @@ button:disabled {
   cursor: default;
   opacity: 0.6;
 }
-button:active:enabled {
+button:active:enabled,
+:where(a.button):any-link:active {
   transform: scale(0.955);
   transition-duration: 70ms;
 }
-button:hover:enabled {
+button:hover:enabled,
+:where(a.button):any-link:hover {
   background-color: #a6d2ff18;
 }
 :focus-visible {
@@ -261,10 +265,11 @@ header {
   align-items: center;
 }
 header button,
+header a,
 header dialog {
   pointer-events: auto;
 }
-h1 {
+.brand {
   display: flex;
   align-items: center;
   font:
@@ -274,12 +279,12 @@ h1 {
   letter-spacing: -1.8px;
   text-shadow: 0 2px 15px #020712ad;
 }
-h1 svg {
+.brand svg {
   width: 35px;
   margin-right: 9px;
   color: var(--mint);
 }
-h1 span {
+.brand span {
   color: var(--mint);
 }
 .mode-switch {
@@ -635,7 +640,7 @@ h2 {
   border-top: 1px solid var(--line);
   padding-top: 8px;
 }
-.maps button,
+.maps a,
 .options .panel > button,
 .region-toggle {
   display: flex;
@@ -645,15 +650,15 @@ h2 {
   padding: 8px 12px;
   gap: 14px;
 }
-.maps button[aria-current="true"] {
+.maps a[aria-current] {
   color: var(--mint);
   background: #86f1d210;
 }
-.maps button svg:last-child:not(:first-child),
+.maps a svg:last-child:not(:first-child),
 .region-toggle svg:last-child {
   margin-left: auto;
 }
-.maps button svg:first-child,
+.maps a svg:first-child,
 .options .panel > button svg {
   color: #a5bece;
 }
@@ -994,11 +999,11 @@ progress::-moz-progress-bar {
     --top: max(16px, env(safe-area-inset-top));
     --bottom: calc(var(--footer-height) + 36px);
   }
-  h1 {
+  .brand {
     font-size: 25px;
     letter-spacing: -1.4px;
   }
-  h1 svg {
+  .brand svg {
     width: 29px;
     margin-right: 6px;
   }
@@ -1134,7 +1139,7 @@ progress::-moz-progress-bar {
   .mode-switch {
     top: 0;
   }
-  h1 {
+  .brand {
     font-size: 21px;
   }
   .globe-wrapper {
@@ -1208,10 +1213,10 @@ progress::-moz-progress-bar {
   #root {
     --edge: 10px;
   }
-  h1 {
+  .brand {
     font-size: 20px;
   }
-  h1 svg {
+  .brand svg {
     width: 23px;
   }
   .round-tools {
