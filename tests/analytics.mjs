@@ -227,21 +227,34 @@ try {
     localStorage.setItem("which.place.analytics.v2", "yes"),
   );
   await page.addInitScript(() => {
-    if (location.search === "?gpc")
+    const params = new URLSearchParams(location.search);
+    if (params.has("gpc"))
       Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
-    if (location.search === "?dnt")
+    if (params.has("dnt"))
       Object.defineProperty(navigator, "doNotTrack", { value: "1" });
   });
-  for (const url of [
-    fork + "/#flags",
-    origin + "/?debug=true#flags",
-    origin + "/?gpc#flags",
-    origin + "/?dnt#flags",
-  ]) {
+  for (const url of [fork + "/#flags", origin + "/?debug=true#flags"]) {
     await page.goto(url);
     await click("Skip");
     await click("Round options");
     assert.equal(await sharing.count(), 0);
+    await checkEvents();
+  }
+  for (const [query, reason] of [
+    ["gpc", "Global Privacy Control"],
+    ["dnt", "Do Not Track"],
+    ["gpc&dnt", "Do Not Track and Global Privacy Control"],
+  ]) {
+    await page.goto(origin + "/?" + query + "#flags");
+    await click("Skip");
+    await finish();
+    await page.locator(".flag-review").waitFor();
+    await click("Round options");
+    assert.ok(await sharing.isVisible());
+    assert.ok(await sharing.isDisabled());
+    assert.equal(await sharing.isChecked(), false);
+    const info = await sharing.getAttribute("aria-describedby");
+    assert.ok((await page.locator("#" + info).innerText()).includes(reason));
     await checkEvents();
   }
   console.log(

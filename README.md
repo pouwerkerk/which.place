@@ -34,7 +34,7 @@ Finishing a played round saves its unique ID, finish date, game, mode, score tot
 
 The game runs without a PostHog account or any environment variables. A configured site offers **Round options → Share game stats**, off by default. Turning it on stores a local preference and applies to new rounds. Turning it off stops future events. Local scores work independently.
 
-Development, debug mode, the standalone offline build and other origins send no events. The game also disables sharing when the browser signals Do Not Track or Global Privacy Control. There is no analytics SDK, session replay, automatic click capture or tracking cookie.
+Development, debug mode, the standalone offline build and other origins hide the setting and send no events. On a configured site, **Share game stats** stays visible but disabled when the browser sends Do Not Track or Global Privacy Control. The menu names the active signals. They override any saved opt-in. There is no analytics SDK, session replay, automatic click capture or tracking cookie.
 
 ### Configure a deployment
 

@@ -14,7 +14,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { analyticsAvailable } from "../utils/analytics";
+import { showAnalyticsSetting } from "../utils/analytics";
 import AnalyticsSetting from "./analytics-setting";
 
 export type Clock = { elapsed: number; started: number | null };
@@ -228,7 +228,7 @@ export default function TimerCard({
                   Finish &amp; show answers
                 </button>
               )}
-              {analyticsAvailable && <AnalyticsSetting />}
+              {showAnalyticsSetting && <AnalyticsSetting />}
             </>
           )}
         </div>

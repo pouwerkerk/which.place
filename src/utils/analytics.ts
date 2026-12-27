@@ -10,20 +10,25 @@ declare const __POSTHOG__: {
 
 // The old opt-in only linked events within a round, not across a day.
 const consentKey = "which.place.analytics.v2";
-const config =
+export const showAnalyticsSetting =
   import.meta.env.PROD &&
-  __POSTHOG__ &&
+  !!__POSTHOG__ &&
   typeof window !== "undefined" &&
   location.origin === __POSTHOG__.origin &&
   location.protocol === "https:" &&
   typeof crypto.randomUUID === "function" &&
-  new URLSearchParams(location.search).get("debug") !== "true" &&
-  navigator.doNotTrack !== "1" &&
-  !("globalPrivacyControl" in navigator && navigator.globalPrivacyControl)
-    ? __POSTHOG__
-    : null;
+  new URLSearchParams(location.search).get("debug") !== "true";
 
-export const analyticsAvailable = !!config;
+function privacySignals() {
+  const signals = [];
+  if (navigator.doNotTrack === "1") signals.push("Do Not Track");
+  if ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl)
+    signals.push("Global Privacy Control");
+  return signals.join(" and ");
+}
+
+export const sharingBlockedBy = showAnalyticsSetting ? privacySignals() : "";
+const config = showAnalyticsSetting && !sharingBlockedBy ? __POSTHOG__ : null;
 let storageBlocked = false;
 
 export function analyticsEnabled() {
@@ -36,6 +41,7 @@ export function analyticsEnabled() {
 }
 
 export function setAnalyticsEnabled(enabled: boolean) {
+  if (!config) return false;
   try {
     if (enabled) localStorage.setItem(consentKey, "yes");
     else localStorage.removeItem(consentKey);
