@@ -1,0 +1,322 @@
+import assert from "node:assert/strict";
+import { flagName } from "@johnmorrisdotca/hata/names";
+
+// Read the artwork itself so the test can play a randomly shuffled round
+// without exposing the right answer in the accessible button name.
+async function flagCode(image) {
+  return image.evaluate(async (img) => {
+    await img.decode();
+    const svg = await (await fetch(img.currentSrc)).text();
+    return new DOMParser()
+      .parseFromString(svg, "image/svg+xml")
+      .documentElement.getAttribute("data-hata")
+      .toUpperCase();
+  });
+}
+
+export async function checkFlags(browser, url) {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(6000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const click = (name) => button(name).click();
+  const scores = () =>
+    page.evaluate(() =>
+      JSON.parse(localStorage.getItem("which.place.runs.v1")),
+    );
+  const choices = page.locator(".flag-grid img");
+  const toast = page.locator(".flag-toast");
+  const delay = (name) => page.getByRole("combobox", { name, exact: true });
+  async function openDelays() {
+    await click("Round options");
+    const toggle = button("Auto-advance");
+    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+    assert.equal(await page.getByRole("combobox").count(), 0);
+    await toggle.click();
+    assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+    assert.equal(await page.getByRole("combobox").count(), 3);
+  }
+  async function changeDelay(kind, value) {
+    await openDelays();
+    await delay(kind).selectOption(value);
+    await click("Close");
+  }
+  const countdown = page.locator(".flag-footer .advance");
+  const pie = countdown.locator("i");
+  const progress = page.getByRole("progressbar", { name: "Flags attempted" });
+  const choose = async (name, practice = false) => {
+    await click("Choose flag set");
+    if (practice) await click("Practice");
+    await page
+      .locator(".picker .maps button")
+      .filter({ hasText: name })
+      .click();
+  };
+  await page.goto(url + "#flags");
+  await choices.first().waitFor();
+  assert.equal(await choices.count(), 6);
+  assert.equal(await progress.getAttribute("max"), "194");
+  await openDelays();
+  assert.equal(await delay("Correct answer").inputValue(), "0");
+  assert.equal(await delay("Wrong answer").inputValue(), "3");
+  assert.equal(await delay("Skip").inputValue(), "0");
+  await click("Auto-advance");
+  assert.equal(await page.getByRole("combobox").count(), 0);
+  await click("Close");
+  await choose("Africa");
+  assert.equal(await progress.getAttribute("max"), "54");
+  await choose("US states");
+  assert.equal(await progress.getAttribute("max"), "50");
+  await choose("Canada");
+  const answerIndex = async () => {
+    const names = await Promise.all(
+      (await choices.all()).map(async (img) => flagName(await flagCode(img))),
+    );
+    assert.equal(new Set(names).size, 6);
+    const i = names.indexOf(
+      await page.locator(".flag-prompt h2").textContent(),
+    );
+    assert.notEqual(i, -1);
+    return i;
+  };
+  const prompt = page.locator(".flag-prompt h2");
+  const initial = await prompt.textContent();
+  await page.keyboard.press(String(1 + (await answerIndex())));
+  assert.equal(await toast.textContent(), "Correct · " + initial);
+  const following = await prompt.textContent();
+  assert.notEqual(following, initial);
+  await click("Skip");
+  assert.equal(await toast.textContent(), "Saved for later");
+  assert.notEqual(await prompt.textContent(), following);
+
+  // Exercise countdowns with an existing player's saved two-second timing.
+  await page.evaluate(() =>
+    localStorage.setItem("which.place.flags.autoAdvance", "2"),
+  );
+  await page.reload();
+  await choose("Canada");
+  await page.keyboard.press(String(1 + (await answerIndex())));
+  await page.locator(".flag-grid .right").waitFor();
+  assert.match(await countdown.textContent(), /2s/);
+  await countdown.filter({ hasText: "1s" }).waitFor();
+  const fraction = await pie.evaluate((el) =>
+    Number(el.style.getPropertyValue("--left")),
+  );
+  assert.ok(fraction > 0 && fraction <= 0.5);
+  await click("Pause");
+  await click("Resume round");
+  assert.match(await countdown.textContent(), /1s/);
+  await button("Skip").waitFor();
+  const deferred = await prompt.textContent();
+  await click("Skip");
+  assert.equal(await prompt.textContent(), deferred);
+  assert.equal(
+    await page.locator(".flag-grid .right, .flag-grid .wrong").count(),
+    0,
+  );
+  assert.equal(await page.locator(".flag-grid :disabled").count(), 6);
+  await pie.click();
+  assert.notEqual(await prompt.textContent(), deferred);
+  assert.equal(await page.locator(".flag-grid :disabled").count(), 0);
+  assert.equal(await progress.getAttribute("value"), "1");
+  assert.equal(
+    await page.locator(".flag-stats [aria-label='1 in a row']").count(),
+    1,
+  );
+  await click("Pause");
+  assert.equal(await choices.count(), 0);
+  await click("Resume round");
+  await choices.nth(((await answerIndex()) + 1) % 6).click();
+  await page.locator(".flag-grid .wrong").waitFor();
+  assert.match(await countdown.textContent(), /3s/);
+  assert.match(
+    await page.locator(".flag-footer").innerText(),
+    /Not quite .*You chose/,
+  );
+  await button("Skip").waitFor();
+  await click("Skip");
+  await countdown.waitFor();
+  await button("Skip").waitFor();
+  await click("Maps");
+  await click("Cancel");
+  assert.equal(await progress.getAttribute("value"), "2");
+  await click("Round options");
+  await click("Finish & show answers");
+  await click("Finish");
+  await page.locator(".flag-end").waitFor();
+  const [first] = await scores();
+  assert.equal(first.modeId, "flags-CA-match");
+  assert.equal(first.found, 1);
+  assert.equal(first.revealed, 1);
+  assert.equal(first.total, 13);
+  assert.ok(first.elapsedMs > 0);
+  assert.match(
+    await page
+      .locator(".flag-review li")
+      .filter({ hasText: deferred })
+      .innerText(),
+    /Unplayed/,
+  );
+  await click("Retry 1 missed");
+  assert.equal(await progress.getAttribute("max"), "1");
+  assert.equal(await button("Skip").count(), 0);
+  await answerIndex();
+  await click("Maps");
+  await page.locator("#guess:enabled").waitFor({ timeout: 15000 });
+  await page.fill("#guess", "Ohio");
+  await click("Flags");
+  await click("Change game");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await choose("Canada", true);
+  await click("Type");
+  const input = page.locator(".flag-form input");
+  const skipped = [];
+  for (let i = 0; i < 2; i++) {
+    skipped.push(await flagCode(page.locator(".flag-prompt img")));
+    await input.fill("unfinished");
+    await click("Skip");
+    assert.equal(await input.inputValue(), "");
+    assert.equal(await progress.getAttribute("value"), "0");
+    assert.equal(await input.isEditable(), false);
+    assert.equal(
+      await page.locator(".flag-footer [role=status]").textContent(),
+      "Saved for later",
+    );
+    assert.equal(await flagCode(page.locator(".flag-prompt img")), skipped[i]);
+    if (i === 0) await page.keyboard.press("Enter");
+    else await pie.click();
+    assert.ok(await input.isEditable());
+  }
+  const seen = new Set();
+  for (let i = 0; i < 13; i++) {
+    const id = await flagCode(page.locator(".flag-prompt img"));
+    assert.ok(id.startsWith("CA-") && !seen.has(id));
+    seen.add(id);
+    if (i === 12) {
+      assert.deepEqual([...seen].slice(-2), skipped);
+      await click("Finish round");
+      await click("Cancel");
+    }
+    await input.fill(
+      i === 0 ? "Wrong" : id === "CA-QC" ? "Québec" : id.slice(3).toLowerCase(),
+    );
+    await input.press("Enter");
+    if (i === 1) await pie.click();
+    else if (i < 12) await click("Next");
+  }
+  await page.locator(".flag-end").waitFor();
+  assert.equal(await page.locator(".flag-review li").count(), 13);
+  const [second] = await scores();
+  assert.equal(second.modeId, "flags-CA-type");
+  assert.equal(second.found, 12);
+  assert.equal(second.elapsedMs, null);
+  await click("Retry 1 missed");
+  const missed = await flagCode(page.locator(".flag-prompt img"));
+  assert.equal(missed, [...seen][0]);
+  await input.fill(flagName(missed));
+  await input.press("Enter");
+  await page.locator(".flag-end").waitFor();
+  const [retry] = await scores();
+  assert.equal(retry.kind, "retry");
+  assert.equal(retry.found, 1);
+  await page.reload();
+  await click("Round options");
+  await click("Run history");
+  assert.equal(await page.locator(".runs summary").count(), 3);
+  await page.getByLabel("Filter by game").selectOption(first.modeId);
+  assert.equal(await page.locator(".runs summary").count(), 1);
+  await click("Close history");
+
+  // Existing players keep their timing for correct answers and skips only.
+  await page.evaluate(() =>
+    localStorage.setItem("which.place.flags.autoAdvance", "4"),
+  );
+  await page.reload();
+  await openDelays();
+  assert.equal(await delay("Correct answer").inputValue(), "4");
+  assert.equal(await delay("Wrong answer").inputValue(), "3");
+  assert.equal(await delay("Skip").inputValue(), "4");
+  await click("Close");
+  await changeDelay("Skip", "5");
+  await click("Skip");
+  assert.match(await countdown.textContent(), /5s/);
+  const pending = await prompt.textContent();
+  await changeDelay("Skip", "0");
+  assert.notEqual(await prompt.textContent(), pending);
+  assert.equal(await progress.getAttribute("value"), "0");
+  await changeDelay("Correct answer", "0");
+  await changeDelay("Wrong answer", "manual");
+  await page.reload();
+  await openDelays();
+  assert.equal(await delay("Correct answer").inputValue(), "0");
+  assert.equal(await delay("Wrong answer").inputValue(), "manual");
+  assert.equal(await delay("Skip").inputValue(), "0");
+  await click("Close");
+  await choose("Canada");
+  const firstPrompt = await prompt.textContent();
+  await click("Skip");
+  const secondPrompt = await prompt.textContent();
+  assert.notEqual(secondPrompt, firstPrompt);
+  assert.equal(await toast.textContent(), "Saved for later");
+  assert.equal(await toast.locator("img").count(), 0);
+  assert.equal(await progress.getAttribute("value"), "0");
+  await page.keyboard.press(String(1 + (await answerIndex())));
+  assert.notEqual(await prompt.textContent(), secondPrompt);
+  assert.equal(await toast.textContent(), "Correct · " + secondPrompt);
+  assert.equal(await progress.getAttribute("value"), "1");
+  assert.equal(await countdown.count(), 0);
+  const thirdPrompt = await prompt.textContent();
+  const other = choices.nth(((await answerIndex()) + 1) % 6);
+  const chosen = flagName(await flagCode(other));
+  await other.click();
+  await page.locator(".flag-grid .wrong").waitFor();
+  assert.equal(await countdown.count(), 0);
+  assert.equal(await toast.count(), 0);
+  await changeDelay("Wrong answer", "0");
+  assert.notEqual(await prompt.textContent(), thirdPrompt);
+  assert.equal(
+    await toast.locator("strong").textContent(),
+    "Not quite · " + thirdPrompt,
+  );
+  assert.equal(
+    await toast.locator("small").textContent(),
+    "You chose " + chosen,
+  );
+  assert.equal(flagName(await flagCode(toast.locator("img"))), thirdPrompt);
+  assert.equal(await progress.getAttribute("value"), "2");
+
+  await click("Type");
+  await click("Change game");
+  const image = page.locator(".flag-prompt img");
+  const id = await flagCode(image);
+  await input.fill(flagName(id));
+  await input.press("Enter");
+  assert.notEqual(await flagCode(image), id);
+  assert.ok(await input.isEditable());
+  assert.equal(await progress.getAttribute("value"), "1");
+  const actual = await flagCode(image);
+  await input.fill("Atlantis");
+  await input.press("Enter");
+  assert.notEqual(await flagCode(image), actual);
+  assert.equal(await input.inputValue(), "");
+  assert.ok(await input.isEditable());
+  assert.equal(
+    await toast.locator("strong").textContent(),
+    "Not quite · " + flagName(actual),
+  );
+  assert.equal(
+    await toast.locator("small").textContent(),
+    "You typed Atlantis",
+  );
+  await toast.waitFor({ state: "hidden" });
+  await changeDelay("Skip", "manual");
+  const beforeSkip = await flagCode(image);
+  await click("Skip");
+  assert.equal(await countdown.count(), 0);
+  assert.equal(await flagCode(image), beforeSkip);
+  await click("Next");
+  assert.notEqual(await flagCode(image), beforeSkip);
+  assert.deepEqual(errors, []);
+  await page.close();
+}

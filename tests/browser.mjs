@@ -1,4 +1,5 @@
 import { chromium } from "playwright";
+import { checkFlags } from "./flags.mjs";
 import { checkHistory } from "./history.mjs";
 import { checkGestures } from "./gestures.mjs";
 import { preview } from "vite";
@@ -420,10 +421,11 @@ try {
   await fallback.locator(".flat-map canvas").first().waitFor();
   await fallback.fill("#guess", "Arizona");
   assert.match(await fallback.locator(".score").textContent(), /1\/50/);
+  await checkFlags(browser, url);
   await checkHistory(browser, url);
   for (const view of ["globe", "flat"]) await checkGestures(browser, url, view);
   console.log(
-    "Checked run history, touch and scroll gestures, flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
+    "Checked flag games, run history, touch and scroll gestures, flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
   );
 } finally {
   await browser?.close();
