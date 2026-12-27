@@ -1,5 +1,5 @@
 import { ArrowRight, Check, LoaderCircle, MapPin } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GameRegion } from "../types";
 import { indexAnswers, normalize } from "../utils/answers";
 
@@ -9,6 +9,7 @@ type Props = {
   disabled: boolean;
   loading: boolean;
   message: string;
+  hintLetter?: string;
   noun: string;
   success: boolean;
   onGuess: (region: GameRegion) => void;
@@ -20,14 +21,24 @@ export default function GuessOverlay({
   disabled,
   loading,
   message,
+  hintLetter,
   noun,
   success,
   onGuess,
 }: Props) {
-  const [guess, setGuess] = useState("");
+  // A suggested letter follows the selected place until the player edits it.
+  const [typed, setTyped] = useState<string | null>(null);
+  const guess = typed ?? hintLetter ?? "";
   const [notice, setNotice] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const { names, prefixes } = useMemo(() => indexAnswers(regions), [regions]);
+  useLayoutEffect(() => {
+    if (!hintLetter) return;
+    setTyped((current) => (current?.trim() ? current : null));
+    setNotice("");
+    input.current?.focus({ preventScroll: true });
+  }, [hintLetter]);
+
   useEffect(() => {
     // Leave touch keyboards closed until the player taps the field.
     if (
@@ -58,7 +69,7 @@ export default function GuessOverlay({
   function check(text: string, submit: boolean) {
     const key = normalize(text);
     const target = names.get(key);
-    setGuess(text);
+    setTyped(text);
     setNotice("");
     if (!key) return;
     if (!target) {
@@ -77,7 +88,7 @@ export default function GuessOverlay({
       setNotice(`Enter for ${target.name}, or keep typing.`);
       return;
     }
-    setGuess("");
+    setTyped("");
     onGuess(target);
   }
 
