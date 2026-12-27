@@ -45,6 +45,12 @@ export async function checkFlags(browser, url) {
   const countdown = page.locator(".flag-footer .advance");
   const pie = countdown.locator("i");
   const progress = page.getByRole("progressbar", { name: "Flags attempted" });
+  const segments = () =>
+    progress.locator("span").evaluateAll((items) =>
+      items.map((item) => getComputedStyle(item).backgroundColor),
+    );
+  const mint = "rgb(145, 245, 213)";
+  const red = "rgb(255, 151, 139)";
   const choose = async (name, practice = false) => {
     await click("Choose flag set");
     if (practice) await click("Practice");
@@ -56,7 +62,7 @@ export async function checkFlags(browser, url) {
   await page.goto(url + "#flags");
   await choices.first().waitFor();
   assert.equal(await choices.count(), 6);
-  assert.equal(await progress.getAttribute("max"), "194");
+  assert.equal(await progress.getAttribute("aria-valuemax"), "194");
   await openDelays();
   assert.equal(await delay("Correct answer").inputValue(), "0");
   assert.equal(await delay("Wrong answer").inputValue(), "3");
@@ -65,9 +71,9 @@ export async function checkFlags(browser, url) {
   assert.equal(await page.getByRole("combobox").count(), 0);
   await click("Close");
   await choose("Africa");
-  assert.equal(await progress.getAttribute("max"), "54");
+  assert.equal(await progress.getAttribute("aria-valuemax"), "54");
   await choose("US states");
-  assert.equal(await progress.getAttribute("max"), "50");
+  assert.equal(await progress.getAttribute("aria-valuemax"), "50");
   await choose("Canada");
   const answerIndex = async () => {
     const names = await Promise.all(
@@ -119,7 +125,8 @@ export async function checkFlags(browser, url) {
   await pie.click();
   assert.notEqual(await prompt.textContent(), deferred);
   assert.equal(await page.locator(".flag-grid :disabled").count(), 0);
-  assert.equal(await progress.getAttribute("value"), "1");
+  assert.equal(await progress.getAttribute("aria-valuenow"), "1");
+  assert.deepEqual(await segments(), [mint]);
   assert.equal(
     await page.locator(".flag-stats [aria-label='1 in a row']").count(),
     1,
@@ -129,6 +136,11 @@ export async function checkFlags(browser, url) {
   await click("Resume round");
   await choices.nth(((await answerIndex()) + 1) % 6).click();
   await page.locator(".flag-grid .wrong").waitFor();
+  assert.deepEqual(await segments(), [mint, red]);
+  assert.equal(
+    await progress.getAttribute("aria-valuetext"),
+    "2 of 13 attempted, 1 correct, 1 wrong",
+  );
   assert.match(await countdown.textContent(), /3s/);
   assert.match(
     await page.locator(".flag-footer").innerText(),
@@ -140,11 +152,12 @@ export async function checkFlags(browser, url) {
   await button("Skip").waitFor();
   await click("Maps");
   await click("Cancel");
-  assert.equal(await progress.getAttribute("value"), "2");
+  assert.equal(await progress.getAttribute("aria-valuenow"), "2");
   await click("Round options");
   await click("Finish & show answers");
   await click("Finish");
   await page.locator(".flag-end").waitFor();
+  assert.deepEqual(await segments(), [mint, red]);
   const review = page.getByRole("list", { name: "Review answers" });
   const waitForFade = (visible) =>
     page.waitForFunction((visible) => {
@@ -171,7 +184,8 @@ export async function checkFlags(browser, url) {
     /Unplayed/,
   );
   await click("Retry 1 missed");
-  assert.equal(await progress.getAttribute("max"), "1");
+  assert.equal(await progress.getAttribute("aria-valuemax"), "1");
+  assert.deepEqual(await segments(), []);
   assert.equal(await button("Skip").count(), 0);
   await answerIndex();
   await click("Maps");
@@ -189,7 +203,7 @@ export async function checkFlags(browser, url) {
     await input.fill("unfinished");
     await click("Skip");
     assert.equal(await input.inputValue(), "");
-    assert.equal(await progress.getAttribute("value"), "0");
+    assert.equal(await progress.getAttribute("aria-valuenow"), "0");
     assert.equal(await input.isEditable(), false);
     assert.equal(
       await page.locator(".flag-footer [role=status]").textContent(),
@@ -219,6 +233,7 @@ export async function checkFlags(browser, url) {
   }
   await page.locator(".flag-end").waitFor();
   assert.equal(await page.locator(".flag-review li").count(), 13);
+  assert.deepEqual(await segments(), [red, ...Array(12).fill(mint)]);
   const [second] = await scores();
   assert.equal(second.modeId, "flags-CA-type");
   assert.equal(second.found, 12);
@@ -257,7 +272,7 @@ export async function checkFlags(browser, url) {
   const pending = await prompt.textContent();
   await changeDelay("Skip", "0");
   assert.notEqual(await prompt.textContent(), pending);
-  assert.equal(await progress.getAttribute("value"), "0");
+  assert.equal(await progress.getAttribute("aria-valuenow"), "0");
   await changeDelay("Correct answer", "0");
   await changeDelay("Wrong answer", "manual");
   await page.reload();
@@ -273,11 +288,11 @@ export async function checkFlags(browser, url) {
   assert.notEqual(secondPrompt, firstPrompt);
   assert.equal(await toast.textContent(), "Saved for later");
   assert.equal(await toast.locator("img").count(), 0);
-  assert.equal(await progress.getAttribute("value"), "0");
+  assert.equal(await progress.getAttribute("aria-valuenow"), "0");
   await page.keyboard.press(String(1 + (await answerIndex())));
   assert.notEqual(await prompt.textContent(), secondPrompt);
   assert.equal(await toast.textContent(), "Correct · " + secondPrompt);
-  assert.equal(await progress.getAttribute("value"), "1");
+  assert.equal(await progress.getAttribute("aria-valuenow"), "1");
   assert.equal(await countdown.count(), 0);
   const thirdPrompt = await prompt.textContent();
   const other = choices.nth(((await answerIndex()) + 1) % 6);
@@ -297,7 +312,7 @@ export async function checkFlags(browser, url) {
     "You chose " + chosen,
   );
   assert.equal(flagName(await flagCode(toast.locator("img"))), thirdPrompt);
-  assert.equal(await progress.getAttribute("value"), "2");
+  assert.equal(await progress.getAttribute("aria-valuenow"), "2");
 
   await click("Type");
   await click("Change game");
@@ -307,7 +322,7 @@ export async function checkFlags(browser, url) {
   await input.press("Enter");
   assert.notEqual(await flagCode(image), id);
   assert.ok(await input.isEditable());
-  assert.equal(await progress.getAttribute("value"), "1");
+  assert.equal(await progress.getAttribute("aria-valuenow"), "1");
   const actual = await flagCode(image);
   await input.fill("Atlantis");
   await input.press("Enter");
