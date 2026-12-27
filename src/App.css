@@ -24,13 +24,14 @@
   padding-bottom: env(safe-area-inset-bottom);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 12px;
   pointer-events: none;
   color: var(--muted);
   font-size: 13px;
   font-weight: 550;
 }
-.site-footer a {
+.site-footer a,
+.site-footer .privacy-link {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -39,14 +40,21 @@
   font-weight: 700;
   border-radius: 16px;
 }
+.site-footer .privacy-link {
+  font-size: inherit;
+  color: inherit;
+  padding: 0 4px;
+}
 .site-footer .repo-link {
+  margin-left: auto;
   gap: 5px;
   padding: 0 11px;
   color: #d5e4f2;
   background: #10263b;
   border: 1px solid var(--line);
 }
-.site-footer a:hover {
+.site-footer a:hover,
+.site-footer .privacy-link:hover {
   color: white;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -979,6 +987,7 @@ progress::-moz-progress-bar {
     --footer-height: calc(46px + env(safe-area-inset-bottom));
   }
   .site-footer {
+    gap: 8px;
     font-size: 12px;
   }
   .app {
@@ -1292,5 +1301,11 @@ progress::-moz-progress-bar {
     top: 48px;
     left: 0;
     margin: 0;
+  }
+}
+
+@media (max-width: 410px) {
+  .site-footer .footer-prefix {
+    display: none;
   }
 }

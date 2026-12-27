@@ -53,10 +53,19 @@ try {
 
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
-  const sharing = page.getByRole("checkbox", { name: "Share game stats" });
+  const sharing = page.getByRole("checkbox", { name: "Usage analytics" });
   const toggle = async () => {
     await click("Round options");
-    await sharing.click();
+    const enabled = await sharing.isChecked();
+    // Enable in Round options and opt out from the footer.
+    if (!enabled) await sharing.click();
+    await click("Close");
+    await click("Privacy");
+    assert.ok(await sharing.isChecked());
+    if (enabled) await sharing.click();
+    await click("Close privacy");
+    await click("Round options");
+    assert.equal(await sharing.isChecked(), !enabled);
     await click("Close");
   };
   const finish = async () => {
