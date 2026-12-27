@@ -21,7 +21,7 @@ Finishing a played round saves its unique ID, finish date, map, mode, score tota
 
 ## Development
 
-Use Node 20 or newer. Run these commands from the project directory.
+Use Node 24 or newer. Run these commands from the project directory.
 
 ```sh
 npm ci
