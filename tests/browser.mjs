@@ -221,6 +221,16 @@ try {
     await button("List").click({ trial: true });
   }
   await page.setViewportSize({ width: 390, height: 844 });
+  const footer = page.getByRole("contentinfo");
+  for (const [name, href] of [
+    ["Pieter Ouwerkerk", "https://pieter.is"],
+    ["View on GitHub", "https://github.com/pouwerkerk/which.place"],
+  ]) {
+    const link = footer.getByRole("link", { name });
+    assert.equal(await link.getAttribute("href"), href);
+    assert.equal(await link.getAttribute("target"), "_blank");
+    await link.click({ trial: true });
+  }
   await button("List").click();
   await page.locator(".region-toggle").first().click();
   assert.ok(await button("List").isVisible());
