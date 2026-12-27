@@ -2,9 +2,29 @@
 
 A geography memory game with flag quizzes, a 3D globe and a flat map. Choose Timed for a stopwatch or Practice for an untimed round.
 
+## Pages
+
+Every game has its own address, so a link opens the right quiz directly.
+
+| Maps | Flags |
+| --- | --- |
+| `/maps/world/` | `/flags/world/` |
+| `/maps/africa/` | `/flags/africa/` |
+| `/maps/asia/` | `/flags/asia/` |
+| `/maps/europe/` | `/flags/europe/` |
+| `/maps/north-america/` | `/flags/north-america/` |
+| `/maps/south-america/` | `/flags/south-america/` |
+| `/maps/oceania/` | `/flags/oceania/` |
+| `/maps/us-states/` | `/flags/us-states/` |
+|  | `/flags/canada/` |
+
+The home page `/` opens the US States map. The address changes when you pick another game, and Back and Forward move between the games you opened. If a round is in progress, the game asks before it leaves. Old `/#flags` links go to `/flags/world/`.
+
+A link can also carry round settings: `?mode=practice`, `?style=type` for flags and `?view=flat` for maps. The address bar shows them while they differ from the defaults, so copying it shares the game as you see it. A link’s `view` applies to that visit and leaves your saved map view alone.
+
 ## Flags
 
-Select **Flags** beside the logo or open `/#flags`. Choose World, a continent, the 50 US states or Canada’s 10 provinces and 3 territories from the top menu. Select **Maps** to return to the globe or flat map.
+Select **Flags** beside the logo or open `/flags/world/`. Choose World, a continent, the 50 US states or Canada’s 10 provinces and 3 territories from the top menu. Select **Maps** to return to the globe or flat map.
 
 - **Match** shows a place name. Pick one of six flags or press 1–6.
 - **Type** shows one flag. Enter the place name and press Enter or tap the arrow. Case, accents and punctuation are optional. US and Canadian rounds also accept postal abbreviations.
@@ -55,7 +75,7 @@ All events include the game. Gameplay events add the selected quiz region, play 
 
 | Event | Trigger and fields |
 | --- | --- |
-| `$pageview` | Once on arrival and when switching between Maps and Flags. The reported URL is built from the configured origin and either `/` or `/#flags`. |
+| `$pageview` | Once on arrival and once for each game address you move to, including with Back and Forward. The reported URL is built from the configured origin and the page’s path, such as `/flags/europe/`. Query strings, including round settings, are never sent. |
 | `game_ready` | Once per page load. Milliseconds to the first game's controls and the first HTML byte (`controls_ms`, `ttfb_ms`), rounded to 100 ms. Images may still be loading. |
 | `round_started` | Start the clock, answer or reveal a map place, or begin typing, answering or skipping flags. Pauses, further skips and view changes keep the same round. |
 | `round_finished` | Finish manually or reach the end. Includes `completed`, `total`, `found`, `bonus`, `revealed` and `elapsed_ms` (rounded to seconds, null for practice). Revealed counts wrong answers for flags. Resetting or leaving a game sends no finish. |
@@ -80,12 +100,26 @@ npm test
 npm run test:browser
 ```
 
-The data tests check flag sets and choices, the answer index, camera framing and tile inventory. The browser test runs a production build, starts a temporary local preview and drives Chrome with Playwright. It uses installed Chrome by default. Set BROWSER=chromium to use a Playwright Chromium installation.
+The data tests check the page list, flag sets and choices, the answer index, camera framing and tile inventory. The browser test runs a production build, checks its HTML files, serves them from a temporary local static server and drives Chrome with Playwright. It opens every page, then checks links, history, both games and their settings. It uses installed Chrome by default. Set BROWSER=chromium to use a Playwright Chromium installation.
 
-- `npm run build` type-checks and builds the web app in `dist`. The Pages workflow publishes this directory.
+- `npm run build` type-checks and builds the site in `dist`. The Pages workflow publishes this directory.
 - `npm run preview` serves that build locally.
-- `npm run offline` creates a separate, self-contained `dist/Which Place.html` for offline play. It embeds the flags and all levels of terrain. A new web build clears this file.
+- `npm run test:pages` checks the built HTML without a browser: titles, descriptions, canonical URLs, sharing tags, structured data, links and which code each page loads.
+- `npm run offline` creates a separate, self-contained `dist/Which Place.html` for offline play. It embeds the flags and all levels of terrain, and keeps its routes in the URL fragment, such as `#flags/europe`. A new web build clears this file. `npm run test:offline` builds it and plays it from disk.
+- `npm run measure -- --dir dist --pages /,/flags/world/` records load times and transfer sizes in Chrome. See [Measuring page loads](#measuring-page-loads).
 - Add `?debug=true` to show answer toggles.
+
+### How the site is built
+
+[Astro](https://astro.build) generates one static HTML file per game from the definitions in `src/game-modes.ts` and `src/flags/modes.ts`. `src/site.ts` turns them into routes, titles and descriptions, which also feed `sitemap.xml`. Each page carries its own metadata, a short introduction and links to every other game, all readable without JavaScript.
+
+The games are React components that run only in the browser. A map page loads the map and a flag page loads the flags. The other game is fetched only when you switch to it. `src/shell.tsx` keeps the address bar, the page title and the game in step, so moving between games does not reload the page. `scripts/preload.mjs` lists each page’s code in its `<head>` so the browser fetches it along with the HTML.
+
+The build is plain files with no server code. Any static host works if it serves `index.html` for a directory, redirects to the trailing slash and uses `404.html` for missing pages. GitHub Pages does. Cloudflare Pages and Vercel have not been tried with this build; Vercel may need `trailingSlash: true` in `vercel.json`. Canonical URLs always name `https://which.place`, set as `site` in `astro.config.ts`.
+
+### Measuring page loads
+
+`scripts/measure.mjs` loads each page in Chrome with an empty cache, then again in a second tab of the same browser context. It records the first byte, first and largest contentful paint, layout shift, the time until the answer field or the first flag accepts input, and the bytes transferred by then and in total. By default it throttles to Chrome’s Fast 4G preset with a processor four times slower, takes 12 samples per page and prints medians. `--profile none` turns throttling off, `--out file.csv` saves every sample and `--url https://example.com` measures a deployed site in place of a local directory.
 
 ## Geography
 
@@ -103,7 +137,7 @@ Both views use the same terrain atlas, detail tiles and regional lighting. OpenL
 
 The overview uses Incarta’s 4096 × 2048 WebP derived from [Natural Earth I 50m](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/). The two closer views use [Natural Earth I 10m](https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-1/) with shaded relief, water and drainages. Natural Earth data is public domain. All textures live under `public/terrain`.
 
-The web app preloads a 1024 × 512 preview while the game code downloads. The globe requests the full overview when it mounts. The first available image is shown immediately and the preview fades into the overview unless reduced motion is enabled. If either image fails, the other remains usable. The app uses the overview until the camera settles, then requests up to 12 visible tiles, with at most four detail requests in flight. A failed tile leaves the overview in place.
+Map pages preload a 1024 × 512 preview while the game code downloads. Flag pages fetch no terrain. The globe requests the full overview when it mounts. The first available image is shown immediately and the preview fades into the overview unless reduced motion is enabled. If either image fails, the other remains usable. The app uses the overview until the camera settles, then requests up to 12 visible tiles, with at most four detail requests in flight. A failed tile leaves the overview in place.
 
 The prebuilt tiles are included. To regenerate the 10,800 × 5,400 and 21,600 × 10,800 levels, extract the large [source GeoTIFF](https://naturalearth.s3.amazonaws.com/10m_raster/NE1_HR_LC_SR_W_DR.zip) outside this repository and run the following command with uv.
 
@@ -138,5 +172,4 @@ magick \( lights.jpg -resize 1536x768 -gamma 1.45 \) \
 - Add Canadian provinces to the maps, along with capitals, rivers and territory challenges.
 - Show the count of missing places per continent in World practice.
 - Keep personal bests by mode in localStorage.
-- Link directly to a mode with the URL.
 - Support head-to-head rounds using WebRTC or WebSockets.
