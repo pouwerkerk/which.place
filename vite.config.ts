@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -41,11 +41,27 @@ const flagAspects = Object.fromEntries(
   flagCodes.map((id) => [id, flagAspect(id)]),
 );
 
-export default defineConfig({
+// Only a public project token can enter the browser bundle. A fork has no
+// analytics configuration unless its owner supplies all three settings.
+function analyticsConfig(mode: string) {
+  const env = loadEnv(mode, process.cwd(), ["POSTHOG_", "ANALYTICS_ORIGIN"]);
+  const token = env.POSTHOG_PROJECT_TOKEN;
+  const region = env.POSTHOG_REGION;
+  const origin = env.ANALYTICS_ORIGIN;
+  return token &&
+    /^phc_[a-zA-Z0-9_-]+$/.test(token) &&
+    (region === "us" || region === "eu") &&
+    origin?.startsWith("https://")
+    ? { token, region, origin }
+    : null;
+}
+
+export default defineConfig(({ command, mode }) => ({
   define: {
+    __POSTHOG__: JSON.stringify(command === "build" ? analyticsConfig(mode) : null),
     __FLAG_ASPECTS__: JSON.stringify(flagAspects),
     __COUNTRIES__: JSON.stringify(roster),
     __SUBDIVISIONS__: JSON.stringify(subdivisions),
   },
   plugins: [react(), tailwindcss()],
-});
+}));
