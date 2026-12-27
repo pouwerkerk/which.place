@@ -15,9 +15,9 @@ A geography memory game on a 3D globe or flat map. Choose the 50 US states, the 
 
 ## Run history
 
-Open **Round options → Run history** to filter results by map and mode. Select a run to compare it with the previous run and your best earlier score. The score counts required places you recalled. Bonuses and reveals are listed separately. For two perfect timed scores, compare finish times. Missed-place practice compares only runs with the same set of places.
+Open **Round options → Run history** to filter results by game and mode. Match and Type have separate records for each flag set. Select a run to compare it with the previous run and your best earlier score. The score counts required places you recalled. Bonuses and reveals are listed separately. For two perfect timed scores, compare finish times. Missed-place practice compares only runs with the same set of places.
 
-Finishing a played round saves its unique ID, finish date, map, mode, score totals, time for timed games and the set of place IDs for retries. The browser keeps the latest 200 runs in local storage. Resetting, leaving a round unfinished or playing in debug mode adds no result. You can clear history without changing your current game or map preference. If storage is unavailable, new results last only in the current tab.
+Finishing a played round saves its unique ID, finish date, game, mode, score totals, time for timed games and the set of place IDs for retries. The browser keeps the latest 200 runs in local storage. Resetting, leaving a round unfinished or playing in debug mode adds no result. You can clear history without changing your current game or map preference. If storage is unavailable, new results last only in the current tab.
 
 ## Development
 

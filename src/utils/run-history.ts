@@ -1,3 +1,4 @@
+import { flagModes } from "../flags/modes";
 import GAME_MODES from "../game-modes";
 import type { GameRegion } from "../types";
 
@@ -58,7 +59,8 @@ function validRun(value: unknown): value is Run {
     Number.isSafeInteger(run.finishedAt) &&
     run.finishedAt > 0 &&
     Number.isFinite(new Date(run.finishedAt).getTime()) &&
-    GAME_MODES.some((mode) => mode.id === run.modeId) &&
+    (GAME_MODES.some((mode) => mode.id === run.modeId) ||
+      flagModes.some((mode) => mode.id === run.modeId)) &&
     ["timed", "practice", "retry"].includes(run.kind) &&
     (run.kind !== "retry" || typeof run.retryIds === "string") &&
     (run.kind === "timed"

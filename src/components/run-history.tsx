@@ -1,9 +1,15 @@
 import { ChevronDown, ChevronRight, History, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { flagModes } from "../flags/modes";
 import GAME_MODES from "../game-modes";
 import { compareRun, historyLimit, type Run } from "../utils/run-history";
 import { formatTime } from "./timer-card";
 import { mapName } from "./top-overlay";
+
+const games = [
+  ...GAME_MODES.map((m) => ({ id: m.id, label: mapName(m) })),
+  ...flagModes,
+];
 
 const kinds = { timed: "Timed", practice: "Practice", retry: "Missed places" };
 const date = new Intl.DateTimeFormat(undefined, {
@@ -145,7 +151,7 @@ export default function RunHistory({
         {confirm ? (
           <>
             <p>
-              This removes saved results for every map on this browser. Your
+              This removes saved results for every game on this browser. Your
               current round stays as it is.
             </p>
             {error && (
@@ -180,7 +186,7 @@ export default function RunHistory({
             <strong>No finished runs yet</strong>
             <p>
               Finish a round to see your score here. Your next run on the same
-              map and mode will show how it compares.
+              game and mode will show how it compares.
             </p>
           </div>
         ) : (
@@ -188,14 +194,14 @@ export default function RunHistory({
             <div className="history-filters">
               <label>
                 <select
-                  aria-label="Filter by map"
+                  aria-label="Filter by game"
                   value={map}
                   onChange={(e) => setMap(e.target.value)}
                 >
-                  <option value="">All maps</option>
-                  {GAME_MODES.map((m) => (
+                  <option value="">All games</option>
+                  {games.map((m) => (
                     <option key={m.id} value={m.id}>
-                      {mapName(m)}
+                      {m.label}
                     </option>
                   ))}
                 </select>
@@ -236,9 +242,7 @@ export default function RunHistory({
                       <details open={initial?.id === run.id}>
                         <summary>
                           <span>
-                            {mapName(
-                              GAME_MODES.find((m) => m.id === run.modeId)!,
-                            )}
+                            {games.find((m) => m.id === run.modeId)?.label}
                           </span>
                           <strong>
                             {run.found}
