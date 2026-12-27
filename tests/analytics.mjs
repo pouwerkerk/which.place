@@ -87,9 +87,13 @@ try {
       assert.equal(event.properties.$cookieless_mode, true);
       assert.equal(event.properties.$host, new URL(origin).host);
       assert.equal(event.properties.$raw_user_agent, userAgent);
-      if (event.event === "game_ready")
-        assert.ok(!("round_id" in event.properties));
-      else assert.match(event.properties.round_id, /^[\da-f-]{36}$/);
+      if (event.event === "$pageview") {
+        const path = event.properties.game === "flags" ? "/#flags" : "/";
+        assert.equal(event.properties.$pathname, path);
+        assert.equal(event.properties.$current_url, origin + path);
+        for (const key of ["region", "kind", "style", "total", "found"])
+          assert.ok(!(key in event.properties));
+      }
       assert.equal(event.properties.app, "which.place");
       assert.equal(event.properties.$process_person_profile, false);
       assert.equal(event.properties.$geoip_disable, true);
@@ -104,7 +108,7 @@ try {
         "$cookieless_mode",
         "$host",
         "$raw_user_agent",
-        "round_id",
+        ...(event.event === "$pageview" ? ["$pathname", "$current_url"] : []),
         "app",
         "game",
         "style",
@@ -136,18 +140,19 @@ try {
     retry = "retry_requested";
   const guess = page.locator("#guess:enabled");
   await page.goto(origin);
-  // A previous opt-in only covered per-round IDs.
-  await page.evaluate(() =>
-    localStorage.setItem("which.place.analytics.v1", "yes"),
+  await guess.waitFor();
+  await checkEvents("$pageview", "game_ready");
+  assert.equal(events[0].properties.game, "map");
+  assert.deepEqual(
+    await page.evaluate(() =>
+      Object.keys(localStorage).filter((key) =>
+        key.startsWith("which.place.analytics"),
+      ),
+    ),
+    [],
   );
-  await page.reload();
-  await guess.fill("Texas");
-  await finish();
-  await page.locator(".drawer[open]").waitFor();
-  await checkEvents();
-  await click("Close list");
-  await toggle();
-  await page.reload();
+  assert.deepEqual(await page.context().cookies(), []);
+  events.length = 0;
   await guess.fill("Ohio");
   await click("Pause");
   await click("Resume round");
@@ -159,20 +164,13 @@ try {
   await click("Practice missed places");
   await guess.fill("Alaska");
   await finish();
-  await checkEvents("game_ready", start, end, retry, start, end);
-  assert.equal(events[0].properties.game, "map");
-  assert.ok(events[0].properties.controls_ms >= 0);
-  assert.equal(events[1].properties.style, "globe");
-  assert.equal(events[1].properties.kind, "timed");
-  assert.equal(events[2].properties.found, 2);
-  assert.equal(events[2].properties.completed, false);
-  const roundId = (index) => events[index].properties.round_id;
-  assert.equal(roundId(2), roundId(1));
-  assert.equal(roundId(3), roundId(1));
-  assert.equal(events[4].properties.kind, "retry");
-  assert.notEqual(roundId(4), roundId(1));
-  assert.equal(roundId(5), roundId(4));
-  assert.equal(events[5].properties.total, 48);
+  await checkEvents(start, end, retry, start, end);
+  assert.equal(events[0].properties.style, "globe");
+  assert.equal(events[0].properties.kind, "timed");
+  assert.equal(events[1].properties.found, 2);
+  assert.equal(events[1].properties.completed, false);
+  assert.equal(events[3].properties.kind, "retry");
+  assert.equal(events[4].properties.total, 48);
 
   events.length = 0;
   await page.evaluate(() =>
@@ -181,12 +179,21 @@ try {
   await page.reload();
   await guess.fill("Texas");
   await finish();
-  await checkEvents("game_ready", start, end);
-  assert.equal(events[1].properties.style, "flat");
-  assert.equal(events[2].properties.elapsed_ms, (await latestRun()).elapsedMs);
+  await checkEvents("$pageview", "game_ready", start, end);
+  assert.equal(events[1].properties.controls_ms % 100, 0);
+  assert.equal(events[2].properties.style, "flat");
+  assert.equal(
+    events[3].properties.elapsed_ms,
+    Math.round((await latestRun()).elapsedMs / 1000) * 1000,
+  );
 
   events.length = 0;
   await page.goto(origin + "/?private=never-send#flags");
+  await page.locator(".flag-grid").waitFor();
+  await checkEvents("$pageview", "game_ready");
+  assert.equal(events[0].properties.game, "flags");
+  assert.ok(!JSON.stringify(events).includes("never-send"));
+  events.length = 0;
   await click("Choose flag set");
   await click("Practice");
   await page.getByRole("button", { name: /^Canada/ }).click();
@@ -207,54 +214,90 @@ try {
   blocked = true;
   await wrong();
   await page.locator(".flag-review").waitFor();
-  await checkEvents("game_ready", start, end, retry, start, end);
+  await checkEvents(start, end, retry, start, end);
   const run = await latestRun();
   assert.equal(run.kind, "retry");
   assert.equal(run.revealed, 1);
-  assert.equal(events[1].properties.kind, "practice");
-  assert.equal(events[1].properties.region, "CA");
-  assert.equal(events[1].properties.style, "Type");
-  assert.equal(events[2].properties.completed, false);
-  assert.equal(events[2].properties.revealed, 1);
-  assert.equal(events[5].properties.completed, true);
-  assert.equal(events[5].properties.total, run.total);
-  assert.equal(events[5].properties.found, run.found);
-  assert.equal(events[5].properties.revealed, run.revealed);
-  assert.equal(roundId(5), roundId(4));
-  assert.notEqual(roundId(5), roundId(1));
-  assert.notEqual(roundId(5), run.id);
+  assert.equal(events[0].properties.kind, "practice");
+  assert.equal(events[0].properties.region, "CA");
+  assert.equal(events[0].properties.style, "Type");
+  assert.equal(events[1].properties.completed, false);
+  assert.equal(events[1].properties.revealed, 1);
+  assert.equal(events[4].properties.completed, true);
+  assert.equal(events[4].properties.total, run.total);
+  assert.equal(events[4].properties.found, run.found);
+  assert.equal(events[4].properties.revealed, run.revealed);
+  assert.ok(!JSON.stringify(events).includes(run.id));
   assert.ok(!JSON.stringify(events).includes("never-send"));
 
   events.length = 0;
+  blocked = false;
+  const preference = () =>
+    page.evaluate(() => localStorage.getItem("which.place.analytics"));
   await toggle();
+  assert.equal(await preference(), "off");
   await click("Play again");
   await wrong();
   await finish();
   await checkEvents();
-  // Even previously saved consent cannot enable analytics on a fork or in debug.
-  await page.addInitScript(() =>
-    localStorage.setItem("which.place.analytics.v2", "yes"),
+  await page.reload();
+  await click("Skip");
+  await checkEvents();
+  await toggle();
+  assert.equal(await preference(), null);
+  await page.reload();
+  await click("Maps");
+  await guess.waitFor();
+  await click("Flags");
+  await checkEvents("$pageview", "game_ready", "$pageview", "$pageview");
+  assert.deepEqual(
+    events.map((e) => e.properties.game),
+    ["flags", "flags", "map", "flags"],
   );
+  events.length = 0;
   await page.addInitScript(() => {
-    if (location.search === "?gpc")
+    const params = new URLSearchParams(location.search);
+    if (params.has("gpc"))
       Object.defineProperty(navigator, "globalPrivacyControl", { value: true });
-    if (location.search === "?dnt")
+    if (params.has("dnt"))
       Object.defineProperty(navigator, "doNotTrack", { value: "1" });
+    if (params.has("storageBlocked"))
+      Object.defineProperty(window, "localStorage", {
+        get() {
+          throw new DOMException("Storage unavailable", "SecurityError");
+        },
+      });
   });
-  for (const url of [
-    fork + "/#flags",
-    origin + "/?debug=true#flags",
-    origin + "/?gpc#flags",
-    origin + "/?dnt#flags",
-  ]) {
+  await page.goto(origin + "/?storageBlocked#flags");
+  await click("Skip");
+  await checkEvents();
+  for (const url of [fork + "/#flags", origin + "/?debug=true#flags"]) {
     await page.goto(url);
     await click("Skip");
     await click("Round options");
     assert.equal(await sharing.count(), 0);
     await checkEvents();
   }
+  for (const [query, reason] of [
+    ["gpc", "Global Privacy Control"],
+    ["dnt", "Do Not Track"],
+    ["gpc&dnt", "Do Not Track and Global Privacy Control"],
+  ]) {
+    await page.goto(origin + "/?" + query + "#flags");
+    await click("Skip");
+    await finish();
+    await page.locator(".flag-review").waitFor();
+    await click("Round options");
+    assert.ok(await sharing.isVisible());
+    assert.ok(await sharing.isDisabled());
+    assert.equal(await sharing.isChecked(), false);
+    const info = await sharing.getAttribute("aria-describedby");
+    const explanation = await page.locator(`[id="${info}"]`).innerText();
+    assert.ok(explanation.includes(reason));
+    await checkEvents();
+  }
   console.log(
-    "Verified opt-in, map and flag rounds, retries, blocked requests, payloads, opt-out and origin checks.",
+    "Verified automatic views, rounds, retries, payloads, opt-out, privacy signals and origin checks.",
   );
 } finally {
   await browser?.close();
