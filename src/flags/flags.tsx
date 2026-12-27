@@ -168,7 +168,8 @@ function FlagRound({
   const match = style === "Match";
   const last = index === cards.length - 1;
   const played = index + Number(!!answer);
-  const missed = cards.slice(0, played).filter((c) => !found.has(c.id));
+  const attempted = cards.slice(0, played);
+  const missed = attempted.filter((c) => !found.has(c.id));
   const noun =
     scope.id === "US"
       ? "state"
@@ -421,11 +422,22 @@ function FlagRound({
             </span>
           </div>
         </div>
-        <progress
+        <div
+          className="flag-progress"
+          role="progressbar"
           aria-label="Flags attempted"
-          value={played}
-          max={cards.length}
-        />
+          aria-valuenow={played}
+          aria-valuemax={cards.length}
+          aria-valuetext={`${played} of ${cards.length} attempted, ${found.size} correct, ${missed.length} wrong`}
+          style={{ gridTemplateColumns: `repeat(${cards.length}, 1fr)` }}
+        >
+          {attempted.map((card) => (
+            <span
+              key={card.id}
+              className={found.has(card.id) ? "right" : "wrong"}
+            />
+          ))}
+        </div>
         {paused ? (
           <div className="flag-end">
             <h2>Round paused</h2>

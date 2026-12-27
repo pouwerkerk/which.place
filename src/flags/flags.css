@@ -89,14 +89,19 @@
   color: #ffbb68;
   fill: #ffad4726;
 }
-.flag-board > progress,
-.flag-board > progress::-webkit-progress-bar {
-  background: #283f54;
-}
-.flag-board > progress {
-  display: block;
+.flag-progress {
+  display: grid;
   height: 4px;
   margin-top: 17px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #283f54;
+}
+.flag-progress .right {
+  background: var(--mint);
+}
+.flag-progress .wrong {
+  background: #ff978b;
 }
 .flag-prompt {
   text-align: center;
@@ -567,7 +572,7 @@
     padding: 12px 0;
   }
   .flag-footer,
-  .flag-board > progress {
+  .flag-progress {
     margin-top: 8px;
   }
   .flag-prompt .flag-art {
