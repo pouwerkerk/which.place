@@ -38,7 +38,7 @@ Development, debug mode, the standalone offline build and other origins send no 
 
 ### Configure a deployment
 
-1. Use an existing or dedicated PostHog project. Review access, data retention and [IP address discard](https://posthog.com/docs/privacy/data-collection) before enabling analytics. Project settings affect every app sharing the project. The browser connects directly to PostHog, so the service receives network metadata including the IP address.
+1. In a dedicated PostHog project, open **Settings → Project → Web analytics**, enable [cookieless tracking](https://posthog.com/tutorials/cookieless-tracking) and save. This setting affects all apps in the project. Without it, PostHog [drops these events](https://posthog.com/docs/data/ingestion-warnings) even if they appear in the live stream. Review access and retention before enabling analytics.
 2. Set the following **build environment** variables. For GitHub Pages, use Settings → Secrets and variables → Actions → Variables in your own repository. For local production builds, use a Git-ignored `.env` file in the repository root. Shell variables take precedence. Forks can leave them unset.
 
 | Variable | Value |
@@ -60,9 +60,11 @@ Events include the game, selected region, play style and round kind. The region 
 | `round_finished` | Finish manually or reach the end. Includes `completed`, `total`, `found`, `bonus`, `revealed` and `elapsed_ms` (null for practice). Revealed counts wrong answers for flags. Resetting or leaving a game sends no finish. |
 | `retry_requested` | Choose to practice missed places. The next round has kind `retry`. |
 
-Every event carries the event property `app = which.place`. In a shared project, apply that filter to the game's dashboard and exclude these events from other apps' reports. Each round gets a fresh random ID and readiness uses its own ID, so unfiltered unique-user counts can overstate the number of visitors.
+Filter reports by `app = which.place`. PostHog uses the request IP address, browser user agent and host to generate a daily ID. The game stores only the sharing preference for analytics. Players who enabled the earlier round-only reporting need to opt in again.
 
-To measure round completion, create a funnel from `round_started` to `round_finished` and filter the finish step to `completed = true`. Group by the starting game and style. The retry request belongs to the finished round. Reports cover only players who opted in and whose browser delivered the events.
+For approximate daily active players, count unique users with a `round_started` event each day. Daily IDs rotate, so monthly unique counts can count returning players repeatedly. Network or browser changes can also split a player, and players sharing a network and browser configuration can be grouped together. Reports cover only players who opted in and whose browser delivered events.
+
+For round completion, match `round_started` to `round_finished` with `completed = true` using the same `round_id`. This random ID is independent of the local run history. A retry request belongs to the finished round and the next round gets a new ID. Readiness has no round ID.
 
 Run `npm run test:analytics` to exercise a configured production build with a fake token and intercepted requests. It needs no account and sends no events to PostHog.
 

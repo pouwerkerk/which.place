@@ -8,7 +8,8 @@ declare const __POSTHOG__: {
   origin: string;
 } | null;
 
-const consentKey = "which.place.analytics.v1";
+// The old opt-in only linked events within a round, not across a day.
+const consentKey = "which.place.analytics.v2";
 const config =
   import.meta.env.PROD &&
   __POSTHOG__ &&
@@ -67,16 +68,27 @@ type Event =
     };
 
 // Capture only explicitly named fields. Never pass a Run, guess, URL or saved ID.
-function capture(id: string, game: Game, { event, ...metrics }: Event) {
+function capture(
+  roundId: string | undefined,
+  game: Game,
+  { event, ...metrics }: Event,
+) {
   if (!config || !analyticsEnabled()) return;
   const body = JSON.stringify({
     api_key: config.token,
-    distinct_id: id,
+    // PostHog replaces this marker with a daily ID. Use round_id to match
+    // starts and finishes even when a player starts several rounds in a day.
+    distinct_id: "$posthog_cookieless",
     event,
+    timestamp: new Date().toISOString(),
     properties: {
+      $cookieless_mode: true,
+      $host: location.host,
+      $raw_user_agent: navigator.userAgent,
       $process_person_profile: false,
       $geoip_disable: true,
       app: "which.place",
+      round_id: roundId,
       game: game.game,
       region: game.region,
       style: game.style,
@@ -118,7 +130,7 @@ export function useRoundAnalytics(round: number, game: Game, ready: boolean) {
     initialGameReady = true;
     if (!analyticsEnabled()) return;
     const [navigation] = performance.getEntriesByType("navigation");
-    capture(crypto.randomUUID(), game, {
+    capture(undefined, game, {
       event: "game_ready",
       controls_ms: Math.round(performance.now()),
       ttfb_ms: navigation
