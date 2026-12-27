@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createServer } from "vite";
 import { EventDispatcher, PerspectiveCamera, Scene } from "three";
+import { pages } from "./expected-pages.mjs";
 
 const server = await createServer({
   server: { middlewareMode: true, hmr: false },
@@ -28,6 +29,55 @@ try {
   const { deck, choices, shuffle } =
     await server.ssrLoadModule("/src/flags/deck.ts");
   const { scopes } = await server.ssrLoadModule("/src/flags/modes.ts");
+  // Pages come from the game definitions. Saved runs refer to the ids, so
+  // those must never change when an address does.
+  const site = await server.ssrLoadModule("/src/site.ts");
+  assert.deepEqual(
+    site.routes.map(site.pathFor),
+    pages.map((page) => page.path),
+  );
+  for (const route of site.routes) {
+    const path = site.pathFor(route);
+    assert.equal(site.routeAt(path), route);
+    assert.equal(site.routeAt(path.replace(/\/$/, "")), route);
+  }
+  assert.equal(site.routeAt("/maps/atlantis/"), null);
+  assert.equal(site.routeAt("/flags/"), null);
+  assert.deepEqual(
+    modes.map((mode) => mode.id),
+    [
+      "usa-states",
+      "world-countries",
+      "continent-africa",
+      "continent-asia",
+      "continent-europe",
+      "continent-north-america",
+      "continent-south-america",
+      "continent-oceania",
+    ],
+  );
+  assert.deepEqual(
+    scopes.map((scope) => scope.id),
+    [
+      "world",
+      "continent-africa",
+      "continent-asia",
+      "continent-europe",
+      "continent-north-america",
+      "continent-south-america",
+      "continent-oceania",
+      "US",
+      "CA",
+    ],
+  );
+  assert.equal(
+    site.settingsQuery(
+      { practice: true, style: "Type" },
+      "?debug=true&view=flat",
+    ),
+    "?debug=true&mode=practice&style=type",
+  );
+  assert.equal(site.settingsQuery({}, "?mode=practice"), "");
   const flagDecks = scopes.map(deck);
   const world = flagDecks[0];
   const byName = (list) => list.map((c) => c.name).sort();
@@ -44,8 +94,11 @@ try {
     for (const card of pool) {
       assert.equal(names.get(normalize(card.name)), card);
       assert.ok(card.aspect > 0, card.name);
+      // Vite inlines the smallest flags as data URIs.
+      const code = card.id.toLowerCase();
       assert.ok(
-        card.image.endsWith("/" + card.id.toLowerCase() + ".svg"),
+        card.image.endsWith("/" + code + ".svg") ||
+          card.image.includes("data-hata='" + code + "'"),
         card.name,
       );
       const options = choices(card, pool);
@@ -270,7 +323,7 @@ try {
     }
   }
   console.log(
-    "Checked flag decks, run comparisons, answers, borders, regional lighting and camera limits, camera framing, tile selection and all 360 terrain files.",
+    "Checked pages and saved ids, flag decks, run comparisons, answers, borders, regional lighting and camera limits, camera framing, tile selection and all 360 terrain files.",
   );
 } finally {
   await server.close();

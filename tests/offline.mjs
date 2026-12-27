@@ -1,0 +1,78 @@
+// Open the single-file edition from disk. Run `npm run offline` first.
+import assert from "node:assert/strict";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { chromium } from "playwright";
+
+const file = pathToFileURL(resolve("dist/Which Place.html")).href;
+const browser = await chromium.launch({
+  channel: process.env.BROWSER || "chrome",
+  args: ["--enable-unsafe-swiftshader"],
+});
+try {
+  const page = await browser.newPage({ reducedMotion: "reduce" });
+  page.setDefaultTimeout(15000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  // Everything is in the file. Nothing may be fetched, least of all analytics.
+  const requests = [];
+  page.on("request", (r) => {
+    if (!/^(data|blob):/.test(r.url()) && r.url() !== file)
+      requests.push(r.url());
+  });
+  const link = (name) => page.getByRole("link", { name, exact: true });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const guess = page.locator("#guess:enabled");
+  const flags = page.locator(".flag-grid button:enabled");
+  const shown = (name) =>
+    page
+      .locator(".mode-switch strong")
+      .getByText(name, { exact: true })
+      .waitFor();
+  const fragment = () => new URL(page.url()).hash;
+
+  await page.goto(file);
+  await guess.waitFor();
+  await guess.fill("Texas");
+  assert.match(await page.locator(".score").textContent(), /1\/50/);
+  await button("Round options").click();
+  await button("Reset").click();
+  await button("Reset round").click();
+
+  // Routes live in the fragment, because a file cannot change its path.
+  await button("Choose game").click();
+  assert.equal(await link("Europe").getAttribute("href"), "#maps/europe");
+  await link("Europe").click();
+  await shown("Europe");
+  await guess.waitFor();
+  assert.equal(fragment(), "#maps/europe");
+  await link("Flags").click();
+  await shown("World flags");
+  assert.equal(fragment(), "#flags/world");
+  assert.equal(await flags.count(), 6);
+  await page.goBack();
+  await shown("Europe");
+  await page.goForward();
+  await shown("World flags");
+  await page.reload();
+  await shown("World flags");
+  await link("Maps").click();
+  await shown("US States");
+  assert.equal(fragment(), "");
+
+  // The link to the flags that older copies used.
+  await page.goto(file + "#flags");
+  await shown("World flags");
+  await button("Round options").click();
+  assert.equal(
+    await page.getByRole("checkbox", { name: "Usage analytics" }).count(),
+    0,
+  );
+  assert.deepEqual(requests, []);
+  assert.deepEqual(errors, []);
+  console.log(
+    "Checked the offline file: maps, flags, fragment routes, history and no network requests.",
+  );
+} finally {
+  await browser.close();
+}
