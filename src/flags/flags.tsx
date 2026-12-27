@@ -700,6 +700,10 @@ function FlagArt({ card, alt = "" }: { card: Card; alt?: string }) {
       style={{ "--ratio": card.aspect } as React.CSSProperties}
     >
       <img src={card.image} alt={alt} draggable={false} />
+      <span
+        className="flag-weave"
+        style={shaped ? { maskImage: `url("${card.image}")` } : undefined}
+      />
     </span>
   );
 }
