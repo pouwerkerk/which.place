@@ -645,6 +645,13 @@ h2 {
 .options .panel-heading {
   margin-bottom: 8px;
 }
+.advance-toggle svg:last-child {
+  margin-left: auto;
+  transition: transform 0.2s var(--ease);
+}
+.advance-toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
 .view-setting {
   border-bottom: 1px solid var(--line);
   padding: 6px 0 16px;
@@ -1175,5 +1182,61 @@ progress::-moz-progress-bar {
   *::backdrop {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+.game-link {
+  margin-left: 20px;
+  gap: 7px;
+  padding: 10px 14px;
+  color: var(--mint);
+  background: #91f5d510;
+  border-radius: 24px;
+}
+@media (max-width: 990px) {
+  .game-link {
+    margin-left: 10px;
+    padding: 9px 11px;
+  }
+}
+@media (max-width: 990px) and (min-width: 851px), (max-width: 680px) {
+  .game-link {
+    position: absolute;
+    top: 58px;
+    left: 0;
+    margin: 0;
+    font-size: 13px;
+    height: 39px;
+  }
+}
+@media (max-width: 460px) {
+  .game-link svg {
+    display: none;
+  }
+}
+@media (max-width: 460px) and (min-height: 571px),
+  (max-width: 559px) and (max-height: 570px) {
+  .mode-switch {
+    left: auto;
+    right: 0;
+    translate: 0;
+    max-width: calc(100% - 68px);
+  }
+  .mode-switch strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-height: 570px) and (max-width: 559px) {
+  .game-link {
+    top: 45px;
+  }
+}
+@media (min-width: 681px) and (max-width: 850px) and (max-height: 570px) {
+  .game-link {
+    position: absolute;
+    top: 48px;
+    left: 0;
+    margin: 0;
   }
 }

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import GAME_MODES from "./game-modes";
 import { Compass, Eye, Lightbulb, Play, RotateCcw } from "lucide-react";
 import type { GameMode, GameRegion, MapView } from "./types";
@@ -27,7 +34,41 @@ function savedView(): MapView {
 const debug = new URLSearchParams(location.search).get("debug") === "true";
 const initialClock: Clock = { elapsed: 0, started: null };
 
+const Flags = lazy(() => import("./flags/flags"));
+
+export type GameProps = {
+  switchGame: () => void;
+  history: ReturnType<typeof useRunHistory>;
+  debug: boolean;
+};
+
 function App() {
+  const [flags, setFlags] = useState(location.hash === "#flags");
+  const history = useRunHistory();
+  useEffect(() => {
+    const sync = () => setFlags(location.hash === "#flags");
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+  function switchGame() {
+    window.history.replaceState(
+      null,
+      "",
+      location.pathname + location.search + (flags ? "" : "#flags"),
+    );
+    setFlags(!flags);
+  }
+  const props = { switchGame, history, debug };
+  return flags ? (
+    <Suspense fallback={<main className="app" aria-busy="true" />}>
+      <Flags {...props} />
+    </Suspense>
+  ) : (
+    <MapGame {...props} />
+  );
+}
+
+function MapGame({ switchGame, history, debug }: GameProps) {
   const [mode, setMode] = useState(GAME_MODES[0]);
   const [requested, requestMode] = useState<typeof mode | null>(mode);
   const [failed, setFailed] = useState<typeof mode | null>(null);
@@ -42,7 +83,6 @@ function App() {
   const [practice, setPractice] = useState(false);
   const [resultRun, setResultRun] = useState<Run | null>(null);
   const finished = resultRun !== null;
-  const history = useRunHistory();
   const [historyFilter, setHistoryFilter] = useState<Run | "all" | null>(null);
   const [feedback, setFeedback] = useState("");
   const [round, setRound] = useState(0);
@@ -50,7 +90,7 @@ function App() {
     region: null,
   });
   const [modal, setModal] = useState<
-    GameRegion | "finish" | "reset" | "switch" | null
+    GameRegion | "finish" | "reset" | "switch" | "flags" | null
   >(null);
   const [nextGame, setNextGame] = useState<{
     mode: GameMode;
@@ -237,7 +277,8 @@ function App() {
     else requestMode(mode);
   }
   function confirm() {
-    if (modal === "finish") finish();
+    if (modal === "flags") switchGame();
+    else if (modal === "finish") finish();
     else if (modal === "reset") reset();
     else if (modal === "switch" && nextGame) {
       setModal(null);
@@ -253,6 +294,9 @@ function App() {
         isLoading={loading}
         practice={practice}
         change={change}
+        switchGame={() =>
+          started && !finished ? setModal("flags") : switchGame()
+        }
       />
       <fieldset
         className="game-controls"
@@ -422,7 +466,13 @@ function App() {
       )}
       {modal && (
         <Modal
-          action={typeof modal === "string" ? modal : "reveal"}
+          action={
+            modal === "flags"
+              ? "switch"
+              : typeof modal === "string"
+                ? modal
+                : "reveal"
+          }
           cancel={() => {
             setModal(null);
             setNextGame(null);

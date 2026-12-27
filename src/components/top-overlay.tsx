@@ -1,35 +1,29 @@
 import { useEffect, useRef, useState } from "react";
-import { BookOpen, Check, ChevronDown, Earth, Map, Timer } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Flag,
+  Earth,
+  Map,
+  Timer,
+} from "lucide-react";
 import GAME_MODES from "../game-modes";
 import type { GameMode } from "../types";
 
 export const mapName = (mode: GameMode) =>
   mode.continent ?? (mode.revealNoun === "states" ? "US States" : "World");
 
-type Props = {
-  mode: GameMode;
-  isLoading: boolean;
-  practice: boolean;
-  change: (mode: GameMode, practice: boolean) => void;
-};
-
-export default function TopOverlay({
-  mode,
-  isLoading,
-  practice,
-  change,
-}: Props) {
-  const [open, setOpen] = useState(false);
-  const [draft, setDraft] = useState(practice);
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const panel = ref.current!;
-    if (open) panel.showModal();
-    else panel.close();
-  }, [open]);
-
+export function Brand({
+  flags,
+  switchGame,
+}: {
+  flags: boolean;
+  switchGame: () => void;
+}) {
+  const Icon = flags ? Earth : Flag;
   return (
-    <header>
+    <>
       <h1 aria-label="which.place">
         <svg
           viewBox="0 0 40 40"
@@ -54,6 +48,41 @@ export default function TopOverlay({
         </svg>
         which<span>.</span>place
       </h1>
+      <button className="game-link" onClick={switchGame}>
+        <Icon size={16} />
+        {flags ? "Maps" : "Flags"}
+      </button>
+    </>
+  );
+}
+
+type Props = {
+  switchGame: () => void;
+  mode: GameMode;
+  isLoading: boolean;
+  practice: boolean;
+  change: (mode: GameMode, practice: boolean) => void;
+};
+
+export default function TopOverlay({
+  mode,
+  isLoading,
+  switchGame,
+  practice,
+  change,
+}: Props) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState(practice);
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const panel = ref.current!;
+    if (open) panel.showModal();
+    else panel.close();
+  }, [open]);
+
+  return (
+    <header>
+      <Brand flags={false} switchGame={switchGame} />
       <button
         className="mode-switch glass"
         aria-label="Choose game"

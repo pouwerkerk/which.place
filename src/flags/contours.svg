@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 480 920" fill="none" stroke="#79aec4" stroke-width=".8">
+  <defs>
+    <path id="line" d="M-220 4C-96 200 33 62 125 194S90 290 87 413s202 66 173 224S44 705 74 881s66 182 58 228"/>
+    <g id="group">
+      <use href="#line"/>
+      <use href="#line" transform="translate(15 -7)"/>
+      <use href="#line" transform="translate(30 -14)"/>
+      <use href="#line" transform="translate(45 -21)"/>
+      <use href="#line" transform="translate(60 -28)"/>
+    </g>
+  </defs>
+  <use href="#group" transform="translate(-150 70)"/>
+  <use href="#group" transform="translate(-75 35)"/>
+  <use href="#group"/>
+  <use href="#group" transform="translate(75 -35)"/>
+  <use href="#group" transform="translate(150 -70)"/>
+</svg>
