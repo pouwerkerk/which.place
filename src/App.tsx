@@ -376,6 +376,7 @@ function App() {
         <div hidden={!loading && (paused || finished)}>
           <GuessOverlay
             key={round}
+            hintLetter={hint ? target?.name[0] : undefined}
             regions={regions}
             all={all}
             disabled={disabled}

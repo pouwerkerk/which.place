@@ -131,7 +131,13 @@ try {
   await page.keyboard.press("Escape");
   await button("Locate a missing place").click();
   await button("First letter").click();
-  assert.match(await status.innerText(), /Starts with/);
+  const letter = (await status.innerText()).match(/Starts with (\p{L})/u)[1];
+  assert.equal(await guess.inputValue(), letter);
+  assert.ok(await guess.evaluate((el) => document.activeElement === el));
+  await page.keyboard.type("xyz");
+  assert.equal(await guess.inputValue(), letter + "xyz");
+  await guess.fill("");
+  assert.equal(await guess.inputValue(), "");
   await button("Reveal place").click();
   await button("Reveal").click();
   await button("List").click();
@@ -292,8 +298,11 @@ try {
   await page.getByRole("dialog", { name: "Reveal this place?" }).waitFor();
   await page.keyboard.press("Escape");
   await page.mouse.click(640, 380);
+  await guess.fill("partial");
   await button("First letter").click();
   assert.match(await status.innerText(), /Starts with/);
+  assert.equal(await guess.inputValue(), "partial");
+  await guess.fill("");
   await button("Reset view").click();
   await button("Zoom in").click();
   await button("Zoom out").click();
