@@ -6,7 +6,8 @@ import countries from "world-countries";
 
 const roster = countries
   .filter((c) => (c.ccn3 || c.cca3 === "UNK") && c.cca3 !== "ATA")
-  .map(({ ccn3, name, region, subregion, area, latlng, unMember }) => ({
+  .map(({ cca2, ccn3, name, region, subregion, area, latlng, unMember }) => ({
+    cca2,
     ccn3: ccn3 || "XK",
     region,
     subregion,
