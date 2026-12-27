@@ -30,7 +30,7 @@ npm test
 npm run test:browser
 ```
 
-The data tests check the answer index, camera framing and tile inventory. The browser test runs a production build, starts a temporary local preview and drives Chrome with Playwright. It uses installed Chrome by default. Set BROWSER=chromium to use a Playwright Chromium installation.
+The data tests check flag sets and choices, the answer index, camera framing and tile inventory. The browser test runs a production build, starts a temporary local preview and drives Chrome with Playwright. It uses installed Chrome by default. Set BROWSER=chromium to use a Playwright Chromium installation.
 
 - `npm run build` type-checks and builds the web app in `dist`. The Pages workflow publishes this directory.
 - `npm run preview` serves that build locally.
@@ -40,6 +40,10 @@ The data tests check the answer index, camera framing and tile inventory. The br
 ## Geography
 
 [US Atlas](https://github.com/topojson/us-atlas) supplies 10m state boundaries. DC and the five included territories are bonuses. [World Atlas](https://github.com/topojson/world-atlas) supplies 50m country boundaries. Vite extracts a compact roster from [world-countries](https://github.com/mledoze/countries) (ODbL). The game uses the installed dataset’s `unMember` flag as a scoring convention, with 194 required entries including Vatican City. Other entries are bonuses and Antarctica is excluded. Check `vite.config.ts` and `src/loaders/world-countries.ts` for the exact rules. Small places and entries without polygons have point markers.
+
+### Flag artwork
+
+World and continent quizzes use the same 194 required entries as the maps, without bonuses. [Hata](https://github.com/johnmorrisdotca/hata) provides the SVGs at their original proportions and the US and Canadian subdivision names. Vite bundles the images locally. See [the source and licence manifest](https://github.com/johnmorrisdotca/hata/blob/main/docs/provenance.md) for individual credits, including [Oman](https://commons.wikimedia.org/wiki/File:Flag_of_Oman.svg) under [OGL-Om 1.0](https://www.oman.om/en/home-footer-level/faq/open-government-licence-oman).
 
 ## Flat map
 

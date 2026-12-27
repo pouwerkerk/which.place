@@ -25,6 +25,34 @@ try {
     "/src/utils/run-history.ts",
   );
   const required = states.filter((r) => !r.optional);
+  const { deck, choices, shuffle } =
+    await server.ssrLoadModule("/src/flags/deck.ts");
+  const { scopes } = await server.ssrLoadModule("/src/flags/modes.ts");
+  const flagDecks = scopes.map(deck);
+  const world = flagDecks[0];
+  const byName = (list) => list.map((c) => c.name).sort();
+  assert.deepEqual(byName(world), byName(countries.filter((c) => !c.optional)));
+  const flagAnswers = indexAnswers(world).names;
+  assert.equal(flagAnswers.get(normalize("cote d'ivoire")).id, "CI");
+  assert.equal(flagAnswers.get(normalize("U.K.")).id, "GB");
+  assert.deepEqual(byName(flagDecks.slice(1, 7).flat()), byName(world));
+  assert.deepEqual(byName(flagDecks[7]), byName(required));
+  assert.equal(flagDecks[8].length, 13);
+  for (const pool of flagDecks) {
+    assert.deepEqual(byName(shuffle(pool)), byName(pool));
+    const { names } = indexAnswers(pool);
+    for (const card of pool) {
+      assert.equal(names.get(normalize(card.name)), card);
+      assert.ok(card.aspect > 0, card.name);
+      assert.ok(
+        card.image.endsWith("/" + card.id.toLowerCase() + ".svg"),
+        card.name,
+      );
+      const options = choices(card, pool);
+      assert.equal(new Set(options.map((c) => c.id)).size, 6);
+      assert.ok(options.includes(card));
+    }
+  }
   const complete = scoreRun(
     modes[0].id,
     states,
@@ -242,7 +270,7 @@ try {
     }
   }
   console.log(
-    "Checked run comparisons, answers, borders, regional lighting and camera limits, camera framing, tile selection and all 360 terrain files.",
+    "Checked flag decks, run comparisons, answers, borders, regional lighting and camera limits, camera framing, tile selection and all 360 terrain files.",
   );
 } finally {
   await server.close();

@@ -3,6 +3,7 @@ const COUNTRY_ALIASES: Record<string, string[]> = {
   "178": ["Republic of Congo", "Congo Brazzaville"],
   "784": ["UAE"],
   "792": ["Turkey"],
+  "384": ["Côte d’Ivoire"],
   "132": ["Cabo Verde"],
   "270": ["The Gambia"],
   "748": ["Swaziland"],
