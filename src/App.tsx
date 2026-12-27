@@ -14,7 +14,7 @@ import ProgressCard from "./components/progress-card";
 import RunHistory, { RunComparison } from "./components/run-history";
 import { scoreRun, type Run } from "./utils/run-history";
 import { useRunHistory } from "./utils/use-run-history";
-import { useRoundAnalytics } from "./utils/analytics";
+import { capturePageView, useRoundAnalytics } from "./utils/analytics";
 import TimerCard, { Clock, formatTime, stop } from "./components/timer-card";
 import GuessOverlay from "./components/guess-overlay";
 import Modal from "./components/modal";
@@ -45,6 +45,9 @@ export type GameProps = {
 
 function App() {
   const [flags, setFlags] = useState(location.hash === "#flags");
+  useEffect(() => {
+    capturePageView(flags ? "flags" : "map");
+  }, [flags]);
   const history = useRunHistory();
   useEffect(() => {
     const sync = () => setFlags(location.hash === "#flags");

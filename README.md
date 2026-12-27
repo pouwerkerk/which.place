@@ -32,9 +32,9 @@ Finishing a played round saves its unique ID, finish date, game, mode, score tot
 
 ## Optional analytics
 
-The game runs without a PostHog account or any environment variables. A configured site offers **Round options → Share game stats**, off by default. Turning it on stores a local preference and applies to new rounds. Turning it off stops future events. Local scores work independently.
+The game runs without a PostHog account or any environment variables. Configured deployments automatically report page views, load times and round statistics to help improve the game. No prompt or setup is required from players. Turning off **Round options → Usage analytics** stops future events across games and saves `which.place.analytics=off` locally. Turning it back on removes that preference. Local scores work independently.
 
-Development, debug mode, the standalone offline build and other origins hide the setting and send no events. On a configured site, **Share game stats** stays visible but disabled when the browser sends Do Not Track or Global Privacy Control. The menu names the active signals. They override any saved opt-in. There is no analytics SDK, session replay, automatic click capture or tracking cookie.
+Development, debug mode, the standalone offline build and other origins hide the setting and send no events. Do Not Track and Global Privacy Control disable all reporting and the menu explains why. If the preference cannot be read, reporting stops. There is no analytics SDK, session replay, automatic click capture or tracking cookie.
 
 ### Configure a deployment
 
@@ -51,20 +51,21 @@ Development, debug mode, the standalone offline build and other origins hide the
 
 ### Events and reporting
 
-Events include the game, selected region, play style and round kind. The region describes the quiz, not the player's location. The game sends no guesses, individual place IDs, saved run IDs, history, page URLs or referrer. It disables PostHog person profiles and GeoIP enrichment for these [capture events](https://posthog.com/docs/api/capture).
+All events include the game. Gameplay events add the selected quiz region, play style and round kind. The game sends no guesses, individual place IDs, round identifiers, saved history, raw URLs, query strings or referrer. It disables PostHog person profiles and GeoIP enrichment for these [capture events](https://posthog.com/docs/api/capture).
 
 | Event | Trigger and fields |
 | --- | --- |
-| `game_ready` | Once per page load with prior consent. Milliseconds to the first game's controls and the first HTML byte (`controls_ms`, `ttfb_ms`). Images may still be loading. |
+| `$pageview` | Once on arrival and when switching between Maps and Flags. The reported URL is built from the configured origin and either `/` or `/#flags`. |
+| `game_ready` | Once per page load. Milliseconds to the first game's controls and the first HTML byte (`controls_ms`, `ttfb_ms`), rounded to 100 ms. Images may still be loading. |
 | `round_started` | Start the clock, answer or reveal a map place, or begin typing, answering or skipping flags. Pauses, further skips and view changes keep the same round. |
-| `round_finished` | Finish manually or reach the end. Includes `completed`, `total`, `found`, `bonus`, `revealed` and `elapsed_ms` (null for practice). Revealed counts wrong answers for flags. Resetting or leaving a game sends no finish. |
+| `round_finished` | Finish manually or reach the end. Includes `completed`, `total`, `found`, `bonus`, `revealed` and `elapsed_ms` (rounded to seconds, null for practice). Revealed counts wrong answers for flags. Resetting or leaving a game sends no finish. |
 | `retry_requested` | Choose to practice missed places. The next round has kind `retry`. |
 
-Filter reports by `app = which.place`. PostHog uses the request IP address, browser user agent and host to generate a daily ID. The game stores only the sharing preference for analytics. Players who enabled the earlier round-only reporting need to opt in again.
+Filter reports by `app = which.place`. PostHog uses the request IP address, browser user agent and host to generate a daily ID. Events can be linked within a day. Review disclosure, access, retention and applicable consent requirements before enabling automatic collection. If your deployment requires prior permission, leave the analytics variables unset.
 
-For approximate daily active players, count unique users with a `round_started` event each day. Daily IDs rotate, so monthly unique counts can count returning players repeatedly. Network or browser changes can also split a player, and players sharing a network and browser configuration can be grouped together. Reports cover only players who opted in and whose browser delivered events.
+For approximate daily visitors, count unique users with a `$pageview` event each day. For daily active players, use `round_started`. Daily IDs rotate, so monthly unique counts can count returning players repeatedly. Network or browser changes can also split a player, and players sharing a network and browser configuration can be grouped together.
 
-For round completion, match `round_started` to `round_finished` with `completed = true` using the same `round_id`. This random ID is independent of the local run history. A retry request belongs to the finished round and the next round gets a new ID. Readiness has no round ID.
+Compare total starts, completed finishes and retry requests by game and style. These are independent counts. They cannot reconstruct an individual round, and some events may be blocked or fall outside the reporting window.
 
 Run `npm run test:analytics` to exercise a configured production build with a fake token and intercepted requests. It needs no account and sends no events to PostHog.
 
