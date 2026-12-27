@@ -220,6 +220,24 @@ try {
     await button("Reset view").click({ trial: true });
     await button("List").click({ trial: true });
   }
+  await page.setViewportSize({ width: 320, height: 568 });
+  const footer = page.getByRole("contentinfo");
+  const privacy = footer.getByRole("button", { name: "Privacy" });
+  await privacy.click();
+  const dialog = page.getByRole("dialog", { name: "Privacy" });
+  assert.match(await dialog.innerText(), /Analytics is off/);
+  await page.keyboard.press("Escape");
+  await dialog.waitFor({ state: "hidden" });
+  assert.ok(await privacy.evaluate((el) => document.activeElement === el));
+  for (const [name, href] of [
+    ["Pieter Ouwerkerk", "https://pieter.is"],
+    ["View on GitHub", "https://github.com/pouwerkerk/which.place"],
+  ]) {
+    const link = footer.getByRole("link", { name });
+    assert.equal(await link.getAttribute("href"), href);
+    assert.equal(await link.getAttribute("target"), "_blank");
+    await link.click({ trial: true });
+  }
   await page.setViewportSize({ width: 390, height: 844 });
   await button("List").click();
   await page.locator(".region-toggle").first().click();
