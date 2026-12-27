@@ -645,6 +645,13 @@ h2 {
 .options .panel-heading {
   margin-bottom: 8px;
 }
+.advance-toggle svg:last-child {
+  margin-left: auto;
+  transition: transform 0.2s var(--ease);
+}
+.advance-toggle[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
 .view-setting {
   border-bottom: 1px solid var(--line);
   padding: 6px 0 16px;

@@ -10,6 +10,8 @@ import {
   X,
   CircleHelp,
   History,
+  Timer,
+  ChevronDown,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -33,8 +35,10 @@ export function formatTime(ms: number) {
 
 type Props = {
   showHistory: () => void;
-  view: MapView;
-  changeView: (view: MapView) => void;
+  view?: MapView;
+  changeView?: (view: MapView) => void;
+  instructions?: React.ReactNode;
+  advanceSettings?: React.ReactNode;
   clock: Clock;
   practice: boolean;
   finished: boolean;
@@ -45,6 +49,8 @@ type Props = {
 
 export default function TimerCard({
   showHistory,
+  instructions,
+  advanceSettings,
   view,
   changeView,
   clock,
@@ -64,7 +70,9 @@ export default function TimerCard({
     clock.elapsed +
     (clock.started === null ? 0 : Math.max(0, now - clock.started));
   const menu = useRef<HTMLDialogElement>(null);
-  const [help, setHelp] = useState(false);
+  const [section, setSection] = useState<"help" | "advance" | null>(null);
+  const help = section === "help";
+  const expanded = section === "advance";
   const running = clock.started !== null;
   const label = running ? "Pause" : clock.elapsed ? "Resume" : "Start";
   return (
@@ -91,7 +99,7 @@ export default function TimerCard({
         aria-label="Round options"
         title="Round options"
         onClick={() => {
-          setHelp(false);
+          setSection(null);
           menu.current?.showModal();
         }}
       >
@@ -118,51 +126,72 @@ export default function TimerCard({
           </div>
           {help ? (
             <div className="help">
-              <p>
-                Type a name to mark it on Earth. If the name could be longer,
-                press Enter to accept it.
-              </p>
-              <p>
-                Drag with one finger to move. Pinch or use the mouse wheel to
-                zoom. Select a place for a clue. Reveals are counted separately.
-              </p>
-              <p>
-                Open your score to revisit places. Finish the round to practice
-                just the ones you missed.
-              </p>
+              {instructions ?? (
+                <>
+                  <p>
+                    Type a name to mark it on Earth. If the name could be
+                    longer, press Enter to accept it.
+                  </p>
+                  <p>
+                    Drag with one finger to move. Pinch or use the mouse wheel
+                    to zoom. Select a place for a clue. Reveals are counted
+                    separately.
+                  </p>
+                  <p>
+                    Open your score to revisit places. Finish the round to
+                    practice just the ones you missed.
+                  </p>
+                </>
+              )}
               <button className="primary" onClick={() => menu.current?.close()}>
                 Got it
               </button>
             </div>
           ) : (
             <>
-              <div className="view-setting">
-                <strong id="view-label">Map view</strong>
-                <div
-                  className="segments"
-                  role="group"
-                  aria-labelledby="view-label"
-                  data-flat={view === "flat"}
-                >
-                  {(["globe", "flat"] as const).map((option) => (
-                    <button
-                      key={option}
-                      aria-pressed={view === option}
-                      onClick={() => {
-                        menu.current?.close();
-                        changeView(option);
-                      }}
-                    >
-                      {option === "globe" ? (
-                        <Globe size={17} />
-                      ) : (
-                        <Map size={17} />
-                      )}
-                      {option === "globe" ? "Globe" : "Flat map"}
-                    </button>
-                  ))}
+              {advanceSettings && (
+                <>
+                  <button
+                    className="advance-toggle"
+                    aria-expanded={expanded}
+                    onClick={() => setSection(expanded ? null : "advance")}
+                  >
+                    <Timer size={18} />
+                    Auto-advance
+                    <ChevronDown size={16} />
+                  </button>
+                  {expanded && advanceSettings}
+                </>
+              )}
+              {changeView && (
+                <div className="view-setting">
+                  <strong id="view-label">Map view</strong>
+                  <div
+                    className="segments"
+                    role="group"
+                    aria-labelledby="view-label"
+                    data-flat={view === "flat"}
+                  >
+                    {(["globe", "flat"] as const).map((option) => (
+                      <button
+                        key={option}
+                        aria-pressed={view === option}
+                        onClick={() => {
+                          menu.current?.close();
+                          changeView(option);
+                        }}
+                      >
+                        {option === "globe" ? (
+                          <Globe size={17} />
+                        ) : (
+                          <Map size={17} />
+                        )}
+                        {option === "globe" ? "Globe" : "Flat map"}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
               <button
                 aria-haspopup="dialog"
                 onClick={() => {
@@ -173,7 +202,7 @@ export default function TimerCard({
                 <History size={18} />
                 Run history
               </button>
-              <button onClick={() => setHelp(true)}>
+              <button onClick={() => setSection("help")}>
                 <CircleHelp size={18} />
                 How to play
               </button>

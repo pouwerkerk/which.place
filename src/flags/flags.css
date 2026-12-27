@@ -1,0 +1,34 @@
+.advance-setting {
+  display: grid;
+  gap: 7px;
+  padding: 6px 4px 16px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 700;
+}
+.advance-setting label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.advance-setting span {
+  position: relative;
+}
+.advance-setting select {
+  appearance: none;
+  background: #07132299;
+  color: var(--mint);
+  padding: 10px 32px 10px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.advance-setting svg {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  color: var(--mint);
+}
