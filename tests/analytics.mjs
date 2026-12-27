@@ -24,6 +24,7 @@ try {
     args: ["--enable-unsafe-swiftshader"],
   });
   const page = await browser.newPage({ reducedMotion: "reduce" });
+  const userAgent = await page.evaluate(() => navigator.userAgent);
   page.setDefaultTimeout(8000);
   const events = [];
   const errors = [];
@@ -72,6 +73,14 @@ try {
     assert.deepEqual(errors, []);
     for (const event of events) {
       assert.equal(event.api_key, token);
+      assert.equal(event.distinct_id, "$posthog_cookieless");
+      assert.equal(new Date(event.timestamp).toISOString(), event.timestamp);
+      assert.equal(event.properties.$cookieless_mode, true);
+      assert.equal(event.properties.$host, new URL(origin).host);
+      assert.equal(event.properties.$raw_user_agent, userAgent);
+      if (event.event === "game_ready")
+        assert.ok(!("round_id" in event.properties));
+      else assert.match(event.properties.round_id, /^[\da-f-]{36}$/);
       assert.equal(event.properties.app, "which.place");
       assert.equal(event.properties.$process_person_profile, false);
       assert.equal(event.properties.$geoip_disable, true);
@@ -80,8 +89,13 @@ try {
         "distinct_id",
         "event",
         "properties",
+        "timestamp",
       ]);
       const allowed = [
+        "$cookieless_mode",
+        "$host",
+        "$raw_user_agent",
+        "round_id",
         "app",
         "game",
         "style",
@@ -113,6 +127,11 @@ try {
     retry = "retry_requested";
   const guess = page.locator("#guess:enabled");
   await page.goto(origin);
+  // A previous opt-in only covered per-round IDs.
+  await page.evaluate(() =>
+    localStorage.setItem("which.place.analytics.v1", "yes"),
+  );
+  await page.reload();
   await guess.fill("Texas");
   await finish();
   await page.locator(".drawer[open]").waitFor();
@@ -138,9 +157,12 @@ try {
   assert.equal(events[1].properties.kind, "timed");
   assert.equal(events[2].properties.found, 2);
   assert.equal(events[2].properties.completed, false);
-  assert.equal(events[3].distinct_id, events[1].distinct_id);
+  const roundId = (index) => events[index].properties.round_id;
+  assert.equal(roundId(2), roundId(1));
+  assert.equal(roundId(3), roundId(1));
   assert.equal(events[4].properties.kind, "retry");
-  assert.notEqual(events[4].distinct_id, events[1].distinct_id);
+  assert.notEqual(roundId(4), roundId(1));
+  assert.equal(roundId(5), roundId(4));
   assert.equal(events[5].properties.total, 48);
 
   events.length = 0;
@@ -189,8 +211,9 @@ try {
   assert.equal(events[5].properties.total, run.total);
   assert.equal(events[5].properties.found, run.found);
   assert.equal(events[5].properties.revealed, run.revealed);
-  assert.equal(events[5].distinct_id, events[4].distinct_id);
-  assert.notEqual(events[5].distinct_id, run.id);
+  assert.equal(roundId(5), roundId(4));
+  assert.notEqual(roundId(5), roundId(1));
+  assert.notEqual(roundId(5), run.id);
   assert.ok(!JSON.stringify(events).includes("never-send"));
 
   events.length = 0;
@@ -201,7 +224,7 @@ try {
   await checkEvents();
   // Even previously saved consent cannot enable analytics on a fork or in debug.
   await page.addInitScript(() =>
-    localStorage.setItem("which.place.analytics.v1", "yes"),
+    localStorage.setItem("which.place.analytics.v2", "yes"),
   );
   await page.addInitScript(() => {
     if (location.search === "?gpc")

@@ -29,8 +29,9 @@ export default function AnalyticsSetting() {
         id="analytics-info"
         className="text-xs leading-relaxed text-[var(--muted)]"
       >
-        Share load times, game modes, scores and retries with PostHog. Your
-        guesses stay on this device. You can turn sharing off at any time.
+        Share load times, game modes, scores and retries with PostHog. It uses
+        your IP address and browser details to count players with a daily ID.
+        Guesses stay on this device. Turn sharing off anytime.
       </div>
       {failed && (
         <div role="status" className="mt-2 text-xs">
