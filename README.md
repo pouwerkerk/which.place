@@ -87,6 +87,15 @@ The data tests check flag sets and choices, the answer index, camera framing and
 - `npm run offline` creates a separate, self-contained `dist/Which Place.html` for offline play. It embeds the flags and all levels of terrain. A new web build clears this file.
 - Add `?debug=true` to show answer toggles.
 
+## Third-party credits
+
+See [third-party credits](THIRD_PARTY.md) for data, artwork and software sources.
+After `npm ci`, `npm run build` collects license texts and credits in
+`dist/third-party-notices.txt`. Distribute this file with the site. The standalone
+build embeds the notices in the HTML source under `id="third-party-notices"`.
+After running `npm run build` and then `npm run offline`, run
+`node tests/notices.mjs` to verify both outputs.
+
 ## Geography
 
 [US Atlas](https://github.com/topojson/us-atlas) supplies 10m state boundaries. DC and the five included territories are bonuses. [World Atlas](https://github.com/topojson/world-atlas) supplies 50m country boundaries. Vite extracts a compact roster from [world-countries](https://github.com/mledoze/countries) (ODbL). The game uses the installed dataset’s `unMember` flag as a scoring convention, with 194 required entries including Vatican City. Other entries are bonuses and Antarctica is excluded. Check `vite.config.ts` and `src/loaders/world-countries.ts` for the exact rules. Small places and entries without polygons have point markers.

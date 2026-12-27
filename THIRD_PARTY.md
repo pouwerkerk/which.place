@@ -1,0 +1,67 @@
+# Which Place third-party credits
+
+These notices describe third-party materials used by Which Place. Each retains
+its own terms. Credits do not imply endorsement.
+
+## Maps and country data
+
+- [US Atlas](https://github.com/topojson/us-atlas) supplies state boundaries
+  from the [US Census Bureau's 2017 cartographic boundary files](https://www.census.gov/geographies/mapping-files/time-series/geo/carto-boundary-file.html).
+  [World Atlas](https://github.com/topojson/world-atlas) supplies country
+  boundaries from Natural Earth. Both TopoJSON packages credit Michael Bostock
+  and include the ISC license.
+- The country roster contains information from
+  [world-countries](https://github.com/mledoze/countries) by Mohammed Le Doze
+  and contributors, available under the
+  [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+  To reproduce the compact roster from [the source data](https://unpkg.com/world-countries@5.1.0/countries.json),
+  exclude ATA and entries without a numeric code except UNK, which uses XK.
+  Keep `cca2`, `ccn3`, `name.common`, `name.official`, `region`, `subregion`,
+  `area`, `latlng` and `unMember`. The game groups American countries in the
+  South America subregion separately from the remainder of the Americas.
+  Flag artwork comes from a separate source.
+
+## Terrain and sky
+
+- Tom Patterson, Nathaniel Vaughn Kelso and the other contributors to
+  [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) supply
+  public-domain map data. The overview and preview use Incarta's conversion of
+  [Natural Earth I at 1:50m](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/).
+  The detail tiles are cropped, resampled and color-adjusted from
+  [Natural Earth I at 1:10m](https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-1/).
+- The sky texture combines processed grayscale versions of NASA Earth
+  Observatory's [2016 Black Marble night lights](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/)
+  and the [Blue Marble cloud composite](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/)
+  by Reto Stöckli, NASA Goddard Space Flight Center. See
+  [NASA's image and media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/).
+
+## Flags
+
+John Morris's [Hata](https://github.com/johnmorrisdotca/hata) supplies the flag
+SVGs and subdivision names. Its MIT license covers the library. The drawings
+have individual terms and some national symbols have separate usage restrictions.
+The installed package's [manifest](https://unpkg.com/@johnmorrisdotca/hata@1.37.0/dist/manifest.json)
+and [notices](https://unpkg.com/@johnmorrisdotca/hata@1.37.0/NOTICE.md) identify
+the source, artist and terms for each drawing. The game adds texture and shadows
+with CSS.
+
+- [Oman, via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Oman.svg).
+  The file history credits the contributors. Hata identifies a vectorization
+  from qanoon.om and cites the [Oman Open Government Licence 1.0](https://www.oman.om/en/home-footer-level/faq/open-government-licence-oman).
+  Its notice flags uncertainty about coverage of the emblem and the source.
+- [Mississippi, via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Mississippi.svg).
+  Hata records permission for free use and credits Rocky Vaughn, Sue Anna Joe,
+  Dominique Pugh, Clay Moss, Kara Giles, Micah Whitson and the Mississippi
+  Department of Archives and History.
+
+## Fonts, icons and software
+
+[Manrope](https://github.com/googlefonts/manrope) and
+[Fraunces](https://github.com/undercasetype/Fraunces) come from Fontsource
+under the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-license-official-text/).
+The [Lucide](https://lucide.dev/license) package includes ISC notices for Lucide
+and MIT notices for Feather-derived icons.
+
+The game distribution includes notices from the installed production
+dependency tree and Tailwind CSS. The list can include packages that the
+bundler removes from the final game.

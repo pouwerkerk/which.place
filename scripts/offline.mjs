@@ -2,6 +2,7 @@
 // Keep this separate from the web build, where terrain is fetched on demand.
 import { readFile, readdir, writeFile, mkdir } from "node:fs/promises";
 import { build } from "vite";
+import { thirdPartyNotices } from "./notices.mjs";
 
 const { output } = await build({
   publicDir: false,
@@ -39,6 +40,9 @@ for (const file of files.sort()) {
   );
 }
 
+const notices = (await thirdPartyNotices())
+  .replaceAll("&", "&amp;")
+  .replaceAll("<", "&lt;");
 await mkdir("dist", { recursive: true });
 await writeFile(
   "dist/Which Place.html",
@@ -50,6 +54,7 @@ await writeFile(
 <style>${css}</style>
 </head>
 <body><div id="root"></div>
+<template id="third-party-notices">${notices}</template>
 ${images.join("\n")}
 <script type="module">${js.replaceAll("</script", "<\\/script")}</script>
 </body></html>`,
