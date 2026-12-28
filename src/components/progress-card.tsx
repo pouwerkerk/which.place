@@ -1,5 +1,6 @@
 import { Check, ChevronRight, Eye, ListCheck, MapPin, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import ScrollFade from "./scroll-fade";
 import { formatTime } from "./timer-card";
 import type { GameRegion } from "../types";
 
@@ -120,7 +121,7 @@ export default function ProgressCard({
               </button>
             </div>
           )}
-          <ul className="places">
+          <ScrollFade as="ul" className="places">
             {!items.length && (
               <li className="empty">
                 <MapPin size={26} />
@@ -159,7 +160,7 @@ export default function ProgressCard({
                 </button>
               </li>
             ))}
-          </ul>
+          </ScrollFade>
           {!finished && (
             <button
               className="secondary"

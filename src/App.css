@@ -631,7 +631,7 @@ dialog.about {
   text-align: left;
 }
 .panel .quiz-links {
-  margin-top: 24px;
+  margin-top: 0;
 }
 .quiz-links h2 {
   font:
@@ -670,6 +670,25 @@ dialog.about {
 .options .panel {
   max-height: calc(100dvh - var(--top) - 84px);
 }
+.scroll-fade {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-bottom: min(64px, 33%);
+  mask-image: linear-gradient(
+    #000 calc(100% - var(--scroll-fade, 0px)),
+    transparent
+  );
+}
+:is(.picker, .options, .about) .panel {
+  display: flex;
+  flex-direction: column;
+}
+:is(.picker, .options, .about) .panel > :not(.scroll-fade) {
+  flex-shrink: 0;
+}
+:is(.picker, .options, .about) .scroll-fade {
+  min-height: 80px;
+}
 .picker p {
   font-size: 13px;
   text-align: center;
@@ -680,7 +699,7 @@ dialog.about {
   padding-top: 8px;
 }
 .maps a,
-.options .panel > button,
+.option-list > div > button,
 .region-toggle {
   display: flex;
   width: 100%;
@@ -698,7 +717,7 @@ dialog.about {
   margin-left: auto;
 }
 .maps a svg:first-child,
-.options .panel > button svg {
+.option-list > div > button svg {
   color: #a5bece;
 }
 .segments {
@@ -809,7 +828,6 @@ dialog.about {
 }
 .drawer .places {
   flex-shrink: 1;
-  overflow: auto;
   min-height: 60px;
   margin: 10px 0;
 }
@@ -926,8 +944,6 @@ progress::-moz-progress-bar {
   color: var(--mint);
 }
 .runs {
-  overflow: auto;
-  overscroll-behavior: contain;
   min-height: 100px;
   max-height: 52dvh;
   font-variant-numeric: tabular-nums;
@@ -1432,7 +1448,7 @@ progress::-moz-progress-bar {
 }
 
 @media not all and (any-pointer: coarse) {
-  .options .panel > .mobile-nav {
+  .option-list > div > .mobile-nav {
     display: none;
   }
 }

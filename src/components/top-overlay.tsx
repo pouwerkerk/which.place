@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import ScrollFade from "./scroll-fade";
 import {
   BookOpen,
   Check,
@@ -117,7 +118,7 @@ export default function TopOverlay({
                 ? "Explore with hints and no clock."
                 : "Start the clock with your first answer."}
           </p>
-          <div className="maps">
+          <ScrollFade className="maps">
             {GAME_MODES.map((item, i) => (
               <a
                 key={item.id}
@@ -141,7 +142,7 @@ export default function TopOverlay({
                 {item === mode && <Check size={17} />}
               </a>
             ))}
-          </div>
+          </ScrollFade>
         </div>
       </dialog>
     </header>

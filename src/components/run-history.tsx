@@ -1,5 +1,6 @@
 import { ChevronDown, ChevronRight, History, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import ScrollFade from "./scroll-fade";
 import { flagModes } from "../flags/modes";
 import GAME_MODES, { mapName } from "../game-modes";
 import { compareRun, historyLimit, type Run } from "../utils/run-history";
@@ -230,7 +231,7 @@ export default function RunHistory({
             {!matches.length ? (
               <p>No runs for this map and mode yet.</p>
             ) : (
-              <ol className="runs" key={map + kind}>
+              <ScrollFade as="ol" className="runs" key={map + kind}>
                 {matches.map((run, i) => {
                   const { title, detail } = comparison(
                     run,
@@ -271,7 +272,7 @@ export default function RunHistory({
                     </li>
                   );
                 })}
-              </ol>
+              </ScrollFade>
             )}
             <div className="history-footer">
               <small>
