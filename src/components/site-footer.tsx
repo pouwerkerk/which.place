@@ -87,6 +87,7 @@ export default function SiteFooter({
       </dialog>
       <dialog
         ref={privacy}
+        className="privacy"
         aria-labelledby="privacy-title"
         onClick={(event) => {
           if (event.target === event.currentTarget) event.currentTarget.close();
@@ -103,27 +104,36 @@ export default function SiteFooter({
               <X size={18} />
             </button>
           </div>
-          <p>
-            Your settings and run history are saved in this browser. Turning
-            off analytics stops future reports and keeps your scores intact.
-          </p>
-          <p>
-            The home page opens the map you played last or, on a first visit,
-            the one for your time zone. Your browser makes that choice and
-            sends the time zone nowhere.
-          </p>
           {analyticsAvailable ? (
             <>
               <p>
-                We send PostHog page views, game modes and quiz regions to see
-                what people play. Load times help us spot delays. Scores,
-                round times and retries help us tune the difficulty.
+                Analytics starts with your first page view unless you or your
+                browser turn it off. Turning it off stops future reports and
+                keeps your scores intact.
               </p>
               <AnalyticsSetting />
+              <p>
+                <strong>What we collect</strong> Page views, quiz regions and
+                game modes tell us what people play. Load times help us spot
+                delays. Round starts, scores, times and retries help us adjust
+                difficulty.
+              </p>
+              <p>
+                <strong>How long we keep it</strong> PostHog processes reports
+                for which.place in the US and links them with an ID that
+                changes daily. Our retention period is one month. PostHog
+                deletes older reports once a month, so some may stay up to
+                about a month longer.
+              </p>
             </>
           ) : (
             <p>Analytics is off here. No game data is sent to PostHog.</p>
           )}
+          <p>
+            <strong>On this device</strong> Your browser saves your settings
+            and run history. It opens your last map or uses your time zone to
+            pick the first one. Your time zone stays on this device.
+          </p>
         </div>
       </dialog>
     </>
