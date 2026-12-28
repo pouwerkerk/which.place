@@ -56,7 +56,9 @@ Finishing a played round saves its unique ID, finish date, game, mode, score tot
 
 ## Optional analytics
 
-The game runs without a PostHog account or any environment variables. Configured deployments automatically report page views, load times and round statistics to help improve the game. No prompt or setup is required from players. Turning off **Round options → Usage analytics** stops future events across games and saves `which.place.analytics=off` locally. Turning it back on removes that preference. Local scores work independently.
+The game runs without a PostHog account or any environment variables. Configured deployments automatically report page views, load times and round statistics to help improve the game. No prompt or setup is required from players. Turn off **Usage analytics** in **Privacy** or **Round options** to stop future reports immediately. This does not erase past reports or change local scores.
+
+The game saves `which.place.analytics=off` in local storage across tabs. If the browser refuses the write, the game tries session storage so the choice survives reloads in this tab. If neither write succeeds, reporting stops for the current page and the switch warns that reloading may turn it back on. Turning analytics back on clears the saved preference without replaying missed events.
 
 Development, debug mode, the standalone offline build and other origins hide the setting and send no events. Do Not Track and Global Privacy Control disable all reporting and the menu explains why. If the preference cannot be read, reporting stops. There is no analytics SDK, session replay, automatic click capture or tracking cookie.
 
