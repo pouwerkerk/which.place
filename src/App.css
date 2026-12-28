@@ -345,22 +345,36 @@ header dialog {
 }
 .browse-places {
   display: flex;
-  align-items: center;
-  padding-right: 7px;
+  align-self: stretch;
   color: var(--mint);
 }
 .browse-places::before {
   content: "";
   width: 1px;
   height: 22px;
-  margin-right: 5px;
+  align-self: center;
   background: var(--line);
 }
 .browse-places button {
+  box-sizing: content-box;
   width: 36px;
-  height: 42px;
-  border-radius: 22px;
+  border-radius: 0;
   touch-action: manipulation;
+}
+.browse-places button:first-child {
+  padding-left: 5px;
+}
+.browse-places button:last-child {
+  padding-right: 7px;
+  border-radius: 0 36px 36px 0;
+}
+/* Keep the highlight flush with the pill while the chevron presses in. */
+.browse-places button:active:enabled {
+  transform: none;
+  background-color: #a6d2ff26;
+}
+.browse-places button:active svg {
+  transform: scale(0.9);
 }
 .meter {
   position: relative;
@@ -1218,15 +1232,14 @@ progress::-moz-progress-bar {
     gap: 6px;
     height: 40px;
   }
-  .browse-places {
-    padding-right: 2px;
-  }
-  .browse-places::before {
-    margin-right: 2px;
-  }
   .browse-places button {
     width: 33px;
-    height: 39px;
+  }
+  .browse-places button:first-child {
+    padding-left: 2px;
+  }
+  .browse-places button:last-child {
+    padding-right: 2px;
   }
   .meter {
     width: 31px;
