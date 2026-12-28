@@ -1,48 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import ScrollFade from "../../components/scroll-fade";
-import {
-  BookOpen,
-  Check,
-  ChevronDown,
-  Flag,
-  Earth,
-  Map,
-  Timer,
-} from "lucide-react";
-import logo from "../../components/which-place.webp?url";
+import { BookOpen, Check, ChevronDown, Earth, Map, Timer } from "lucide-react";
+import { Brand } from "../../components/brand";
 import GAME_MODES, { mapName } from "./modes";
-import { flagRoutes, followInPage, home, href, mapRoutes } from "../../navigation/site";
+import { followInPage, href, mapRoutes } from "../../navigation/site";
 import type { GameMode } from "../../types";
-
-export function Brand({
-  flags,
-  switchGame,
-}: {
-  flags: boolean;
-  switchGame?: () => void;
-}) {
-  const Icon = flags ? Earth : Flag;
-  return (
-    <>
-      <img
-        className="brand"
-        src={logo}
-        alt="which.place"
-        width={128}
-        height={64}
-        draggable={false}
-      />
-      <a
-        className="button game-link"
-        href={href(flags ? home() : flagRoutes[0])}
-        onClick={switchGame && ((event) => followInPage(event, switchGame))}
-      >
-        <Icon size={16} />
-        {flags ? "Maps" : "Flags"}
-      </a>
-    </>
-  );
-}
 
 type Props = {
   open: boolean;

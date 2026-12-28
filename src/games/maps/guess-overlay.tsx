@@ -1,12 +1,8 @@
 import { ArrowRight, Check, LoaderCircle, MapPin } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { normalize } from "../shared/normalize";
 import type { GameRegion } from "../../types";
-import {
-  fresh,
-  indexAnswers,
-  normalize,
-  type Continuation,
-} from "./answers";
+import { fresh, indexAnswers, type Continuation } from "./answers";
 
 export function AnswerToast({ name }: { name: string }) {
   return (

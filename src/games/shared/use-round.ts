@@ -1,6 +1,6 @@
 import { useCallback, useReducer } from "react";
 import type { GameRegion } from "../../types";
-import type { GameProps } from "../../navigation/shell";
+import type { useRunHistory } from "./use-run-history";
 import type { useRoundAnalytics } from "../../analytics/analytics";
 import { elapsedAt, transitionRound } from "./round";
 import { scoreRun } from "./run-history";
@@ -8,7 +8,7 @@ import { scoreRun } from "./run-history";
 export function useRound(
   practice: boolean,
   analytics: ReturnType<typeof useRoundAnalytics>,
-  history: GameProps["history"],
+  history: Pick<ReturnType<typeof useRunHistory>, "record">,
   debug: boolean,
 ) {
   const [phase, dispatch] = useReducer(transitionRound, { status: "ready" });

@@ -76,6 +76,7 @@ export async function checkTransitions(server) {
   const {
     transitionTurn: turn,
     initialBoard,
+    review,
     attempts,
   } = await server.ssrLoadModule("/src/games/flags/turn.ts");
   const initial = initialBoard(cards);
@@ -123,6 +124,7 @@ export async function checkTransitions(server) {
   const scored = turn(initial, submit("Niger", 0));
   const skipped = turn(scored, skip(0));
   assert.equal(skipped.streak, 1);
+  assert.deepEqual(review(skipped), { attempted: [cards[0]], missed: [] });
   assert.equal(
     turn(skipped, { type: "dismiss", notice: scored.turn.notice }),
     skipped,
@@ -130,11 +132,16 @@ export async function checkTransitions(server) {
   assert.deepEqual(skipped.cards, [cards[0], cards[2], cards[1]]);
   const last = turn(skipped, submit("wrong", 0));
   assert.equal(last.streak, 0);
+  assert.deepEqual(review(last), {
+    attempted: [cards[0], cards[2]],
+    missed: [cards[2]],
+  });
   assert.equal(turn(last, skip(0)), last);
   const done = turn(last, submit("Nigeria", "manual"));
   assert.equal(done.turn.status, "lastAnswer");
   assert.equal(attempts(done), 3);
   assert.equal(done.found.size, 2);
+  assert.deepEqual(review(done).missed, [cards[2]]);
   for (const event of [next, skip(0), submit("Nigeria", 0)])
     assert.equal(turn(done, event), done);
   await checkTerrain(server);

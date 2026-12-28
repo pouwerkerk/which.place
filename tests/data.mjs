@@ -12,11 +12,18 @@ const server = await createServer({
 });
 try {
   await checkTransitions(server);
-  const { default: modes } = await server.ssrLoadModule("/src/games/maps/modes.ts");
-  const { normalize, indexAnswers } = await server.ssrLoadModule(
+  const { default: modes } = await server.ssrLoadModule(
+    "/src/games/maps/modes.ts",
+  );
+  const { normalize } = await server.ssrLoadModule(
+    "/src/games/shared/normalize.ts",
+  );
+  const { indexAnswers } = await server.ssrLoadModule(
     "/src/games/maps/answers.ts",
   );
-  const { flatGeometry } = await server.ssrLoadModule("/src/rendering/flat/geometry.ts");
+  const { flatGeometry } = await server.ssrLoadModule(
+    "/src/rendering/flat/geometry.ts",
+  );
   const { focusView, regionBounds } = await server.ssrLoadModule(
     "/src/rendering/globe/focus.ts",
   );
@@ -29,8 +36,9 @@ try {
     "/src/games/shared/run-history.ts",
   );
   const required = states.filter((r) => !r.optional);
-  const { deck, choices, shuffle } =
-    await server.ssrLoadModule("/src/games/flags/deck.ts");
+  const { deck, choices, shuffle } = await server.ssrLoadModule(
+    "/src/games/flags/deck.ts",
+  );
   const { scopes } = await server.ssrLoadModule("/src/games/flags/modes.ts");
   // Pages come from the game definitions. Saved runs refer to the ids, so
   // those must never change when an address does.
@@ -56,7 +64,9 @@ try {
     site.describe({ game: "maps", mode: index.mode }).title,
   );
   // Every time zone has a map, and only zones without a place get the world.
-  const { localMap } = await server.ssrLoadModule("/src/navigation/local-map.ts");
+  const { localMap } = await server.ssrLoadModule(
+    "/src/navigation/local-map.ts",
+  );
   const named = Object.fromEntries(
     modes.map((mode) => [mode.slug, site.linkName({ game: "maps", mode })]),
   );
@@ -145,8 +155,9 @@ try {
       assert.ok(options.includes(card));
     }
   }
-  const { canPlayHard, hardArtwork, lookalikes } =
-    await server.ssrLoadModule("/src/games/flags/hard.ts");
+  const { canPlayHard, hardArtwork, lookalikes } = await server.ssrLoadModule(
+    "/src/games/flags/hard.ts",
+  );
   const { lettering } = await import("../scripts/state-lettering.mjs");
   assert.equal(hardArtwork({}), null);
   // California's brown letters on white should become a single opaque
@@ -296,7 +307,9 @@ try {
   assert.equal(names.get("drc").id, "180");
   assert.equal(names.get("usa").id, "840");
 
-  const { playArea } = await server.ssrLoadModule("/src/rendering/globe/play-area.ts");
+  const { playArea } = await server.ssrLoadModule(
+    "/src/rendering/globe/play-area.ts",
+  );
   assert.equal(playArea([]), null);
   for (const mode of modes.filter((m) => m.continent)) {
     const places = countries.filter((p) => p.continent === mode.continent);

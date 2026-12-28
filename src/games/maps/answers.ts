@@ -1,11 +1,5 @@
 import type { GameRegion } from "../../types";
-
-export const normalize = (text: string) =>
-  text
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, "");
+import { normalize } from "../shared/normalize";
 
 // After a match the field clears, but a later keystroke can still belong
 // to that spelling ("Niger" + "ia") or reuse its suffix ("US" + "Australia").

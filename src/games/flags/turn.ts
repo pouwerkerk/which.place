@@ -1,4 +1,4 @@
-import { normalize } from "../maps/answers";
+import { normalize } from "../shared/normalize";
 import type { Delay, Delays } from "./advance";
 import type { Card } from "./deck";
 
@@ -47,6 +47,15 @@ export function attempts({ index, turn }: Board) {
   return (
     index + Number(turn.status !== "question" && turn.feedback.kind !== "skip")
   );
+}
+
+// Review, retries and saved results all use the same attempted prefix.
+export function review(board: Board) {
+  const attempted = board.cards.slice(0, attempts(board));
+  return {
+    attempted,
+    missed: attempted.filter((card) => !board.found.has(card.id)),
+  };
 }
 
 function advance(board: Board, feedback: Feedback, immediate: boolean): Board {
