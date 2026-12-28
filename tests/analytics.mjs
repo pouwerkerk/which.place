@@ -8,7 +8,7 @@ import { home, pages, zone } from "./expected-pages.mjs";
 import { resolveFile } from "./static-server.mjs";
 
 // Build with fake settings. Every request, including the site, stays in Playwright.
-const origin = "https://quiz.example";
+const origin = "https://which.place";
 const fork = "https://fork.example";
 const token = "phc_which_place_test";
 const endpoint = "https://eu.i.posthog.com/i/v0/e/";
@@ -72,6 +72,7 @@ try {
     const dialog = page.getByRole("dialog", { name: "Privacy" });
     const overview = await dialog.innerText();
     assert.match(overview, /first page view/);
+    assert.match(overview, /GitHub Pages logs your IP address for security/);
     assert.match(overview, /IP address and browser details/);
     assert.match(overview, /new ID each day/);
     assert.match(overview, /older than one month/);
@@ -79,6 +80,7 @@ try {
     const summary = dialog.locator("summary");
     await summary.press("Enter");
     const notice = await dialog.innerText();
+    assert.match(notice, /GitHub Pages logs your IP address for security/);
     assert.match(notice, /Page views, quiz regions and game modes/);
     assert.match(notice, /ID that changes daily/);
     assert.match(notice, /one month/);
@@ -445,6 +447,13 @@ try {
     await click("Skip");
     await click("Round options");
     assert.equal(await sharing.count(), 0);
+    await click("Close");
+    await click("Privacy");
+    const privacy = page.getByRole("dialog", { name: "Privacy" });
+    assert.equal(
+      (await privacy.innerText()).includes("GitHub Pages"),
+      new URL(url).origin === origin,
+    );
     await checkEvents();
   }
   for (const [query, reason] of [
@@ -463,6 +472,7 @@ try {
     const info = await sharing.getAttribute("aria-describedby");
     const explanation = await page.locator(`[id="${info}"]`).innerText();
     assert.ok(explanation.includes(reason));
+    assert.match(explanation, /PostHog reports are off/);
     await checkEvents();
   }
   console.log(

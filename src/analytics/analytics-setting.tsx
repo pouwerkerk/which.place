@@ -47,7 +47,7 @@ export default function AnalyticsSetting() {
       </label>
       <div id={info} className="text-xs leading-relaxed text-[var(--muted)]">
         {sharingBlockedBy
-          ? `Analytics is off because your browser sends ${sharingBlockedBy}.`
+          ? `PostHog reports are off because your browser sends ${sharingBlockedBy}.`
           : "We use visits, load times and round results to improve the game. PostHog uses your IP address and browser details to count daily visitors without cookies. Your guesses stay on this device."}
       </div>
       {message && (

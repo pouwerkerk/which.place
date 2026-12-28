@@ -16,6 +16,11 @@ export default function SiteFooter({
   const privacy = useRef<HTMLDialogElement>(null);
   const about = useRef<HTMLDialogElement>(null);
   const page = describe(route);
+  const hostingNotice = location.hostname === "which.place" && (
+    <p>
+      GitHub Pages logs your IP address for security even when reports are off.
+    </p>
+  );
   const localData = (
     <p>
       <strong>On this device</strong> Your browser saves your settings
@@ -114,20 +119,20 @@ export default function SiteFooter({
           {analyticsAvailable ? (
             <>
               <p>
-                Analytics starts with your first page view unless you or your
-                browser turn it off. Turning it off stops future reports and
-                keeps your scores intact.
+                Reports start with your first page view unless you or your
+                browser opt out. Opting out won’t affect your scores.
               </p>
               <AnalyticsSetting />
               <div className="privacy-summary">
                 <p>
-                  PostHog processes reports in the US. It groups your reports
-                  under a new ID each day.
+                  PostHog processes reports in the US and assigns a new ID
+                  each day.
                 </p>
                 <p>
                   Once a month, PostHog deletes reports older than one month.
                   Some may stay up to about a month longer.
                 </p>
+                {hostingNotice}
               </div>
               <details>
                 <summary className="button">
@@ -147,12 +152,14 @@ export default function SiteFooter({
                   deletes older reports once a month, so some may stay up to
                   about a month longer.
                 </p>
+                {hostingNotice}
                 {localData}
               </details>
             </>
           ) : (
             <>
               <p>Analytics is off here. No game data is sent to PostHog.</p>
+              {hostingNotice}
               {localData}
             </>
           )}
