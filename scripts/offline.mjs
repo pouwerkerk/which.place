@@ -31,9 +31,9 @@ for (const file of files.sort()) {
   );
 }
 
-const notices = (await thirdPartyNotices(output))
-  .replaceAll("&", "&amp;")
-  .replaceAll("<", "&lt;");
+const escapeText = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+const license = escapeText(await readFile("LICENSE", "utf8"));
+const notices = escapeText(await thirdPartyNotices(output));
 await mkdir("dist", { recursive: true });
 await writeFile(
   "dist/Which Place.html",
@@ -45,6 +45,7 @@ await writeFile(
 <style>${css}</style>
 </head>
 <body><div id="root"></div>
+<template id="which-place-license">${license}</template>
 <template id="third-party-notices">${notices}</template>
 ${images.join("\n")}
 <script type="module">${js.replaceAll("</script", "<\\/script")}</script>

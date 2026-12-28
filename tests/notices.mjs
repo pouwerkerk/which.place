@@ -4,11 +4,19 @@ import { readFile } from "node:fs/promises";
 // Check the actual files produced by npm run build and npm run offline.
 const web = await readFile("dist/third-party-notices.txt", "utf8");
 const offline = await readFile("dist/Which Place.html", "utf8");
-const template = offline.match(
-  /<template id="third-party-notices">([\s\S]*?)<\/template>/,
-);
-assert.ok(template, "Offline notices are missing");
-const embedded = template[1].replaceAll("&lt;", "<").replaceAll("&amp;", "&");
+function templateText(id) {
+  const match = offline.match(
+    new RegExp(`<template id="${id}">([\\s\\S]*?)</template>`),
+  );
+  assert.ok(match, `Missing offline ${id}`);
+  return match[1].replaceAll("&lt;", "<").replaceAll("&amp;", "&");
+}
+
+const license = await readFile("LICENSE", "utf8");
+assert.match(license, /^MIT License/);
+assert.equal(await readFile("dist/LICENSE.txt", "utf8"), license);
+assert.equal(templateText("which-place-license"), license);
+const embedded = templateText("third-party-notices");
 
 for (const file of [
   "THIRD_PARTY.md",

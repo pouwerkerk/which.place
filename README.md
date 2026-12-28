@@ -121,14 +121,19 @@ The build is plain files with no server code. Any static host works if it serves
 
 `scripts/measure.mjs` loads each page in Chrome with an empty cache, then again in a second tab of the same browser context. It records the first byte, first and largest contentful paint, layout shift, the time until the answer field or the first flag accepts input, and the bytes transferred by then and in total. By default it throttles to Chrome’s Fast 4G preset with a processor four times slower, takes 12 samples per page and prints medians. `--profile none` turns throttling off, `--out file.csv` saves every sample and `--url https://example.com` measures a deployed site in place of a local directory.
 
-## Third-party credits
+## License
 
-See [third-party credits](THIRD_PARTY.md) for data, artwork and software sources.
-After `npm ci`, `npm run build` collects license texts and credits in
-`dist/third-party-notices.txt`. Distribute this file with the site. The standalone
-build embeds the notices in the HTML source under `id="third-party-notices"`.
-After running `npm run build` and then `npm run offline`, run
-`node tests/notices.mjs` to verify both outputs.
+Copyright (c) 2025-2026 Pieter Ouwerkerk. The original Which Place code and
+documentation are available under the [MIT License](LICENSE).
+
+Third-party software, datasets, maps, flags, fonts and other artwork retain
+their own terms. See [third-party credits](THIRD_PARTY.md) for sources and
+licensing details.
+
+Distribute `dist/LICENSE.txt` and `dist/third-party-notices.txt` with the
+web build. The standalone HTML file embeds both the MIT license and the
+notices for its bundled materials. Run `npm run build`, then `npm run offline`
+and `node tests/notices.mjs` to verify both distributions.
 
 ## Geography
 

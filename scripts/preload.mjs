@@ -2,7 +2,7 @@
 // runs, and the component's own imports after that. Name every file a page
 // needs in its <head> so the browser fetches them together with the HTML.
 import { existsSync } from "node:fs";
-import { readdir, readFile, writeFile } from "node:fs/promises";
+import { copyFile, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { thirdPartyNotices } from "./notices.mjs";
@@ -49,6 +49,7 @@ export default function preloadGameCode() {
         // Astro drops chunks that held nothing but CSS.
         for (const file of chunks.keys())
           if (!existsSync(join(root, file))) chunks.delete(file);
+        await copyFile("LICENSE", join(root, "LICENSE.txt"));
         await writeFile(
           join(root, "third-party-notices.txt"),
           // Astro inlines its island runtime and Vite injects preload helpers.
