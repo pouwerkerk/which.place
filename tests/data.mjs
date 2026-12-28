@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createServer } from "vite";
 import { EventDispatcher, PerspectiveCamera, Scene } from "three";
-import { pages } from "./expected-pages.mjs";
+import { moved, pages } from "./expected-pages.mjs";
 
 const server = await createServer({
   server: { middlewareMode: true, hmr: false },
@@ -40,6 +40,22 @@ try {
     const path = site.pathFor(route);
     assert.equal(site.routeAt(path), route);
     assert.equal(site.routeAt(path.replace(/\/$/, "")), route);
+  }
+  // One address each: the home page's game is not listed twice.
+  assert.equal(new Set(site.routes.map(site.pathFor)).size, pages.length);
+  assert.deepEqual(
+    site.moved.map((page) => [page.from, site.pathFor(page.route)]),
+    moved.map((page) => [page.from, page.to]),
+  );
+  for (const { from, route } of site.moved)
+    assert.equal(site.routeAt(from), route);
+  for (const route of site.routes) {
+    const page = site.metadata(route, "https://which.place");
+    const app = page.structured["@graph"][1];
+    assert.equal(page.url, "https://which.place" + site.pathFor(route));
+    assert.equal(app.url, page.url);
+    assert.equal(app.description, page.description);
+    assert.equal(app.image, page.image);
   }
   assert.equal(site.routeAt("/maps/atlantis/"), null);
   assert.equal(site.routeAt("/flags/"), null);

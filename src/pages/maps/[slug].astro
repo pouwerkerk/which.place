@@ -1,6 +1,7 @@
 ---
 import Game from "../../components/game.astro";
-import { mapRoutes, slug, type MapRoute } from "../../site";
+import Moved from "../../components/moved.astro";
+import { describe, mapRoutes, moved, pathFor, slug, type MapRoute } from "../../site";
 
 export const getStaticPaths = () =>
   mapRoutes.map((route) => ({ params: { slug: slug(route) }, props: { route } }));
@@ -8,6 +9,13 @@ export const getStaticPaths = () =>
 interface Props {
   route: MapRoute;
 }
+const { route } = Astro.props;
 ---
 
-<Game route={Astro.props.route} />
+{
+  moved.some((page) => page.route === route) ? (
+    <Moved to={pathFor(route)} name={describe(route).title} />
+  ) : (
+    <Game route={route} />
+  )
+}

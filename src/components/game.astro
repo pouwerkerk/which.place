@@ -4,19 +4,19 @@
 import FlagsPage from "../flags-page";
 import Page from "../layouts/page.astro";
 import MapsPage from "../maps-page";
-import { describe, pathFor, type Route } from "../site";
+import { metadata, type Route } from "../site";
 import Intro from "./intro.astro";
 
 interface Props {
   route: Route;
 }
 const { route } = Astro.props;
-const page = describe(route);
+const page = metadata(route, Astro.site!);
 ---
 
-<Page {...page} path={pathFor(route)} game={route.game}>
+<Page {...page} game={route.game}>
   <slot name="head" slot="head" />
-  <Intro {...page} game={route.game} />
+  <Intro heading={page.heading} description={page.description} game={route.game} />
   {
     route.game === "flags" ? (
       <FlagsPage client:only="react" />

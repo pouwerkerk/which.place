@@ -14,6 +14,7 @@ import {
   currentRoute,
   describe,
   href,
+  metadata,
   pathFor,
   routing,
   settingsQuery,
@@ -58,27 +59,34 @@ function position(): number | null {
   return typeof index === "number" ? index : null;
 }
 
+// Keep the head in step with the page the player moved to. The offline
+// edition has only a title.
 function describePage(route: Route) {
-  const page = describe(route);
-  document.title = page.title;
+  document.title = describe(route).title;
   const canonical = document.querySelector<HTMLLinkElement>(
     'link[rel="canonical"]',
   );
   if (!canonical) return;
-  const url = new URL(pathFor(route), canonical.href).href;
-  canonical.href = url;
+  const page = metadata(route, canonical.href);
+  canonical.href = page.url;
   const values: Record<string, string> = {
     description: page.description,
     "og:title": page.title,
     "og:description": page.description,
-    "og:url": url,
+    "og:url": page.url,
+    "og:image": page.image,
     "twitter:title": page.title,
     "twitter:description": page.description,
+    "twitter:image": page.image,
   };
   for (const [name, content] of Object.entries(values))
     document
       .querySelector(`meta[name="${name}"], meta[property="${name}"]`)
       ?.setAttribute("content", content);
+  const structured = document.querySelector(
+    'script[type="application/ld+json"]',
+  );
+  if (structured) structured.textContent = JSON.stringify(page.structured);
 }
 
 export default function Shell({
@@ -95,6 +103,8 @@ export default function Shell({
   // The entry the game is on, and whether the browser is returning to it.
   const here = useRef(0);
   const returning = useRef(false);
+  // Whether a link asked for the pending page, rather than Back or Forward.
+  const linked = useRef(false);
 
   // The page's static introduction makes way for the game.
   useLayoutEffect(() => document.getElementById("intro")?.remove(), []);
@@ -110,7 +120,10 @@ export default function Shell({
       window.history.replaceState({ index: here.current }, "", url);
     const sync = () => {
       if (returning.current) returning.current = false;
-      else setAsked(currentRoute());
+      else {
+        linked.current = false;
+        setAsked(currentRoute());
+      }
     };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
@@ -144,6 +157,12 @@ export default function Shell({
   const settle = useCallback(
     (accept: boolean) => {
       if (!pending) return;
+      if (linked.current) {
+        linked.current = false;
+        if (accept) navigate(pending);
+        else setAsked(null);
+        return;
+      }
       const arrived = position();
       if (accept) {
         here.current = arrived ?? here.current;
@@ -165,8 +184,13 @@ export default function Shell({
       }
       setAsked(null);
     },
-    [pending, route],
+    [pending, route, navigate],
   );
+  // A link outside the game. The game confirms first, as for Back.
+  const follow = useCallback((next: Route) => {
+    linked.current = true;
+    setAsked(next);
+  }, []);
   const share = useCallback((settings: Partial<Settings>) => {
     if (routing.hash || returning.current) return;
     const search = settingsQuery(settings, location.search);
@@ -189,7 +213,7 @@ export default function Shell({
           <Maps route={route} {...props} />
         )}
       </Suspense>
-      <SiteFooter />
+      <SiteFooter route={route} follow={follow} />
     </StrictMode>
   );
 }

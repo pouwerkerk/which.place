@@ -15,10 +15,10 @@ Every game has its own address, so a link opens the right quiz directly.
 | `/maps/north-america/` | `/flags/north-america/` |
 | `/maps/south-america/` | `/flags/south-america/` |
 | `/maps/oceania/` | `/flags/oceania/` |
-| `/maps/us-states/` | `/flags/us-states/` |
+| `/` (US States) | `/flags/us-states/` |
 |  | `/flags/canada/` |
 
-The home page `/` opens the US States map. The address changes when you pick another game, and Back and Forward move between the games you opened. If a round is in progress, the game asks before it leaves. Old `/#flags` links go to `/flags/world/`.
+The US States map is the home page, `/`, until the site has a home page of its own. Its other address, `/maps/us-states/`, redirects there and is left out of the sitemap and every link. The address changes when you pick another game, and Back and Forward move between the games you opened. If a round is in progress, the game asks before it leaves. Old `/#flags` links go to `/flags/world/`.
 
 A link can also carry round settings: `?mode=practice`, `?style=type` for flags and `?view=flat` for maps. The address bar shows them while they differ from the defaults, so copying it shares the game as you see it. A link’s `view` applies to that visit and leaves your saved map view alone.
 
@@ -111,9 +111,9 @@ The data tests check the page list, flag sets and choices, the answer index, cam
 
 ### How the site is built
 
-[Astro](https://astro.build) generates one static HTML file per game from the definitions in `src/game-modes.ts` and `src/flags/modes.ts`. `src/site.ts` turns them into routes, titles and descriptions, which also feed `sitemap.xml`. Each page carries its own metadata, a short introduction and links to every other game, all readable without JavaScript.
+[Astro](https://astro.build) generates one static HTML file per game from the definitions in `src/game-modes.ts` and `src/flags/modes.ts`. `src/site.ts` turns them into routes, titles and descriptions, which also feed `sitemap.xml`. Each page carries its own metadata, a short introduction and links to every other game, all readable without JavaScript. Once the game starts, the same description and links stay in the page behind the footer’s About button.
 
-The games are React components that run only in the browser. A map page loads the map and a flag page loads the flags. The other game is fetched only when you switch to it. `src/shell.tsx` keeps the address bar, the page title and the game in step, so moving between games does not reload the page. `scripts/preload.mjs` lists each page’s code in its `<head>` so the browser fetches it along with the HTML.
+The games are React components that run only in the browser. A map page loads the map and a flag page loads the flags. The other game is fetched only when you switch to it. `src/shell.tsx` keeps the address bar, the page’s metadata and the game in step, so moving between games does not reload the page. Astro and the shell both take that metadata from `metadata()` in `src/site.ts`. `scripts/preload.mjs` lists each page’s code in its `<head>` so the browser fetches it along with the HTML.
 
 The build is plain files with no server code. Any static host works if it serves `index.html` for a directory, redirects to the trailing slash and uses `404.html` for missing pages. GitHub Pages does. Cloudflare Pages and Vercel have not been tried with this build; Vercel may need `trailingSlash: true` in `vercel.json`. Canonical URLs always name `https://which.place`, set as `site` in `astro.config.ts`.
 

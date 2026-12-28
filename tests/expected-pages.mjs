@@ -22,10 +22,11 @@ export const flags = [
   ["us-states", "US state flags", 50],
   ["canada", "Flags of Canada", 13],
 ];
+// The US States map is the home page. Its own address redirects there.
+export const moved = [{ from: "/maps/us-states/", to: "/" }];
 export const pages = [
-  { path: "/", game: "maps", name: "US States", total: 50 },
   ...maps.map(([slug, name, total]) => ({
-    path: `/maps/${slug}/`,
+    path: slug === "us-states" ? "/" : `/maps/${slug}/`,
     game: "maps",
     name,
     total,

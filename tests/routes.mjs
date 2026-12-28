@@ -1,5 +1,25 @@
 import assert from "node:assert/strict";
-import { pages, site } from "./expected-pages.mjs";
+import { moved, pages, site } from "./expected-pages.mjs";
+
+// Everything a document's head says about its page. Given HTML, read that
+// instead of the live document.
+function headOf(html) {
+  const doc = html
+    ? new DOMParser().parseFromString(html, "text/html")
+    : document;
+  const tags = {};
+  for (const tag of doc.head.querySelectorAll("meta[name], meta[property]"))
+    tags[tag.getAttribute("name") ?? tag.getAttribute("property")] =
+      tag.content;
+  return {
+    title: doc.title,
+    canonical: doc.querySelector('link[rel="canonical"]').getAttribute("href"),
+    tags,
+    structured: JSON.parse(
+      doc.querySelector('script[type="application/ld+json"]').textContent,
+    ),
+  };
+}
 
 // Open every page directly, then move between them the way a player would.
 export async function checkRoutes(browser, url) {
@@ -37,7 +57,39 @@ export async function checkRoutes(browser, url) {
     assert.equal(await canonical(), site + path.replace(/\?.*/, ""));
   };
 
+  // What the About panel holds, open or not.
+  const about = page.locator("dialog.about");
+  const described = async (path) => {
+    const head = await page.evaluate(headOf);
+    assert.deepEqual(head, heads.get(path), path);
+    assert.equal(head.canonical, site + path, path);
+    assert.equal(head.tags["og:url"], site + path, path);
+    assert.equal(head.structured["@graph"][1].url, site + path, path);
+    assert.equal(
+      await about.locator("p").first().textContent(),
+      head.tags.description,
+      path,
+    );
+    assert.equal(
+      await about.locator("h2").first().textContent(),
+      await page.locator("h1").textContent(),
+      path,
+    );
+    assert.deepEqual(
+      await about
+        .locator("nav a")
+        .evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
+      pages.map((other) => other.path),
+      path,
+    );
+    assert.equal(
+      await about.locator('a[aria-current="page"]').getAttribute("href"),
+      path,
+    );
+  };
+
   const titles = new Set();
+  const heads = new Map();
   for (const { path, game, name, total } of pages) {
     requests.length = 0;
     const response = await page.goto(origin + path);
@@ -47,6 +99,18 @@ export async function checkRoutes(browser, url) {
     assert.equal(await page.locator("#intro").count(), 0, path);
     assert.equal(await page.locator("h1").count(), 1, path);
     titles.add(await page.title());
+    // The game leaves the head as the HTML had it, and keeps the page's
+    // description and its links to every quiz in the document.
+    const built = await context.request.get(origin + path);
+    heads.set(path, await page.evaluate(headOf, await built.text()));
+    await described(path);
+    // The game fills the window. Nothing was added below it.
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight <= innerHeight,
+      ),
+      path,
+    );
     if (game === "flags") {
       assert.match(
         await page.locator(".flag-stats").innerText(),
@@ -91,6 +155,7 @@ export async function checkRoutes(browser, url) {
   await page.evaluate(() => (window.stayed = true));
   await button("Choose game").click();
   assert.equal(await link("Africa").getAttribute("href"), "/maps/africa/");
+  assert.equal(await link("US States").getAttribute("href"), "/");
   await link("Africa").click();
   await at("/maps/africa/", "maps", "Africa");
   assert.match(await page.title(), /^Africa Map Quiz/);
@@ -180,6 +245,70 @@ export async function checkRoutes(browser, url) {
   await link("Maps").click();
   await at("/", "maps", "US States");
 
+  // The About panel says what the page is and links to every quiz. Moving
+  // between pages inside the app leaves the head as that page's HTML has it.
+  await page.goto(origin + "/flags/canada/");
+  await ready("flags");
+  await page.evaluate(() => (window.stayed = true));
+  for (const { path, game, name } of pages) {
+    await button("About").click();
+    await about.getByRole("navigation", { name: "All quizzes" }).waitFor();
+    assert.ok(await about.locator("p").first().isVisible());
+    await about.locator(`a[href="${path}"]`).click();
+    await at(path, game, name);
+    assert.equal(await about.isVisible(), false);
+    await described(path);
+  }
+  await page.goBack();
+  await at("/flags/us-states/", "flags", "US state flags");
+  await described("/flags/us-states/");
+  await page.goBack();
+  await page.goBack();
+  await at("/flags/south-america/", "flags", "Flags of South America");
+  await described("/flags/south-america/");
+  assert.equal(await page.evaluate(() => window.stayed), true);
+
+  // A link in the panel asks before it leaves a round in progress.
+  await about.evaluate((dialog) => dialog.showModal());
+  await about.locator('a[href="/maps/europe/"]').click();
+  await at("/maps/europe/", "maps", "Europe");
+  await guess.fill("France");
+  assert.match(await page.locator(".score").textContent(), /1\/45/);
+  await button("About").click();
+  await about.locator('a[href="/flags/asia/"]').click();
+  await button("Cancel").click();
+  assert.equal(address(), "/maps/europe/");
+  assert.match(await page.locator(".score").textContent(), /1\/45/);
+  await described("/maps/europe/");
+  await button("About").click();
+  await about.locator('a[href="/flags/asia/"]').click();
+  await button("Change game").click();
+  await at("/flags/asia/", "flags", "Flags of Asia");
+  await described("/flags/asia/");
+  await page.goBack();
+  await at("/maps/europe/", "maps", "Europe");
+
+  // The US States map has one address. Its old one leads there and keeps a
+  // shared link's settings.
+  for (const { from, to } of moved) {
+    await page.goto(origin + from + "?mode=practice");
+    await at(to + "?mode=practice", "maps", "US States");
+    await described(to);
+    await page.goto(origin + from.replace(/\/$/, ""));
+    await at(to, "maps", "US States");
+  }
+  await link("Flags").click();
+  await at("/flags/world/", "flags", "World flags");
+  await link("Maps").click();
+  await at("/", "maps", "US States");
+  await button("Choose game").click();
+  await link("World").click();
+  await at("/maps/world/", "maps", "World");
+  await button("Choose game").click();
+  await link("US States").click();
+  await at("/", "maps", "US States");
+  await described("/");
+
   // A shared link opens with its settings, and the canonical URL stays clean.
   await page.goto(origin + "/flags/europe/?style=type&mode=practice");
   await page.locator(".flag-form input").waitFor();
@@ -208,6 +337,35 @@ export async function checkRoutes(browser, url) {
   await page.goto(origin + "/flags/asia");
   await at("/flags/asia/", "flags", "Flags of Asia");
 
+  // The footer keeps its four items on one line at every phone width.
+  for (const path of ["/", "/flags/world/"]) {
+    await page.goto(origin + path);
+    await page.locator(".site-footer").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    for (let width = 320; width <= 450; width++) {
+      await page.setViewportSize({ width, height: 800 });
+      const fits = await page.evaluate(() => {
+        const footer = document.querySelector(".site-footer");
+        const edge = footer.getBoundingClientRect();
+        const items = [...footer.children].map((item) =>
+          item.getBoundingClientRect(),
+        );
+        return (
+          document.documentElement.scrollWidth <= innerWidth &&
+          items.every(
+            (item, i) =>
+              item.height <= 34 &&
+              item.left >= edge.left - 0.5 &&
+              item.right <= edge.right + 0.5 &&
+              (!i || item.left >= items[i - 1].right + 3),
+          )
+        );
+      });
+      assert.ok(fits, `The footer does not fit at ${width}px on ${path}`);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   const missing = await page.goto(origin + "/maps/atlantis/");
   assert.equal(missing.status(), 404);
   assert.equal(await page.locator("h1").innerText(), "Page not found");
@@ -228,10 +386,21 @@ export async function checkRoutes(browser, url) {
   );
   assert.equal(
     await reader.getByRole("navigation").getByRole("link").count(),
-    pages.length - 1,
+    pages.length,
+  );
+  assert.equal(
+    await reader
+      .getByRole("link", { name: "US States", exact: true })
+      .getAttribute("href"),
+    "/",
   );
   await reader.getByRole("link", { name: "Europe", exact: true }).click();
   await reader.waitForURL(origin + "/maps/europe/");
   assert.equal(await reader.locator("h1").innerText(), "Europe Map Quiz");
+  for (const { from, to } of moved) {
+    await reader.goto(origin + from);
+    await reader.waitForURL(origin + to);
+    assert.equal(await reader.locator("h1").count(), 1);
+  }
   await plain.close();
 }

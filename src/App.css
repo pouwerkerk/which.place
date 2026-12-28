@@ -622,6 +622,47 @@ h2 {
   color: var(--muted);
   margin: 12px 0 20px;
 }
+dialog.about {
+  width: min(660px, calc(100vw - 32px));
+}
+.quiz-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 28px;
+  margin-top: 44px;
+  text-align: left;
+}
+.panel .quiz-links {
+  margin-top: 24px;
+}
+.quiz-links h2 {
+  font:
+    750 13px/1.4 Manrope,
+    system-ui,
+    sans-serif;
+  color: var(--muted);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.quiz-links ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 16px;
+  margin-top: 10px;
+}
+.quiz-links a {
+  display: block;
+  padding: 6px 0;
+  font-weight: 650;
+  color: var(--mint);
+}
+.quiz-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.quiz-links a[aria-current] {
+  color: inherit;
+}
 .picker,
 .options {
   margin: calc(var(--top) + 60px) auto auto;
@@ -1309,8 +1350,17 @@ progress::-moz-progress-bar {
   }
 }
 
-@media (max-width: 410px) {
+/* The footer's four items stay on one line down to 320px. */
+@media (max-width: 440px) {
   .site-footer .footer-prefix {
     display: none;
+  }
+}
+@media (max-width: 350px) {
+  .site-footer {
+    gap: 4px;
+  }
+  .site-footer .repo-link {
+    padding: 0 9px;
   }
 }
