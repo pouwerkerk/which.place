@@ -68,6 +68,13 @@ try {
     if (!enabled) await sharing.click();
     await click("Close");
     await click("Privacy");
+    const notice = await page
+      .getByRole("dialog", { name: "Privacy" })
+      .innerText();
+    assert.match(notice, /first page view/);
+    assert.match(notice, /ID that changes daily/);
+    assert.match(notice, /one month/);
+    assert.match(notice, /month longer/);
     assert.ok(await sharing.isChecked());
     if (enabled) await sharing.click();
     await click("Close privacy");

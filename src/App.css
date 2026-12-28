@@ -721,6 +721,16 @@ h2 {
   color: var(--muted);
   margin: 12px 0 20px;
 }
+dialog.privacy {
+  width: min(460px, calc(100vw - 32px));
+}
+.privacy .panel p strong {
+  display: block;
+  color: var(--mint);
+}
+.privacy .panel p:last-child {
+  margin-bottom: 0;
+}
 dialog.about {
   width: min(660px, calc(100vw - 32px));
 }
