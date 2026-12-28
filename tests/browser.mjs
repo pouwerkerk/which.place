@@ -249,6 +249,32 @@ try {
   await button("List").click();
   await page.locator(".region-toggle").first().click();
   assert.ok(await button("List").isVisible());
+  // Both overview levels must show the Great Lakes before detail tiles load.
+  for (const level of ["preview", "atlas"]) {
+    const water = await page.evaluate(async (level) => {
+      const image = new Image();
+      image.src = "/terrain/" + level + ".webp";
+      await image.decode();
+      const ctx = new OffscreenCanvas(image.width, image.height).getContext(
+        "2d",
+      );
+      ctx.drawImage(image, 0, 0);
+      return [
+        [-87.5, 47.7],
+        [-87, 44],
+        [-82.5, 44.8],
+        [-81.5, 42.25],
+        [-77.8, 43.65],
+        [-85, 44], // Lower Michigan, between the lakes
+      ].map(([lng, lat]) => {
+        const x = Math.floor(((lng + 180) * image.width) / 360);
+        const y = Math.floor(((90 - lat) * image.height) / 180);
+        const [red, , blue] = ctx.getImageData(x, y, 1, 1).data;
+        return blue > red;
+      });
+    }, level);
+    assert.deepEqual(water, [true, true, true, true, true, false], level);
+  }
   // Natural Earth's antialiased river banks used to be painted as snow.
   // Sample an inland crop in and around Virginia, excluding the bright coast.
   const { river, flecks } = await page.evaluate(async () => {
