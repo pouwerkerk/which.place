@@ -4,6 +4,7 @@ import { AnswerToast } from "./guess-overlay";
 import ScrollFade from "../../components/scroll-fade";
 import { formatTime } from "../../components/timer-card";
 import type { GameRegion } from "../../types";
+import type { MapSummary } from "./progress";
 
 type Props = {
   elapsed?: number | null;
@@ -12,7 +13,7 @@ type Props = {
   regions: GameRegion[];
   guessed: Set<string>;
   assisted: Set<string>;
-  remaining: GameRegion[];
+  summary: MapSummary;
   finished: boolean;
   onReveal: () => void;
   onFocus: (region: GameRegion) => void;
@@ -27,7 +28,7 @@ export default function ProgressCard({
   regions,
   guessed,
   assisted,
-  remaining,
+  summary,
   finished,
   onReveal,
   onFocus,
@@ -36,13 +37,7 @@ export default function ProgressCard({
 }: Props) {
   const panel = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState(false);
-  const required = regions.filter((r) => !r.optional);
-  const total = required.length;
-  const count = required.filter((r) => guessed.has(r.id)).length;
-  const missed = required.filter((r) => !guessed.has(r.id));
-  const collected = regions.filter(
-    (r) => guessed.has(r.id) || assisted.has(r.id),
-  );
+  const { count, total, missed, remaining, collected } = summary;
   const items = toggleRegion
     ? regions
     : review && finished

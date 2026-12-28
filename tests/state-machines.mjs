@@ -41,6 +41,7 @@ export async function checkTransitions(server) {
   }));
   const {
     initialProgress,
+    summarizeProgress,
     transitionProgress: map,
     hasHint,
   } = await server.ssrLoadModule("/src/games/maps/progress.ts");
@@ -68,6 +69,19 @@ export async function checkTransitions(server) {
     "idle",
   );
   const revealed = map(second, { type: "reveal", region: cards[2] });
+  const bonus = { id: "bonus", optional: true };
+  const summary = summarizeProgress(
+    [...cards, bonus],
+    new Set([cards[0].id, bonus.id]),
+    revealed.assisted,
+  );
+  assert.deepEqual(summary, {
+    total: 3,
+    count: 1,
+    missed: [cards[1], cards[2]],
+    remaining: [cards[1]],
+    collected: [cards[0], cards[2], bonus],
+  });
   const duplicate = map(revealed, { type: "guess", region: cards[2] });
   assert.equal(duplicate.feedback.kind, "duplicate");
   assert.deepEqual([...duplicate.guessed], ["Niger", "Nigeria"]);

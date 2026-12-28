@@ -255,6 +255,12 @@ export async function checkRoutes(browser, url) {
   await page.locator(".flag-form input").fill("x");
   const entries = await page.evaluate(() => history.length);
   await page.goBack();
+  await changeDialog.waitFor();
+  await page.goForward();
+  await changeDialog.waitFor({ state: "hidden" });
+  await at("/flags/africa/?style=type", "flags", "Flags of Africa");
+  assert.equal(await page.locator(".flag-form input").inputValue(), "x");
+  await page.goBack();
   await button("Cancel").click();
   await at("/flags/africa/?style=type", "flags", "Flags of Africa");
   assert.equal(await page.locator(".flag-form input").inputValue(), "x");

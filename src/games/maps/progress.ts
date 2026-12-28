@@ -28,6 +28,27 @@ export function initialProgress(): Progress {
   };
 }
 
+// Revealing a required place removes it from play but keeps it in the
+// missed list for practice. Bonuses never block completion or enter retries.
+export function summarizeProgress(
+  regions: GameRegion[],
+  guessed: Set<string>,
+  assisted: Set<string>,
+) {
+  const required = regions.filter((place) => !place.optional);
+  const missed = required.filter((place) => !guessed.has(place.id));
+  return {
+    total: required.length,
+    count: required.length - missed.length,
+    missed,
+    remaining: missed.filter((place) => !assisted.has(place.id)),
+    collected: regions.filter(
+      (place) => guessed.has(place.id) || assisted.has(place.id),
+    ),
+  };
+}
+export type MapSummary = ReturnType<typeof summarizeProgress>;
+
 type ProgressEvent =
   | { type: "focus"; region: GameRegion | null }
   | { type: "hint" }
