@@ -6,33 +6,44 @@ import type { GameMode, MapView } from "./types";
 
 // Every page of the site. Astro generates one HTML file per route and the
 // games use the same list to follow the address bar.
-export type MapRoute = { game: "maps"; mode: GameMode; home?: boolean };
+export type MapRoute = { game: "maps"; mode: GameMode };
 export type FlagRoute = { game: "flags"; scope: Scope };
 export type Route = MapRoute | FlagRoute;
 
 export const siteName = "Which Place";
-export const home: MapRoute = { game: "maps", mode: GAME_MODES[0], home: true };
 export const mapRoutes: MapRoute[] = GAME_MODES.map((mode) => ({
   game: "maps",
   mode,
 }));
+// The first map is the home page until the site has one of its own.
+export const home = mapRoutes[0];
+const isHome = (route: Route) =>
+  route.game === "maps" && route.mode === GAME_MODES[0];
 export const flagRoutes: FlagRoute[] = scopes.map((scope) => ({
   game: "flags",
   scope,
 }));
-export const routes: Route[] = [home, ...mapRoutes, ...flagRoutes];
+export const routes: Route[] = [...mapRoutes, ...flagRoutes];
 
 export const slug = (route: Route) =>
   route.game === "flags" ? route.scope.slug : route.mode.slug;
 
-export function pathFor(route: Route) {
-  if (route.game === "maps" && route.home) return "/";
-  return `/${route.game}/${slug(route)}/`;
-}
+const ownPath = (route: Route) => `/${route.game}/${slug(route)}/`;
+export const pathFor = (route: Route) => (isHome(route) ? "/" : ownPath(route));
+
+// A page's one address. The home page's game also answers to its own path,
+// which redirects, so links and search engines settle on "/".
+export const moved = routes
+  .filter((route) => ownPath(route) !== pathFor(route))
+  .map((route) => ({ from: ownPath(route), route }));
 
 export function routeAt(pathname: string) {
   const path = pathname.replace(/\/*$/, "/");
-  return routes.find((route) => pathFor(route) === path) ?? null;
+  return (
+    routes.find((route) => pathFor(route) === path) ??
+    moved.find((page) => page.from === path)?.route ??
+    null
+  );
 }
 
 // The offline edition is a single file, so its routes live in the fragment.
@@ -57,16 +68,56 @@ const countries = (continent?: string) =>
   ).length;
 
 export function describe(route: Route) {
-  if (route.game === "maps" && route.home)
+  if (isHome(route))
     return {
       heading: "Map and flag quizzes on a 3D globe",
       title: siteName + " – Map and Flag Quizzes on a 3D Globe",
       description:
-        "Name every US state, country and flag from memory. Free geography quizzes on a 3D globe or flat map, against the clock or at your own pace.",
+        "Name all 50 US states on a 3D globe or flat map, then every country and flag. Free geography quizzes, against the clock or at your own pace.",
     };
   const page =
     route.game === "flags" ? flagPage(route.scope) : mapPage(route.mode);
   return { ...page, title: `${page.heading} – ${page.tagline} | ${siteName}` };
+}
+
+// Everything a page's head says about it. Astro writes this into the HTML and
+// the games rewrite it when the player moves to another page.
+export function metadata(route: Route, site: string | URL) {
+  const page = describe(route);
+  const url = new URL(pathFor(route), site).href;
+  const image = new URL(`/social/${route.game}.jpg`, site).href;
+  const website = {
+    "@type": "WebSite",
+    "@id": new URL("/#website", site).href,
+    name: siteName,
+    url: new URL("/", site).href,
+  };
+  return {
+    ...page,
+    url,
+    image,
+    structured: {
+      "@context": "https://schema.org",
+      "@graph": [
+        website,
+        {
+          "@type": "WebApplication",
+          name: isHome(route) ? siteName : page.heading,
+          url,
+          description: page.description,
+          image,
+          applicationCategory: "GameApplication",
+          genre: "Geography quiz",
+          operatingSystem: "Any",
+          browserRequirements: "Requires JavaScript",
+          inLanguage: "en",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
+          isPartOf: { "@id": website["@id"] },
+        },
+      ],
+    },
+  };
 }
 
 function mapPage(mode: GameMode) {

@@ -6,42 +6,14 @@ import { siteName } from "../site";
 interface Props {
   title: string;
   description: string;
-  // Leave out the path for a page that search engines should skip.
-  path?: string;
   game?: "maps" | "flags";
-  heading?: string;
+  // Leave these out for a page that search engines should skip.
+  url?: string;
+  image?: string;
+  structured?: object;
 }
-const { title, description, path, game = "maps", heading } = Astro.props;
-const site = Astro.site!;
-const url = path && new URL(path, site).href;
-const image = new URL(`/social/${game}.jpg`, site).href;
-const website = {
-  "@type": "WebSite",
-  "@id": site.href + "#website",
-  name: siteName,
-  url: site.href,
-};
-const structured = {
-  "@context": "https://schema.org",
-  "@graph": [
-    website,
-    {
-      "@type": "WebApplication",
-      name: path === "/" ? siteName : heading,
-      url,
-      description,
-      image,
-      applicationCategory: "GameApplication",
-      genre: "Geography quiz",
-      operatingSystem: "Any",
-      browserRequirements: "Requires JavaScript",
-      inLanguage: "en",
-      isAccessibleForFree: true,
-      offers: { "@type": "Offer", price: 0, priceCurrency: "USD" },
-      isPartOf: { "@id": website["@id"] },
-    },
-  ],
-};
+const { title, description, game = "maps", url, image, structured } =
+  Astro.props;
 ---
 
 <!doctype html>

@@ -14,6 +14,7 @@ import {
   currentRoute,
   describe,
   href,
+  metadata,
   pathFor,
   routing,
   settingsQuery,
@@ -58,27 +59,34 @@ function position(): number | null {
   return typeof index === "number" ? index : null;
 }
 
+// Keep the head in step with the page the player moved to. The offline
+// edition has only a title.
 function describePage(route: Route) {
-  const page = describe(route);
-  document.title = page.title;
+  document.title = describe(route).title;
   const canonical = document.querySelector<HTMLLinkElement>(
     'link[rel="canonical"]',
   );
   if (!canonical) return;
-  const url = new URL(pathFor(route), canonical.href).href;
-  canonical.href = url;
+  const page = metadata(route, canonical.href);
+  canonical.href = page.url;
   const values: Record<string, string> = {
     description: page.description,
     "og:title": page.title,
     "og:description": page.description,
-    "og:url": url,
+    "og:url": page.url,
+    "og:image": page.image,
     "twitter:title": page.title,
     "twitter:description": page.description,
+    "twitter:image": page.image,
   };
   for (const [name, content] of Object.entries(values))
     document
       .querySelector(`meta[name="${name}"], meta[property="${name}"]`)
       ?.setAttribute("content", content);
+  const structured = document.querySelector(
+    'script[type="application/ld+json"]',
+  );
+  if (structured) structured.textContent = JSON.stringify(page.structured);
 }
 
 export default function Shell({
