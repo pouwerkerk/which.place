@@ -1,6 +1,6 @@
 import { useRef } from "react";
 import ScrollFade from "./scroll-fade";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, X } from "lucide-react";
 import { describe, type Route } from "../navigation/site";
 import { analyticsAvailable } from "../analytics/analytics";
 import AnalyticsSetting from "../analytics/analytics-setting";
@@ -16,6 +16,13 @@ export default function SiteFooter({
   const privacy = useRef<HTMLDialogElement>(null);
   const about = useRef<HTMLDialogElement>(null);
   const page = describe(route);
+  const localData = (
+    <p>
+      <strong>On this device</strong> Your browser saves your settings
+      and run history. It opens your last map or uses your time zone to
+      pick the first one. Your time zone stays on this device.
+    </p>
+  );
   return (
     <>
       <footer className="site-footer">
@@ -112,28 +119,43 @@ export default function SiteFooter({
                 keeps your scores intact.
               </p>
               <AnalyticsSetting />
-              <p>
-                <strong>What we collect</strong> Page views, quiz regions and
-                game modes tell us what people play. Load times help us spot
-                delays. Round starts, scores, times and retries help us adjust
-                difficulty.
-              </p>
-              <p>
-                <strong>How long we keep it</strong> PostHog processes reports
-                for which.place in the US and links them with an ID that
-                changes daily. Our retention period is one month. PostHog
-                deletes older reports once a month, so some may stay up to
-                about a month longer.
-              </p>
+              <div className="privacy-summary">
+                <p>
+                  PostHog processes reports in the US. It groups your reports
+                  under a new ID each day.
+                </p>
+                <p>
+                  Once a month, PostHog deletes reports older than one month.
+                  Some may stay up to about a month longer.
+                </p>
+              </div>
+              <details>
+                <summary>
+                  What we collect and keep
+                  <ChevronDown size={18} aria-hidden="true" />
+                </summary>
+                <p>
+                  <strong>What we collect</strong> Page views, quiz regions and
+                  game modes tell us what people play. Load times help us spot
+                  delays. Round starts, scores, times and retries help us adjust
+                  difficulty.
+                </p>
+                <p>
+                  <strong>How long we keep it</strong> PostHog processes reports
+                  for which.place in the US and links them with an ID that
+                  changes daily. Our retention period is one month. PostHog
+                  deletes older reports once a month, so some may stay up to
+                  about a month longer.
+                </p>
+                {localData}
+              </details>
             </>
           ) : (
-            <p>Analytics is off here. No game data is sent to PostHog.</p>
+            <>
+              <p>Analytics is off here. No game data is sent to PostHog.</p>
+              {localData}
+            </>
           )}
-          <p>
-            <strong>On this device</strong> Your browser saves your settings
-            and run history. It opens your last map or uses your time zone to
-            pick the first one. Your time zone stays on this device.
-          </p>
         </div>
       </dialog>
     </>

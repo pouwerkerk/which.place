@@ -724,6 +724,31 @@ h2 {
 dialog.privacy {
   width: min(460px, calc(100vw - 32px));
 }
+.privacy .panel p {
+  margin-bottom: 12px;
+}
+.privacy-summary:has(+ details[open]) {
+  display: none;
+}
+.privacy summary {
+  margin-top: 16px;
+  outline-offset: -2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+  color: var(--mint);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.privacy summary::-webkit-details-marker {
+  display: none;
+}
+.privacy details[open] svg {
+  transform: rotate(180deg);
+}
 .privacy .panel p strong {
   display: block;
   color: var(--mint);

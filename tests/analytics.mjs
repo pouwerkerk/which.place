@@ -69,13 +69,23 @@ try {
     if (!enabled) await sharing.click();
     await click("Close");
     await click("Privacy");
-    const notice = await page
-      .getByRole("dialog", { name: "Privacy" })
-      .innerText();
-    assert.match(notice, /first page view/);
+    const dialog = page.getByRole("dialog", { name: "Privacy" });
+    const overview = await dialog.innerText();
+    assert.match(overview, /first page view/);
+    assert.match(overview, /IP address and browser details/);
+    assert.match(overview, /new ID each day/);
+    assert.match(overview, /older than one month/);
+    assert.match(overview, /month longer/);
+    const summary = dialog.locator("summary");
+    await summary.press("Enter");
+    const notice = await dialog.innerText();
+    assert.match(notice, /Page views, quiz regions and game modes/);
     assert.match(notice, /ID that changes daily/);
     assert.match(notice, /one month/);
     assert.match(notice, /month longer/);
+    assert.match(notice, /Your time zone stays on this device/);
+    await summary.press("Space");
+    assert.equal(await dialog.innerText(), overview);
     assert.ok(await sharing.isChecked());
     if (enabled) await sharing.click();
     await click("Close privacy");
