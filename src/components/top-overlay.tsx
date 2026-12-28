@@ -8,6 +8,7 @@ import {
   Map,
   Timer,
 } from "lucide-react";
+import logo from "./which-place.webp?url";
 import GAME_MODES, { mapName } from "../game-modes";
 import { flagRoutes, followInPage, home, href, mapRoutes } from "../site";
 import type { GameMode } from "../types";
@@ -22,30 +23,14 @@ export function Brand({
   const Icon = flags ? Earth : Flag;
   return (
     <>
-      <div className="brand" role="img" aria-label="which.place">
-        <svg
-          viewBox="0 0 40 40"
-          aria-hidden="true"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.65"
-        >
-          <g transform="rotate(-27 20 20)">
-            <circle cx="20" cy="20" r="15.5" />
-            <ellipse cx="20" cy="20" rx="7.3" ry="15.5" />
-            <path d="M5 16q15 4 30 0M5 24q15-4 30 0" />
-          </g>
-          <circle
-            cx="31"
-            cy="9"
-            r="4.8"
-            fill="currentColor"
-            stroke="#081424"
-            strokeWidth="2.3"
-          />
-        </svg>
-        which<span>.</span>place
-      </div>
+      <img
+        className="brand"
+        src={logo}
+        alt="which.place"
+        width={128}
+        height={64}
+        draggable={false}
+      />
       <a
         className="button game-link"
         href={href(flags ? home : flagRoutes[0])}
