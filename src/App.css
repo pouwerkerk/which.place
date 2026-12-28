@@ -514,6 +514,7 @@ form button:focus-visible {
   color: var(--mint);
 }
 .recap {
+  container-type: inline-size;
   min-height: 66px;
   display: flex;
   align-items: center;
@@ -523,8 +524,39 @@ form button:focus-visible {
   border-radius: 38px;
   animation: ack 0.3s var(--ease);
 }
-.recap .primary {
+.recap button {
   border-radius: 35px;
+}
+.pause-actions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+@container (width < 390px) {
+  .recap .pause-actions button {
+    padding-inline: 12px;
+  }
+  .recap .primary span span {
+    display: none;
+  }
+}
+@container (width < 330px) {
+  .recap strong span {
+    display: none;
+  }
+  .recap strong::first-letter {
+    text-transform: uppercase;
+  }
+}
+@container (width < 265px) {
+  .recap:has(.pause-actions) strong {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .recap .pause-actions {
+    margin: auto;
+  }
 }
 /* Native dialogs keep focus and Escape behavior consistent. */
 dialog {
