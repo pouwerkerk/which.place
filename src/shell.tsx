@@ -5,6 +5,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type ComponentType,
 } from "react";
@@ -50,6 +51,13 @@ function address(route: Route, search = location.search) {
   );
 }
 
+// Each history entry records its position, so a refused Back or Forward can
+// return to the entry it left.
+function position(): number | null {
+  const index: unknown = window.history.state?.index;
+  return typeof index === "number" ? index : null;
+}
+
 function describePage(route: Route) {
   const page = describe(route);
   document.title = page.title;
@@ -84,15 +92,26 @@ export default function Shell({
   const [asked, setAsked] = useState<Route | null>(null);
   const pending = asked && href(asked) !== href(route) ? asked : null;
   const history = useRunHistory();
+  // The entry the game is on, and whether the browser is returning to it.
+  const here = useRef(0);
+  const returning = useRef(false);
 
   // The page's static introduction makes way for the game.
   useLayoutEffect(() => document.getElementById("intro")?.remove(), []);
 
   useEffect(() => {
     // Give an old /#flags link its new address.
-    if (address(route) !== location.pathname + location.search + location.hash)
-      window.history.replaceState(null, "", address(route));
-    const sync = () => setAsked(currentRoute());
+    here.current = position() ?? 0;
+    const url =
+      address(route) === location.pathname + location.search + location.hash
+        ? null
+        : address(route);
+    if (url || position() === null)
+      window.history.replaceState({ index: here.current }, "", url);
+    const sync = () => {
+      if (returning.current) returning.current = false;
+      else setAsked(currentRoute());
+    };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -112,7 +131,11 @@ export default function Shell({
           ? location.search
           : settingsQuery({}, location.search);
       if (href(next) !== href(currentRoute()))
-        window.history.pushState(null, "", address(next, search));
+        window.history.pushState(
+          { index: ++here.current },
+          "",
+          address(next, search),
+        );
       setAsked(null);
       setRoute(next);
     },
@@ -121,21 +144,35 @@ export default function Shell({
   const settle = useCallback(
     (accept: boolean) => {
       if (!pending) return;
+      const arrived = position();
       if (accept) {
+        here.current = arrived ?? here.current;
         // An old #flags link gets its new address here too.
-        window.history.replaceState(null, "", address(pending));
+        window.history.replaceState(
+          { index: here.current },
+          "",
+          address(pending),
+        );
         setRoute(pending);
-      } else window.history.pushState(null, "", address(route));
+      } else if (arrived !== null && arrived !== here.current) {
+        // Step back to the entry the player was on. Its address, settings and
+        // the entries after it are as they were.
+        returning.current = true;
+        window.history.go(here.current - arrived);
+      } else {
+        // An entry this page did not make, such as a fragment typed by hand.
+        window.history.pushState({ index: ++here.current }, "", address(route));
+      }
       setAsked(null);
     },
     [pending, route],
   );
   const share = useCallback((settings: Partial<Settings>) => {
-    if (routing.hash) return;
+    if (routing.hash || returning.current) return;
     const search = settingsQuery(settings, location.search);
     if (search !== location.search)
       window.history.replaceState(
-        null,
+        window.history.state,
         "",
         location.pathname + search + location.hash,
       );

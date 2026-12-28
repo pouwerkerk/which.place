@@ -145,6 +145,41 @@ export async function checkRoutes(browser, url) {
   await at("/", "maps", "US States");
   assert.equal(await page.evaluate(() => window.stayed), true);
 
+  // Refusing to leave returns to the same history entry: its settings stay in
+  // the address and the pages after it can still be reached with Forward.
+  const flagSet = async (name) => {
+    await button("Choose flag set").click();
+    await page.locator(".picker .maps a").filter({ hasText: name }).click();
+  };
+  await link("Flags").click();
+  await at("/flags/world/", "flags", "World flags");
+  await flagSet("Africa");
+  await at("/flags/africa/", "flags", "Flags of Africa");
+  await flagSet("Europe");
+  await at("/flags/europe/", "flags", "Flags of Europe");
+  await page.goBack();
+  await at("/flags/africa/", "flags", "Flags of Africa");
+  await button("Type").click();
+  await page.waitForURL(origin + "/flags/africa/?style=type");
+  await page.locator(".flag-form input").fill("x");
+  const entries = await page.evaluate(() => history.length);
+  await page.goBack();
+  await button("Cancel").click();
+  await at("/flags/africa/?style=type", "flags", "Flags of Africa");
+  assert.equal(await page.locator(".flag-form input").inputValue(), "x");
+  assert.equal(await page.evaluate(() => history.length), entries);
+  await page.reload();
+  await at("/flags/africa/?style=type", "flags", "Flags of Africa");
+  await page.locator(".flag-form input").fill("x");
+  await page.goForward();
+  await button("Cancel").click();
+  await at("/flags/africa/?style=type", "flags", "Flags of Africa");
+  await page.goForward();
+  await button("Change game").click();
+  await at("/flags/europe/?style=type", "flags", "Flags of Europe");
+  await link("Maps").click();
+  await at("/", "maps", "US States");
+
   // A shared link opens with its settings, and the canonical URL stays clean.
   await page.goto(origin + "/flags/europe/?style=type&mode=practice");
   await page.locator(".flag-form input").waitFor();
