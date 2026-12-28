@@ -10,6 +10,7 @@ export const maps = [
   ["north-america", "North America", 23],
   ["south-america", "South America", 12],
   ["oceania", "Oceania", 14],
+  ["canada", "Canada", 13],
 ];
 export const flags = [
   ["world", "World flags", 194],

@@ -8,7 +8,7 @@ import {
 import GAME_MODES, { mapName } from "../games/maps/modes";
 import { countryRoster } from "../loaders/world-countries";
 import { localMap } from "./local-map";
-import type { GameMode, MapView } from "../types";
+import type { GameMode, QuizView } from "../types";
 import { readRuns } from "../games/shared/run-history";
 
 // Every page of the site. Astro generates one HTML file per route and the
@@ -136,6 +136,13 @@ export function metadata(route: Route, site: string | URL) {
 }
 
 function mapPage(mode: GameMode) {
+  if (mode.listOnly)
+    return {
+      heading: "Canada Quiz",
+      tagline: "Name the Provinces and Territories",
+      description:
+        "Name all 13 provinces and territories of Canada from memory. Fill the alphabetical list against the clock or practice with hints.",
+    };
   const states = mode.revealNoun === "states";
   const places = states
     ? "all 50 US states"
@@ -189,7 +196,7 @@ export type Settings = {
   practice: boolean;
   style: Style;
   hard?: boolean;
-  view?: MapView;
+  view?: QuizView;
 };
 
 export function readSettings(): Settings {
@@ -199,7 +206,7 @@ export function readSettings(): Settings {
     hard: query.get("difficulty") === "hard",
     practice: query.get("mode") === "practice",
     style: query.get("style") === "type" ? "Type" : "Match",
-    view: view === "flat" || view === "globe" ? view : undefined,
+    view: view === "flat" || view === "globe" || view === "list" ? view : undefined,
   };
 }
 
@@ -209,7 +216,7 @@ export function settingsQuery(settings: Partial<Settings>, search: string) {
   if (settings.practice) query.set("mode", "practice");
   if (settings.style === "Type") query.set("style", "type");
   if (settings.hard) query.set("difficulty", "hard");
-  if (settings.view === "flat") query.set("view", "flat");
+  if (settings.view && settings.view !== "globe") query.set("view", settings.view);
   const text = query.toString();
   return text ? "?" + text : "";
 }

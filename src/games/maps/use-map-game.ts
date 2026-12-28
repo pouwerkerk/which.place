@@ -63,7 +63,11 @@ export function useMapGame(props: MapGameProps) {
     [regions, guessed, assisted],
   );
   const { remaining } = summary;
-  const { drawingRegions, ...renderer } = useMapView(shared.view, regions);
+  const { drawingRegions, ...renderer } = useMapView(
+    shared.view,
+    regions,
+    mode.listOnly,
+  );
   const { view } = renderer;
   const loading = !!requested || drawingRegions;
   const analytics = useRoundAnalytics(
@@ -209,13 +213,22 @@ export function useMapGame(props: MapGameProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.mode]);
   useEffect(
-    () => share({ practice: practice && !subset, view }),
-    [share, practice, subset, view, route],
+    () =>
+      share({
+        practice: practice && !subset,
+        view: mode.listOnly ? undefined : view,
+      }),
+    [share, practice, subset, view, mode, route],
   );
 
   function browse(direction: "west" | "east") {
-    const meridian = mode.id === "world-countries" ? 0 : mode.initialView.lng;
-    locate(adjacentRemaining(remaining, focus.region, direction, meridian));
+    const order =
+      view === "list" || mode.listOnly
+        ? "alphabetical"
+        : mode.id === "world-countries"
+          ? 0
+          : mode.initialView.lng;
+    locate(adjacentRemaining(remaining, focus.region, direction, order));
   }
   function retryMissed() {
     analytics.retry();
@@ -274,6 +287,7 @@ export function useMapGame(props: MapGameProps) {
         finished && !remaining.length && success ? feedback.message : undefined,
       onReveal: requestFinish,
       onFocus: locate,
+      alphabetical: view === "list",
       browse: !disabled && remaining.length ? browse : undefined,
       onRetry: retryMissed,
       toggleRegion: debug ? toggleRegion : undefined,

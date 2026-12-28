@@ -845,7 +845,7 @@ dialog.about {
   transition: transform 0.26s var(--ease);
 }
 .segments[data-practice="true"]::before,
-.segments[data-flat="true"]::before {
+.segments[data-view="flat"]::before {
   transform: translateX(100%);
 }
 .segments button[aria-pressed="true"] {
@@ -877,9 +877,17 @@ dialog.about {
   font-size: 13px;
   color: var(--muted);
 }
+.view-setting .segments::before {
+  width: calc((100% - 8px) / 3);
+}
+.segments[data-view="list"]::before {
+  transform: translateX(200%);
+}
 .view-setting button {
-  gap: 7px;
-  height: 42px;
+  flex-direction: column;
+  gap: 3px;
+  height: 56px;
+  font-size: 13px;
 }
 .help button {
   width: 100%;

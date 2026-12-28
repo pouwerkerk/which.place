@@ -1,3 +1,4 @@
+import { checkAnswerList } from "./answer-list.mjs";
 import { chromium } from "playwright";
 import { checkFlags } from "./flags.mjs";
 import { checkHistory } from "./history.mjs";
@@ -527,6 +528,7 @@ try {
   await fallback.locator(".flat-map canvas").first().waitFor();
   await fallback.fill("#guess", "Arizona");
   assert.match(await fallback.locator(".score").textContent(), /1\/50/);
+  await checkAnswerList(browser, url);
   await checkMapKeyboard(browser, url);
   await checkRoutes(browser, url);
   await checkFlags(browser, url);

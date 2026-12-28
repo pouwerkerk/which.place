@@ -3,7 +3,8 @@ import type { GameRegion } from "../../types";
 type Feedback =
   | { kind: "idle" }
   | { kind: "duplicate"; message: string; hinted: boolean }
-  | { kind: "correct" | "revealed" | "hint"; message: string };
+  | { kind: "correct"; message: string; id: string }
+  | { kind: "revealed" | "hint"; message: string };
 
 export function hasHint(feedback: Feedback) {
   return (
@@ -49,18 +50,27 @@ export function summarizeProgress(
 }
 export type MapSummary = ReturnType<typeof summarizeProgress>;
 
-// Start at the edge of this map and wrap at the opposite meridian.
+// Wrap at the ends of the alphabet or the opposite meridian.
 // Keep the selected place as the anchor even just after it was answered.
 export function adjacentRemaining(
   remaining: GameRegion[],
   anchor: GameRegion | null,
   direction: "west" | "east",
-  centralMeridian: number,
+  order: number | "alphabetical",
 ) {
   if (!remaining.length) return null;
-  const longitude = (place: GameRegion) =>
-    (place.center.lng - centralMeridian + 540) % 360;
   const step = direction === "east" ? 1 : -1;
+  if (order === "alphabetical") {
+    // The roster (including retries) is already sorted by name.
+    const places = step === 1 ? remaining : [...remaining].reverse();
+    if (!anchor) return places[0];
+    return (
+      places.find((r) => step * r.name.localeCompare(anchor.name) > 0) ??
+      places[0]
+    );
+  }
+  const longitude = (place: GameRegion) =>
+    ((place.center?.lng ?? 0) - order + 540) % 360;
   const compare = (a: GameRegion, b: GameRegion) =>
     step * (longitude(a) - longitude(b) || a.id.localeCompare(b.id));
   const places = [...remaining].sort(compare);
@@ -134,6 +144,7 @@ export function transitionProgress(
         guessed: new Set(guessed).add(region.id),
         feedback: {
           kind: "correct",
+          id: region.id,
           message: region.name + (region.optional ? " · Bonus" : ""),
         },
       };

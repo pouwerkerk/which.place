@@ -25,6 +25,7 @@ type Props = {
   finished: boolean;
   onReveal: () => void;
   onFocus: (region: GameRegion) => void;
+  alphabetical: boolean;
   browse?: (direction: "west" | "east") => void;
   onRetry: () => void;
   toggleRegion?: (region: GameRegion) => void;
@@ -41,6 +42,7 @@ export default function ProgressCard({
   finished,
   onReveal,
   onFocus,
+  alphabetical,
   browse,
   onRetry,
   toggleRegion,
@@ -99,7 +101,11 @@ export default function ProgressCard({
           >
             {(["west", "east"] as const).map((direction) => {
               const Icon = direction === "west" ? ChevronLeft : ChevronRight;
-              const label = `Find a missing place to the ${direction}`;
+              const label = alphabetical
+                ? direction === "west"
+                  ? "Previous missing place"
+                  : "Next missing place"
+                : `Find a missing place to the ${direction}`;
               return (
                 <button
                   key={direction}

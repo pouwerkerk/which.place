@@ -1,7 +1,8 @@
-import type { MapView } from "../types";
+import type { QuizView } from "../types";
 import {
   Ellipsis,
   Globe,
+  List,
   Map,
   Flag,
   Pause,
@@ -26,12 +27,18 @@ export function formatTime(ms: number) {
     .join(":");
 }
 
+const views = [
+  ["globe", "Globe", Globe],
+  ["flat", "Flat map", Map],
+  ["list", "List", List],
+] as const;
+
 type Props = {
   showHistory: () => void;
   chooseMap?: () => void;
   chooseFlags?: () => void;
-  view?: MapView;
-  changeView?: (view: MapView) => void;
+  view?: QuizView;
+  changeView?: (view: QuizView) => void;
   instructions?: React.ReactNode;
   advanceSettings?: React.ReactNode;
   phase: Phase;
@@ -130,16 +137,22 @@ export default function TimerCard({
                     Names count immediately. Keep typing to complete a longer
                     name, like Nigeria after Niger.
                   </p>
+                  {view === "list" ? (
+                    <p>
+                      Fill the blanks in any order. The list follows each new
+                      answer. Select a blank for a clue or use the arrows by
+                      your score to browse missing places alphabetically.
+                    </p>
+                  ) : (
+                    <p>
+                      Drag to move and pinch or scroll to zoom. Select a place
+                      for a clue. Use the arrows beside your score to move west
+                      or east through places you still need to name.
+                    </p>
+                  )}
                   <p>
-                    Drag with one finger to move. Pinch or use the mouse wheel
-                    to zoom. Select a place for a clue. Reveals are counted
-                    separately.
-                  </p>
-                  <p>
-                    Use the arrows beside your score to move west or east
-                    through places you still need to name. Open your score to
-                    revisit places. Finish the round to practice just the ones
-                    you missed.
+                    Reveals are counted separately. Open your score to revisit
+                    places. Finish the round to practice just the ones you missed.
                   </p>
                 </>
               )}
@@ -170,9 +183,9 @@ export default function TimerCard({
                     className="segments"
                     role="group"
                     aria-labelledby="view-label"
-                    data-flat={view === "flat"}
+                    data-view={view}
                   >
-                    {(["globe", "flat"] as const).map((option) => (
+                    {views.map(([option, name, Icon]) => (
                       <button
                         key={option}
                         aria-pressed={view === option}
@@ -181,12 +194,8 @@ export default function TimerCard({
                           changeView(option);
                         }}
                       >
-                        {option === "globe" ? (
-                          <Globe size={17} />
-                        ) : (
-                          <Map size={17} />
-                        )}
-                        {option === "globe" ? "Globe" : "Flat map"}
+                        <Icon size={17} />
+                        {name}
                       </button>
                     ))}
                   </div>

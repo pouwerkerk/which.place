@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { sharingBlockedBy } from "./privacy-signals";
-import type { MapView } from "../types";
+import type { QuizView } from "../types";
 import type { Run } from "../games/shared/run-history";
 
 declare const __POSTHOG__: {
@@ -47,7 +47,7 @@ type Game = {
   region: string;
   kind: Run["kind"];
 } & (
-  { game: "map"; style: MapView } | { game: "flags"; style: "Match" | "Type" }
+  { game: "map"; style: QuizView } | { game: "flags"; style: "Match" | "Type" }
 );
 
 type Event =

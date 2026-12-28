@@ -7,6 +7,27 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { thirdPartyNotices } from "./notices.mjs";
 
+// Inlined into the head. The template keeps the preview image inert until
+// we know that the player actually wants a map.
+function preloadView(choices) {
+  let view = new URLSearchParams(location.search).get("view");
+  if (!["globe", "flat", "list"].includes(view)) {
+    try {
+      view = localStorage.getItem("which.place.mapView");
+    } catch {
+      // Storage is optional.
+    }
+  }
+  if (view === "list") return;
+  document.head.append(document.getElementById("map-preview").content);
+  for (const file of choices[view === "flat" ? "flat" : "globe"]) {
+    const link = document.createElement("link");
+    link.rel = "modulepreload";
+    link.href = "/" + file;
+    document.head.append(link);
+  }
+}
+
 export default function preloadGameCode() {
   // Every client chunk by file name, as the bundler reports it.
   const chunks = new Map();
@@ -79,14 +100,14 @@ export default function preloadGameCode() {
           const [, component, renderer] = island;
           const needed = withImports(renderer, withImports(component));
           let hints = [...needed].map(link).join("");
-          if (component === chunkOf("/src/maps-page.tsx")) {
+          if (html.includes('id="map-preview"')) {
             const choices = Object.fromEntries(
               Object.entries(renderers).map(([view, files]) => [
                 view,
                 files.filter((name) => !needed.has(name)),
               ]),
             );
-            hints += `<script>{let view=new URLSearchParams(location.search).get("view");try{view||=localStorage.getItem("which.place.mapView")}catch{}for(const file of (${JSON.stringify(choices)})[view==="flat"?"flat":"globe"]){const link=document.createElement("link");link.rel="modulepreload";link.href="/"+file;document.head.append(link)}}</script>`;
+            hints += `<script>(${preloadView})(${JSON.stringify(choices)})</script>`;
           }
           await writeFile(file, html.replace("</head>", hints + "</head>"));
         }

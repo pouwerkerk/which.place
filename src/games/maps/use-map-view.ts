@@ -1,11 +1,12 @@
 import { useCallback, useState } from "react";
-import type { GameRegion, MapView } from "../../types";
+import type { GameRegion, QuizView } from "../../types";
 
 const viewKey = "which.place.mapView";
 
-function savedView(): MapView {
+function savedView(): QuizView {
   try {
-    return localStorage.getItem(viewKey) === "flat" ? "flat" : "globe";
+    const value = localStorage.getItem(viewKey);
+    return value === "flat" || value === "list" ? value : "globe";
   } catch {
     return "globe";
   }
@@ -18,8 +19,9 @@ type Drawing =
 // Each renderer acknowledges the exact set of regions it drew. A failed
 // renderer leaves typing available, even when the player changes regions.
 export function useMapView(
-  initial: MapView | undefined,
+  initial: QuizView | undefined,
   regions: GameRegion[],
+  listOnly = false,
 ) {
   const [drawing, setDrawing] = useState<Drawing>({ status: "drawing" });
   const onDrawn = useCallback(
@@ -31,8 +33,9 @@ export function useMapView(
       ),
     [],
   );
-  const [view, setView] = useState(() => initial ?? savedView());
-  function changeView(next: MapView) {
+  const [preferred, setView] = useState(() => initial ?? savedView());
+  const view = listOnly ? "list" : preferred;
+  function changeView(next: QuizView) {
     if (view === next) return;
     setDrawing({ status: "drawing" });
     setView(next);
@@ -44,6 +47,7 @@ export function useMapView(
   }
 
   const drawingRegions =
+    view !== "list" &&
     regions.length > 0 &&
     drawing.status !== "unavailable" &&
     (drawing.status !== "drawn" || drawing.regions !== regions);

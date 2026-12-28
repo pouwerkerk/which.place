@@ -31,13 +31,17 @@ try {
   const { visibleTiles, flatTiles } = await server.ssrLoadModule(
     "/src/rendering/globe/terrain.ts",
   );
+  const provinces = await modes.find((mode) => mode.slug === "canada").loadData();
+  assert.equal(provinces.length, 13);
+  assert.equal(new Set(provinces.map((place) => place.id)).size, 13);
+  assert.ok(provinces.every((place) => place.id.startsWith("CA-") && !place.optional));
   const states = await modes[0].loadData();
   const countries = await modes[1].loadData();
   const { adjacentRemaining, summarizeProgress } = await server.ssrLoadModule(
     "/src/games/maps/progress.ts",
   );
   // Test real marker-only places, US state polygons and ties in the roster.
-  for (const mode of modes) {
+  for (const mode of modes.filter((mode) => !mode.listOnly)) {
     const places = (mode === modes[0] ? states : countries).filter(
       (r) => !r.optional && (!mode.continent || r.continent === mode.continent),
     );
@@ -146,6 +150,7 @@ try {
       "continent-north-america",
       "continent-south-america",
       "continent-oceania",
+      "canada-provinces",
     ],
   );
   assert.deepEqual(

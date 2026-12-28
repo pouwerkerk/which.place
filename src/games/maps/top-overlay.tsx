@@ -1,6 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import ScrollFade from "../../components/scroll-fade";
-import { BookOpen, Check, ChevronDown, Earth, Map, Timer } from "lucide-react";
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  Earth,
+  List,
+  Map,
+  Timer,
+} from "lucide-react";
 import { Brand } from "../../components/brand";
 import GAME_MODES, { mapName } from "./modes";
 import { followInPage, href, mapRoutes } from "../../navigation/site";
@@ -11,6 +19,7 @@ type Props = {
   setOpen: (open: boolean) => void;
   switchGame: () => void;
   mode: GameMode;
+  list: boolean;
   isLoading: boolean;
   practice: boolean;
   change: (mode: GameMode, practice: boolean) => void;
@@ -18,6 +27,7 @@ type Props = {
 
 export default function TopOverlay({
   mode,
+  list,
   open,
   setOpen,
   isLoading,
@@ -25,6 +35,7 @@ export default function TopOverlay({
   practice,
   change,
 }: Props) {
+  const ViewIcon = list ? List : Map;
   const [draft, setDraft] = useState(practice);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -47,7 +58,7 @@ export default function TopOverlay({
         disabled={isLoading}
         onClick={() => setOpen(true)}
       >
-        <Map size={18} className="map-icon" />
+        <ViewIcon size={18} className="map-icon" />
         <strong>{mapName(mode)}</strong>
         <span>{practice ? "Practice" : "Timed"}</span>
         <ChevronDown size={16} />
@@ -74,7 +85,7 @@ export default function TopOverlay({
           </div>
           <p>
             {draft !== practice
-              ? "Choose a map below to start " +
+              ? "Choose a quiz below to start " +
                 (draft ? "practicing." : "a timed round.")
               : draft
                 ? "Explore with hints and no clock."
@@ -95,7 +106,9 @@ export default function TopOverlay({
                 }
                 aria-current={item === mode ? "page" : undefined}
               >
-                {item.revealNoun === "states" ? (
+                {item.listOnly ? (
+                  <List size={18} />
+                ) : item.revealNoun === "states" ? (
                   <Map size={18} />
                 ) : (
                   <Earth size={18} />

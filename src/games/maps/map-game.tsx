@@ -3,6 +3,7 @@ import RunHistory, { RunComparison } from "../../components/run-history";
 import type { Run } from "../shared/run-history";
 import TimerCard from "../../components/timer-card";
 import Modal from "../../components/modal";
+import AnswerList from "./answer-list";
 import MapStage from "../../rendering/map-stage";
 import { describe } from "../../navigation/site";
 import { useMapKeyboard } from "./use-map-keyboard";
@@ -26,7 +27,7 @@ export default function MapGame(props: MapGameProps) {
     resultRun,
     dialog,
   } = game;
-  const { view, changeView, regions } = game.stage;
+  const { view, changeView, regions, mode } = game.stage;
   const { placement, bounds } = useMapKeyboard();
   const [historyFilter, setHistoryFilter] = useState<Run | "all" | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -45,6 +46,7 @@ export default function MapGame(props: MapGameProps) {
     >
       <TopOverlay
         mode={game.selected}
+        list={view === "list"}
         isLoading={loading}
         practice={practice}
         change={change}
@@ -52,7 +54,7 @@ export default function MapGame(props: MapGameProps) {
         open={pickerOpen}
         setOpen={setPickerOpen}
       />
-      {route.home && (
+      {route.home && view !== "list" && (
         <Welcome
           heading={describe(route).heading}
           mode={game.selected}
@@ -66,7 +68,19 @@ export default function MapGame(props: MapGameProps) {
         disabled={loading}
         aria-busy={loading}
       >
-        <MapStage {...game.stage} />
+        {view === "list" || mode.listOnly ? (
+          <AnswerList
+            key={round}
+            regions={regions}
+            progress={game.answers.progress}
+            finished={game.progress.finished}
+            paused={game.phase.status === "paused"}
+            onFocus={game.stage.onFocus}
+            noun={mode.revealNoun}
+          />
+        ) : (
+          <MapStage {...game.stage} mode={mode} view={view} />
+        )}
         {failure && (
           <div className="load-error" role="alert">
             Couldn’t load {failure.label}.
@@ -82,7 +96,7 @@ export default function MapGame(props: MapGameProps) {
               <TimerCard
                 showHistory={() => setHistoryFilter("all")}
                 view={view}
-                changeView={changeView}
+                changeView={mode.listOnly ? undefined : changeView}
                 chooseMap={() => setPickerOpen(true)}
                 chooseFlags={chooseFlags}
                 phase={game.phase}
