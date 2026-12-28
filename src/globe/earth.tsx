@@ -103,6 +103,12 @@ function Earth({
     const controls = g.controls();
     controls.minDistance = radius * 1.16;
     controls.maxDistance = radius * 4;
+    // globe.gl's near plane (0.05) loses depth precision between the terrain
+    // and polygon caps at full zoom-out. Even at the closest zoom, the
+    // atmosphere is (1.16 - 1.115) radii away.
+    const camera = g.camera() as PerspectiveCamera;
+    camera.near = radius * 0.04;
+    camera.updateProjectionMatrix();
     const canvas = g.renderer().domElement;
     const interrupt = () => {
       cancel();
