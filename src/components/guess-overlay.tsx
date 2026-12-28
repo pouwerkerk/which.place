@@ -131,6 +131,12 @@ export default function GuessOverlay({
           placeholder="Your guess…"
           value={loading ? "" : guess}
           disabled={disabled}
+          onPointerDown={(event) => {
+            // Focus before Safari pans to the old field position. The keyboard
+            // already resizes the map, and a second pan leaves a gap below it.
+            if (event.pointerType === "touch")
+              event.currentTarget.focus({ preventScroll: true });
+          }}
           onChange={(e) => check(e.target.value, false)}
         />
         <button

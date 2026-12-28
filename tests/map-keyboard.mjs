@@ -21,7 +21,33 @@ export async function checkMapKeyboard(browser, url) {
         (await input.getAttribute("aria-label")),
       /name|state|country/i,
     );
+    // Safari pans to the old field position on native focus after a tap.
+    // Verify the touch already requested focus without that scroll.
+    await input.evaluate((field) => {
+      const focus = field.focus.bind(field);
+      field.focus = (options) => {
+        window.preventedPan = options?.preventScroll;
+        focus(options);
+      };
+    });
+    if (view === "flat") {
+      await page.locator(".ol-viewport canvas").waitFor();
+      await page.evaluate(() => {
+        // Check the first layout after each change, before the next map draw.
+        const terrain = document.querySelector(".terrain");
+        const borders = document.querySelector(".ol-viewport canvas");
+        window.layerOffsets = [];
+        new ResizeObserver(() => {
+          const a = terrain.getBoundingClientRect();
+          const b = borders.getBoundingClientRect();
+          window.layerOffsets.push(
+            Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom)),
+          );
+        }).observe(document.querySelector(".flat-map"));
+      });
+    }
     await input.tap();
+    assert.equal(await page.evaluate(() => window.preventedPan), true);
     // Emulate Safari moving and shrinking only the visual viewport.
     await page.evaluate(() => {
       Object.defineProperties(visualViewport, {
@@ -60,6 +86,13 @@ export async function checkMapKeyboard(browser, url) {
     await button("Round options").tap();
     await compact.waitFor({ state: "hidden" });
     await page.setViewportSize({ width: 382, height: 580 });
+    if (view === "flat") {
+      const offsets = await page.evaluate(() => window.layerOffsets);
+      assert.ok(
+        offsets.length >= 3 && offsets.every((px) => px < 1),
+        offsets.join(", "),
+      );
+    }
     await button("Choose map").tap();
     await page.getByRole("dialog", { name: "Choose game" }).waitFor();
     await page.keyboard.press("Escape");
