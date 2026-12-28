@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from "vite";
 import tailwindcss from "@tailwindcss/vite";
 
 import { flagAspect, flagName } from "@johnmorrisdotca/hata/names";
+import { prepareHardFlags } from "./scripts/hard-flags.mjs";
 import countries from "world-countries";
 
 const roster = countries
@@ -40,6 +41,19 @@ const flagAspects = Object.fromEntries(
   flagCodes.map((id) => [id, flagAspect(id)]),
 );
 
+// Astro asks for the Vite configuration several times during one build.
+let prepared: ReturnType<typeof prepareHardFlags> | undefined;
+export const hardFlags = {
+  name: "hard-flags",
+  async config() {
+    prepared ??= prepareHardFlags(
+      roster.filter((c) => c.unMember).map((c) => c.cca2),
+      subdivisions.map((s) => s.id).filter((id) => id.startsWith("US-")),
+    );
+    return { define: await prepared };
+  },
+};
+
 export const gameData = {
   __FLAG_ASPECTS__: JSON.stringify(flagAspects),
   __COUNTRIES__: JSON.stringify(roster),
@@ -65,5 +79,5 @@ export function analyticsConfig(mode: string) {
 // astro.config.ts. This file serves the offline edition and the data tests.
 export default defineConfig({
   define: { ...gameData, __POSTHOG__: "null" },
-  plugins: [tailwindcss()],
+  plugins: [tailwindcss(), hardFlags],
 });

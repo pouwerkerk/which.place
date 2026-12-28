@@ -180,12 +180,18 @@ export function followInPage(
 }
 
 // Round settings that a shared link can carry in its query string.
-export type Settings = { practice: boolean; style: Style; view?: MapView };
+export type Settings = {
+  practice: boolean;
+  style: Style;
+  hard?: boolean;
+  view?: MapView;
+};
 
 export function readSettings(): Settings {
   const query = new URLSearchParams(location.search);
   const view = query.get("view");
   return {
+    hard: query.get("difficulty") === "hard",
     practice: query.get("mode") === "practice",
     style: query.get("style") === "type" ? "Type" : "Match",
     view: view === "flat" || view === "globe" ? view : undefined,
@@ -194,9 +200,10 @@ export function readSettings(): Settings {
 
 export function settingsQuery(settings: Partial<Settings>, search: string) {
   const query = new URLSearchParams(search);
-  for (const key of ["mode", "style", "view"]) query.delete(key);
+  for (const key of ["mode", "style", "view", "difficulty"]) query.delete(key);
   if (settings.practice) query.set("mode", "practice");
   if (settings.style === "Type") query.set("style", "type");
+  if (settings.hard) query.set("difficulty", "hard");
   if (settings.view === "flat") query.set("view", "flat");
   const text = query.toString();
   return text ? "?" + text : "";

@@ -71,6 +71,16 @@ try {
   // The link to the flags that older copies used.
   await page.goto(file + "#flags");
   await shown("World flags");
+  await button("Choose flag set").click();
+  await page
+    .locator(".picker .maps a")
+    .filter({ hasText: "US states" })
+    .click();
+  await button("Hard").click();
+  assert.equal(await button("Hard").getAttribute("aria-pressed"), "true");
+  await page
+    .locator(".flag-grid img")
+    .evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
   await button("Round options").click();
   assert.equal(
     await page.getByRole("checkbox", { name: "Usage analytics" }).count(),

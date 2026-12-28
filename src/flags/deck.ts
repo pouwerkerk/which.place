@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { countryRoster } from "../loaders/world-countries";
 import type { GameRegion } from "../types";
+import { lookalikes, masked } from "./hard";
 import type { Scope } from "./modes";
 
 declare const __FLAG_ASPECTS__: Record<string, number>;
@@ -27,11 +28,15 @@ function card(id: string, name: string, aliases: string[]): Card {
   };
 }
 
-export function deck(scope: Scope): Card[] {
+export function deck(scope: Scope, hard = false): Card[] {
   if (scope.id === "US" || scope.id === "CA") {
     return __SUBDIVISIONS__
       .filter(({ id }) => id.startsWith(scope.id + "-"))
-      .map(({ id, name }) => card(id, name, [id.slice(3)]));
+      .map(({ id, name }) => {
+        const flag = card(id, name, [id.slice(3)]);
+        if (hard) flag.image = masked?.get(id) ?? flag.image;
+        return flag;
+      });
   }
   return countryRoster
     .filter(
@@ -51,7 +56,14 @@ export function shuffle<T>(items: T[]) {
 }
 
 // Draw distractors from the full region, even when practicing one missed flag.
-export function choices(target: Card, pool: Card[]) {
+export function choices(target: Card, pool: Card[], hard = false) {
   const others = shuffle(pool.filter((c) => c.id !== target.id));
+  if (hard && !target.id.startsWith("US-")) {
+    const { family, near } = lookalikes(target.id);
+    const rank = (id: string) =>
+      family.includes(id) ? 0 : near.includes(id) ? 1 : 2;
+    // The stable sort keeps each tier random, including on a retry.
+    others.sort((a, b) => rank(a.id) - rank(b.id));
+  }
   return shuffle([target, ...others.slice(0, 5)]);
 }

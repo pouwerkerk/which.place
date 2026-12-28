@@ -1,5 +1,6 @@
 import { checkFade, waitForFade } from "./scroll-fade.mjs";
 import assert from "node:assert/strict";
+import countries from "world-countries";
 import { flagName } from "@johnmorrisdotca/hata/names";
 import { zone } from "./expected-pages.mjs";
 
@@ -88,7 +89,12 @@ export async function checkFlags(browser, url) {
   await choose("Canada");
   const answerIndex = async () => {
     const names = await Promise.all(
-      (await choices.all()).map(async (img) => flagName(await flagCode(img))),
+      (await choices.all()).map(async (img) => {
+        const id = await flagCode(img);
+        return (
+          countries.find((c) => c.cca2 === id)?.name.common ?? flagName(id)
+        );
+      }),
     );
     assert.equal(new Set(names).size, 6);
     const i = names.indexOf(
@@ -355,6 +361,53 @@ export async function checkFlags(browser, url) {
   assert.equal(await flagCode(image), beforeSkip);
   await click("Next");
   assert.notEqual(await flagCode(image), beforeSkip);
+
+  // Start a fresh Hard round with one missed flag.
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(url + "flags/world/");
+  assert.equal(await button("Hard").getAttribute("aria-pressed"), "false");
+  await click("Hard");
+  assert.match(page.url(), /difficulty=hard/);
+  await page.reload();
+  assert.equal(await button("Hard").getAttribute("aria-pressed"), "true");
+  const hardSkipped = await prompt.textContent();
+  await click("Skip");
+  assert.equal(await toast.textContent(), "Saved for later");
+  assert.notEqual(await prompt.textContent(), hardSkipped);
+  assert.equal(await progress.getAttribute("aria-valuenow"), "0");
+  await click("Hard");
+  await click("Cancel");
+  assert.equal(await button("Hard").getAttribute("aria-pressed"), "true");
+  const hardMissed = await prompt.textContent();
+  await choices.nth(((await answerIndex()) + 1) % 6).click();
+  await countdown.click();
+  await click("Round options");
+  await click("Finish & show answers");
+  await click("Finish");
+  await click("Retry 1 missed");
+  assert.equal(await button("Hard").getAttribute("aria-pressed"), "true");
+  assert.equal(await prompt.textContent(), hardMissed);
+  assert.equal(await choices.count(), 6);
+  await choices.nth(await answerIndex()).click();
+  await page.locator(".flag-end").waitFor();
+  const [hardRetry, hardRound] = await scores();
+  assert.equal(hardRetry.modeId, "flags-world-match-hard");
+  assert.equal(hardRound.modeId, hardRetry.modeId);
+  assert.equal(hardRetry.kind, "retry");
+  assert.equal(hardRetry.found, 1);
+  await click("Type");
+  assert.equal(await button("Hard").count(), 0);
+  assert.ok(!page.url().includes("difficulty"));
+
+  await page.goto(url + "flags/us-states/?difficulty=hard");
+  await choices.first().waitFor();
+  assert.equal(await button("Hard").getAttribute("aria-pressed"), "true");
+  await click("Type");
+  assert.equal(await button("Hard").getAttribute("aria-pressed"), "true");
+  assert.match(page.url(), /style=type&difficulty=hard/);
+  await choose("Canada");
+  assert.equal(await button("Hard").count(), 0);
+  assert.ok(!page.url().includes("difficulty"));
   assert.deepEqual(errors, []);
   await page.close();
 }
