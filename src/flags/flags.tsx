@@ -16,7 +16,16 @@ import {
   Timer,
   X,
 } from "lucide-react";
-import type { GameProps } from "../App";
+import type { GameProps } from "../shell";
+import {
+  flagRoutes,
+  followInPage,
+  home,
+  href,
+  readSettings,
+  type FlagRoute,
+  type Settings as Shared,
+} from "../site";
 import TimerCard, {
   type Clock,
   formatTime,
@@ -57,22 +66,36 @@ function newRound(settings: Settings, retry?: Card[]): Round {
   return { ...settings, pool, cards: shuffle(retry ?? pool), retry: !!retry };
 }
 
-const initial: Settings = { scope: scopes[0], style: "Match", practice: false };
-
 type Feedback =
   { kind: "skip" } | { kind: "correct" | "wrong"; chosen: string };
 type Notice = { feedback: Feedback; card: Card };
 
-export default function Flags(props: GameProps) {
+export default function Flags({
+  route,
+  ...props
+}: GameProps & { route: FlagRoute }) {
+  const { navigate, share } = props;
   const preferences = useAdvanceSettings();
-  const [round, setRound] = useState(() => ({
-    ...newRound(initial),
-    number: 0,
-  }));
+  const [round, setRound] = useState(() => {
+    const { style, practice }: Shared = readSettings();
+    return { ...newRound({ scope: route.scope, style, practice }), number: 0 };
+  });
+  const { scope, style, practice, retry } = round;
 
   function start(settings: Settings, retry?: Card[]) {
     setRound({ ...newRound(settings, retry), number: round.number + 1 });
+    if (settings.scope !== route.scope)
+      navigate({ game: "flags", scope: settings.scope });
   }
+  // Back or Forward chose a different flag set.
+  useEffect(() => {
+    if (route.scope !== scope) start({ scope: route.scope, style, practice });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.scope]);
+  useEffect(
+    () => share({ style, practice: practice && !retry }),
+    [share, style, practice, retry, route],
+  );
   return (
     <FlagRound
       key={round.number}
@@ -92,7 +115,9 @@ type Props = GameProps &
 
 function FlagRound({
   history,
-  switchGame,
+  navigate,
+  pending,
+  settle,
   debug,
   round,
   start,
@@ -154,7 +179,7 @@ function FlagRound({
   }, [result]);
   const [showHistory, setHistory] = useState(false);
   const [confirm, setConfirm] = useState<
-    "finish" | "reset" | "maps" | Settings | null
+    "finish" | "reset" | "maps" | "leave" | Settings | null
   >(null);
   const paused =
     !practice && clock.started === null && clock.elapsed > 0 && !result;
@@ -178,11 +203,20 @@ function FlagRound({
         : "country";
   const settings = { scope, style, practice };
 
+  const switchGame = () => navigate(home);
+
   function change(next: Settings | "maps") {
     if (started && !result) setConfirm(next);
     else if (next === "maps") switchGame();
     else start(next);
   }
+  useEffect(() => {
+    if (!pending) return;
+    const leaves = pending.game !== "flags" || pending.scope !== scope;
+    if (leaves && started && !result) setConfirm("leave");
+    else settle(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
 
   function finish(score = found, attempts = played) {
     const stopped = stop(clock);
@@ -291,7 +325,10 @@ function FlagRound({
       if (
         feedback &&
         event.key === "Enter" &&
-        !(event.target instanceof HTMLButtonElement)
+        !(
+          event.target instanceof HTMLButtonElement ||
+          event.target instanceof HTMLAnchorElement
+        )
       ) {
         event.preventDefault();
         next();
@@ -638,9 +675,13 @@ function FlagRound({
           action={
             confirm === "finish" || confirm === "reset" ? confirm : "switch"
           }
-          cancel={() => setConfirm(null)}
+          cancel={() => {
+            if (confirm === "leave") settle(false);
+            setConfirm(null);
+          }}
           confirm={() => {
-            if (confirm === "finish") finish();
+            if (confirm === "leave") settle(true);
+            else if (confirm === "finish") finish();
             else if (confirm === "reset")
               start(settings, retry ? cards : undefined);
             else if (confirm === "maps") switchGame();
@@ -811,14 +852,23 @@ function FlagPicker({
           </p>
           <div className="maps">
             {scopes.map((item, i) => (
-              <button
+              <a
                 key={item.id}
-                aria-current={item === scope}
-                onClick={() => {
-                  picker.current?.close();
-                  if (item !== scope || draft !== practice || retry || finished)
-                    change({ scope: item, style, practice: draft });
-                }}
+                className="button"
+                href={href(flagRoutes[i])}
+                aria-current={item === scope ? "page" : undefined}
+                onClick={(event) =>
+                  followInPage(event, () => {
+                    picker.current?.close();
+                    if (
+                      item !== scope ||
+                      draft !== practice ||
+                      retry ||
+                      finished
+                    )
+                      change({ scope: item, style, practice: draft });
+                  })
+                }
               >
                 {item.id === "CA" || item.id === "US" ? (
                   <Flag size={18} />
@@ -829,7 +879,7 @@ function FlagPicker({
                   ? "Canada · Provinces & territories"
                   : item.name}
                 <small>{sizes[i]}</small>
-              </button>
+              </a>
             ))}
           </div>
         </div>

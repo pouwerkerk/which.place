@@ -1,10 +1,20 @@
 import { useRef } from "react";
 import { ArrowUpRight, X } from "lucide-react";
+import { describe, type Route } from "../site";
 import { analyticsAvailable } from "../utils/analytics";
 import AnalyticsSetting from "./analytics-setting";
+import QuizLinks from "./quiz-links";
 
-export default function SiteFooter() {
+export default function SiteFooter({
+  route,
+  follow,
+}: {
+  route: Route;
+  follow: (route: Route) => void;
+}) {
   const privacy = useRef<HTMLDialogElement>(null);
+  const about = useRef<HTMLDialogElement>(null);
+  const page = describe(route);
   return (
     <>
       <footer className="site-footer">
@@ -14,6 +24,13 @@ export default function SiteFooter() {
             Pieter Ouwerkerk
           </a>
         </span>
+        <button
+          className="privacy-link"
+          aria-haspopup="dialog"
+          onClick={() => about.current?.showModal()}
+        >
+          About
+        </button>
         <button
           className="privacy-link"
           aria-haspopup="dialog"
@@ -34,6 +51,37 @@ export default function SiteFooter() {
           <ArrowUpRight size={15} aria-hidden="true" />
         </a>
       </footer>
+      {/* What this page is and where else to go. It stays in the document
+          while the game fills the screen. */}
+      <dialog
+        ref={about}
+        className="about"
+        aria-labelledby="about-title"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) event.currentTarget.close();
+        }}
+      >
+        <div className="panel">
+          <div className="panel-heading">
+            <h2 id="about-title">{page.heading}</h2>
+            <button
+              className="round-button"
+              aria-label="Close about"
+              onClick={() => about.current?.close()}
+            >
+              <X size={18} />
+            </button>
+          </div>
+          <p>{page.description}</p>
+          <QuizLinks
+            current={route}
+            follow={(next) => {
+              about.current?.close();
+              follow(next);
+            }}
+          />
+        </div>
+      </dialog>
       <dialog
         ref={privacy}
         aria-labelledby="privacy-title"

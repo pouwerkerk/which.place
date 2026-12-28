@@ -62,6 +62,5 @@ under the [SIL Open Font License 1.1](https://openfontlicense.org/open-font-lice
 The [Lucide](https://lucide.dev/license) package includes ISC notices for Lucide
 and MIT notices for Feather-derived icons.
 
-The game distribution includes notices from the installed production
-dependency tree and Tailwind CSS. The list can include packages that the
-bundler removes from the final game.
+Each build includes the notices for its bundled software, fonts, data and
+artwork. The web version also includes the Astro runtime and React renderer.

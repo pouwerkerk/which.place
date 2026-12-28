@@ -6,27 +6,18 @@ import { thirdPartyNotices } from "./notices.mjs";
 
 const { output } = await build({
   publicDir: false,
-  define: { __POSTHOG__: "null" },
   build: {
     write: false,
     assetsInlineLimit: Number.MAX_SAFE_INTEGER,
-    rollupOptions: { output: { inlineDynamicImports: true } },
-  },
-  plugins: [
-    {
-      name: "offline-terrain",
-      transform(source, id) {
-        if (!id.endsWith("/src/main.tsx")) return;
-        return (
-          `
-        import { DefaultLoadingManager } from "three";
-        DefaultLoadingManager.setURLModifier(url =>
-          document.getElementById(url)?.textContent ?? url);
-      ` + source
-        );
+    rolldownOptions: {
+      input: "src/offline.tsx",
+      output: { codeSplitting: false },
+      // Icon files carry a "use client" note that means nothing here.
+      onwarn(warning, warn) {
+        if (warning.code !== "MODULE_LEVEL_DIRECTIVE") warn(warning);
       },
     },
-  ],
+  },
 });
 const js = output.find((file) => file.type === "chunk" && file.isEntry).code;
 const css = output.find((file) => file.fileName.endsWith(".css")).source;
@@ -40,7 +31,7 @@ for (const file of files.sort()) {
   );
 }
 
-const notices = (await thirdPartyNotices())
+const notices = (await thirdPartyNotices(output))
   .replaceAll("&", "&amp;")
   .replaceAll("<", "&lt;");
 await mkdir("dist", { recursive: true });

@@ -1,0 +1,61 @@
+---
+// What a page says before its game starts, and all it says without JavaScript.
+import { Brand } from "./top-overlay";
+import QuizLinks from "./quiz-links";
+import type { Route } from "../site";
+
+interface Props {
+  heading: string;
+  description: string;
+  game?: Route["game"];
+  // Show the text at once on a page that has no game to wait for.
+  still?: boolean;
+}
+const { heading, description, game = "maps", still } = Astro.props;
+---
+
+<main id="intro" class:list={["app", "intro", { still }]}>
+  <header><Brand flags={game === "flags"} /></header>
+  <div class="about">
+    <h1>{heading}</h1>
+    <p>{description}</p>
+    <slot />
+    <noscript><p>Turn on JavaScript to play.</p></noscript>
+    <QuizLinks />
+  </div>
+</main>
+
+<style>
+  .intro {
+    overflow: auto;
+  }
+  .about {
+    /* Above the star field that .app paints. */
+    position: relative;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: calc(var(--top) + 120px) var(--edge) 48px;
+    text-align: center;
+  }
+  /* With JavaScript the game is moments away. Only fill a long wait. */
+  :global(.js) .intro:not(.still) .about {
+    animation: appear 0.4s 2.5s both;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+  h1 {
+    font:
+      650 clamp(30px, 5vw, 44px) / 1.1 Fraunces,
+      Georgia,
+      serif;
+    letter-spacing: -1px;
+  }
+  p {
+    margin: 16px auto 0;
+    max-width: 520px;
+    color: var(--muted);
+  }
+</style>

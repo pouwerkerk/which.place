@@ -1,0 +1,27 @@
+---
+// One game page: its metadata, the introduction that is there before React
+// starts, then the game, which takes the introduction's place.
+import FlagsPage from "../flags-page";
+import Page from "../layouts/page.astro";
+import MapsPage from "../maps-page";
+import { metadata, type Route } from "../site";
+import Intro from "./intro.astro";
+
+interface Props {
+  route: Route;
+}
+const { route } = Astro.props;
+const page = metadata(route, Astro.site!);
+---
+
+<Page {...page} game={route.game}>
+  <slot name="head" slot="head" />
+  <Intro heading={page.heading} description={page.description} game={route.game} />
+  {
+    route.game === "flags" ? (
+      <FlagsPage client:only="react" />
+    ) : (
+      <MapsPage client:only="react" />
+    )
+  }
+</Page>

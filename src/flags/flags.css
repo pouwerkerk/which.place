@@ -28,7 +28,7 @@
 .flags .maps small {
   margin-left: auto;
 }
-.flags a {
+.flags p a {
   text-decoration: underline;
 }
 .flag-board {

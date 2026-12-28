@@ -1,0 +1,95 @@
+// An Astro island fetches its component only after the page's inline script
+// runs, and the component's own imports after that. Name every file a page
+// needs in its <head> so the browser fetches them together with the HTML.
+import { existsSync } from "node:fs";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { thirdPartyNotices } from "./notices.mjs";
+
+export default function preloadGameCode() {
+  // Every client chunk by file name, as the bundler reports it.
+  const chunks = new Map();
+  const withImports = (file, seen = new Set()) => {
+    if (seen.has(file) || !chunks.has(file)) return seen;
+    seen.add(file);
+    for (const dependency of chunks.get(file).imports)
+      withImports(dependency, seen);
+    return seen;
+  };
+  const chunkOf = (source) => {
+    const found = [...chunks.values()].find((chunk) =>
+      chunk.facadeModuleId?.endsWith(source),
+    );
+    if (!found) throw new Error("No chunk was built for " + source);
+    return found.fileName;
+  };
+  const link = (file) => `<link rel="modulepreload" href="/${file}">`;
+
+  return {
+    name: "preload-game-code",
+    hooks: {
+      "astro:config:setup": ({ updateConfig }) =>
+        updateConfig({
+          vite: {
+            plugins: [
+              {
+                name: "record-chunks",
+                generateBundle(_, bundle) {
+                  for (const chunk of Object.values(bundle))
+                    if (chunk.type === "chunk")
+                      chunks.set(chunk.fileName, chunk);
+                },
+              },
+            ],
+          },
+        }),
+      "astro:build:done": async ({ dir }) => {
+        const root = fileURLToPath(dir);
+        // Astro drops chunks that held nothing but CSS.
+        for (const file of chunks.keys())
+          if (!existsSync(join(root, file))) chunks.delete(file);
+        await writeFile(
+          join(root, "third-party-notices.txt"),
+          // Astro inlines its island runtime and Vite injects preload helpers.
+          await thirdPartyNotices(chunks.values(), [
+            "node_modules/astro",
+            "node_modules/@astrojs/runtime",
+            "node_modules/vite",
+          ]),
+        );
+        // A map also needs one of two renderers. Which one is the player's
+        // saved choice, so a script has to ask for it. Keep the key and the
+        // query in step with savedView and readSettings.
+        const renderers = Object.fromEntries(
+          [
+            ["globe", "/src/globe/earth.tsx"],
+            ["flat", "/src/flat/flat-map.tsx"],
+          ].map(([view, source]) => [view, [...withImports(chunkOf(source))]]),
+        );
+        for (const name of await readdir(root, { recursive: true })) {
+          if (!name.endsWith(".html")) continue;
+          const file = join(root, name);
+          const html = await readFile(file, "utf8");
+          const island = html.match(
+            /<astro-island[^>]* component-url="\/([^"]+)"[^>]* renderer-url="\/([^"]+)"/,
+          );
+          if (!island) continue;
+          const [, component, renderer] = island;
+          const needed = withImports(renderer, withImports(component));
+          let hints = [...needed].map(link).join("");
+          if (component === chunkOf("/src/maps-page.tsx")) {
+            const choices = Object.fromEntries(
+              Object.entries(renderers).map(([view, files]) => [
+                view,
+                files.filter((name) => !needed.has(name)),
+              ]),
+            );
+            hints += `<script>{let view=new URLSearchParams(location.search).get("view");try{view||=localStorage.getItem("which.place.mapView")}catch{}for(const file of (${JSON.stringify(choices)})[view==="flat"?"flat":"globe"]){const link=document.createElement("link");link.rel="modulepreload";link.href="/"+file;document.head.append(link)}}</script>`;
+          }
+          await writeFile(file, html.replace("</head>", hints + "</head>"));
+        }
+      },
+    },
+  };
+}

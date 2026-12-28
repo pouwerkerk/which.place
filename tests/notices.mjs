@@ -8,11 +8,8 @@ const template = offline.match(
   /<template id="third-party-notices">([\s\S]*?)<\/template>/,
 );
 assert.ok(template, "Offline notices are missing");
-assert.equal(
-  template[1].replaceAll("&lt;", "<").replaceAll("&amp;", "&") === web,
-  true,
-  "Offline and web notices must match",
-);
+const embedded = template[1].replaceAll("&lt;", "<").replaceAll("&amp;", "&");
+
 for (const file of [
   "THIRD_PARTY.md",
   "node_modules/@johnmorrisdotca/hata/NOTICE.md",
@@ -21,8 +18,15 @@ for (const file of [
   "node_modules/@fontsource-variable/fraunces/LICENSE",
   "node_modules/world-countries/LICENSE",
   "node_modules/h3-js/NOTICE",
+  "node_modules/react/LICENSE",
+  "node_modules/three/LICENSE",
 ]) {
   const text = (await readFile(file, "utf8")).trim().replaceAll("\r\n", "\n");
-  assert.ok(text && web.includes(text), `Missing notice from ${file}`);
+  assert.ok(text && web.includes(text), `Missing web notice from ${file}`);
+  assert.ok(embedded.includes(text), `Missing offline notice from ${file}`);
+}
+for (const name of ["astro", "@astrojs/react-renderer", "@astrojs/runtime"]) {
+  assert.ok(web.includes(`## ${name} `), `Missing web notice for ${name}`);
+  assert.ok(!embedded.includes(`## ${name} `), `Unexpected offline ${name}`);
 }
 console.log("Verified web and standalone notices.");

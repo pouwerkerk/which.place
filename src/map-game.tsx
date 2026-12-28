@@ -1,26 +1,22 @@
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
-import GAME_MODES from "./game-modes";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Compass, Eye, Lightbulb, Play, RotateCcw } from "lucide-react";
 import type { GameMode, GameRegion, MapView } from "./types";
 import TopOverlay from "./components/top-overlay";
 import ProgressCard from "./components/progress-card";
 import RunHistory, { RunComparison } from "./components/run-history";
 import { scoreRun, type Run } from "./utils/run-history";
-import { useRunHistory } from "./utils/use-run-history";
-import { capturePageView, useRoundAnalytics } from "./utils/analytics";
-import TimerCard, { Clock, formatTime, stop } from "./components/timer-card";
+import { useRoundAnalytics } from "./utils/analytics";
+import TimerCard, {
+  type Clock,
+  formatTime,
+  stop,
+} from "./components/timer-card";
 import GuessOverlay from "./components/guess-overlay";
 import Modal from "./components/modal";
 import MapStage from "./components/map-stage";
 import { afterPaint } from "./utils/after-paint";
-import "./App.css";
+import type { GameProps } from "./shell";
+import { flagRoutes, readSettings, type MapRoute } from "./site";
 
 const viewKey = "which.place.mapView";
 
@@ -32,59 +28,30 @@ function savedView(): MapView {
   }
 }
 
-const debug = new URLSearchParams(location.search).get("debug") === "true";
 const initialClock: Clock = { elapsed: 0, started: null };
 
-const Flags = lazy(() => import("./flags/flags"));
-
-export type GameProps = {
-  switchGame: () => void;
-  history: ReturnType<typeof useRunHistory>;
-  debug: boolean;
-};
-
-function App() {
-  const [flags, setFlags] = useState(location.hash === "#flags");
-  useEffect(() => {
-    capturePageView(flags ? "flags" : "map");
-  }, [flags]);
-  const history = useRunHistory();
-  useEffect(() => {
-    const sync = () => setFlags(location.hash === "#flags");
-    window.addEventListener("hashchange", sync);
-    return () => window.removeEventListener("hashchange", sync);
-  }, []);
-  function switchGame() {
-    window.history.replaceState(
-      null,
-      "",
-      location.pathname + location.search + (flags ? "" : "#flags"),
-    );
-    setFlags(!flags);
-  }
-  const props = { switchGame, history, debug };
-  return flags ? (
-    <Suspense fallback={<main className="app" aria-busy="true" />}>
-      <Flags {...props} />
-    </Suspense>
-  ) : (
-    <MapGame {...props} />
-  );
-}
-
-function MapGame({ switchGame, history, debug }: GameProps) {
-  const [mode, setMode] = useState(GAME_MODES[0]);
+export default function MapGame({
+  route,
+  pending,
+  settle,
+  navigate,
+  share,
+  history,
+  debug,
+}: GameProps & { route: MapRoute }) {
+  const [shared] = useState(readSettings);
+  const [mode, setMode] = useState(route.mode);
   const [requested, requestMode] = useState<typeof mode | null>(mode);
   const [failed, setFailed] = useState<typeof mode | null>(null);
   const [all, setAll] = useState<GameRegion[]>([]);
   const [drawn, setDrawn] = useState<GameRegion[] | null>(null);
   const [mapUnavailable, setMapUnavailable] = useState(false);
-  const [view, setView] = useState(savedView);
+  const [view, setView] = useState(() => shared.view ?? savedView());
   const [subset, setSubset] = useState<GameRegion[] | null>(null);
   const [guessed, setGuessed] = useState(new Set<string>());
   const [assisted, setAssisted] = useState(new Set<string>());
   const [clock, setClock] = useState(initialClock);
-  const [practice, setPractice] = useState(false);
+  const [practice, setPractice] = useState(shared.practice);
   const [resultRun, setResultRun] = useState<Run | null>(null);
   const finished = resultRun !== null;
   const [historyFilter, setHistoryFilter] = useState<Run | "all" | null>(null);
@@ -94,7 +61,7 @@ function MapGame({ switchGame, history, debug }: GameProps) {
     region: null,
   });
   const [modal, setModal] = useState<
-    GameRegion | "finish" | "reset" | "switch" | "flags" | null
+    GameRegion | "finish" | "reset" | "switch" | "flags" | "leave" | null
   >(null);
   const [nextGame, setNextGame] = useState<{
     mode: GameMode;
@@ -297,9 +264,37 @@ function MapGame({ switchGame, history, debug }: GameProps) {
     if (started && !finished) setModal("switch");
     else requestMode(mode);
   }
+  const active = started && !finished;
+  const switchGame = () => navigate(flagRoutes[0]);
+
+  // The address follows the map once it has loaded.
+  useEffect(() => {
+    if (mode !== route.mode) navigate({ game: "maps", mode });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+  useEffect(() => {
+    if (route.mode !== (requested ?? mode)) requestMode(route.mode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.mode]);
+  useEffect(() => {
+    if (!pending) return;
+    const leaves = pending.game !== "maps" || pending.mode !== mode;
+    if (leaves && active) setModal("leave");
+    else settle(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending]);
+  useEffect(
+    () => share({ practice: practice && !subset, view }),
+    [share, practice, subset, view, route],
+  );
+
   function confirm() {
     if (modal === "flags") switchGame();
-    else if (modal === "finish") finish();
+    else if (modal === "leave") {
+      setModal(null);
+      setClock(stop(clock));
+      settle(true);
+    } else if (modal === "finish") finish();
     else if (modal === "reset") reset();
     else if (modal === "switch" && nextGame) {
       setModal(null);
@@ -315,9 +310,7 @@ function MapGame({ switchGame, history, debug }: GameProps) {
         isLoading={loading}
         practice={practice}
         change={change}
-        switchGame={() =>
-          started && !finished ? setModal("flags") : switchGame()
-        }
+        switchGame={() => (active ? setModal("flags") : switchGame())}
       />
       <fieldset
         className="game-controls"
@@ -489,13 +482,14 @@ function MapGame({ switchGame, history, debug }: GameProps) {
       {modal && (
         <Modal
           action={
-            modal === "flags"
+            modal === "flags" || modal === "leave"
               ? "switch"
               : typeof modal === "string"
                 ? modal
                 : "reveal"
           }
           cancel={() => {
+            if (modal === "leave") settle(false);
             setModal(null);
             setNextGame(null);
           }}
@@ -505,5 +499,3 @@ function MapGame({ switchGame, history, debug }: GameProps) {
     </main>
   );
 }
-
-export default App;

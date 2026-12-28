@@ -1,5 +1,5 @@
 import type { MapView } from "../types";
-import { Component, ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 
 export default class MapBoundary extends Component<{
   children: ReactNode;

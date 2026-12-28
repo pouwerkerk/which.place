@@ -1,5 +1,4 @@
 import { defineConfig, loadEnv } from "vite";
-import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 import { flagAspect, flagName } from "@johnmorrisdotca/hata/names";
@@ -41,10 +40,16 @@ const flagAspects = Object.fromEntries(
   flagCodes.map((id) => [id, flagAspect(id)]),
 );
 
+export const gameData = {
+  __FLAG_ASPECTS__: JSON.stringify(flagAspects),
+  __COUNTRIES__: JSON.stringify(roster),
+  __SUBDIVISIONS__: JSON.stringify(subdivisions),
+};
+
 // Only a public project token can enter the browser bundle. A fork has no
 // analytics configuration unless its owner supplies all three settings.
-function analyticsConfig(mode: string) {
-  const env = loadEnv(mode, process.cwd(), ["POSTHOG_", "ANALYTICS_ORIGIN"]);
+export function analyticsConfig(mode: string) {
+  const env = loadEnv(mode, ".", ["POSTHOG_", "ANALYTICS_ORIGIN"]);
   const token = env.POSTHOG_PROJECT_TOKEN;
   const region = env.POSTHOG_REGION;
   const origin = env.ANALYTICS_ORIGIN;
@@ -56,12 +61,9 @@ function analyticsConfig(mode: string) {
     : null;
 }
 
-export default defineConfig(({ command, mode }) => ({
-  define: {
-    __POSTHOG__: JSON.stringify(command === "build" ? analyticsConfig(mode) : null),
-    __FLAG_ASPECTS__: JSON.stringify(flagAspects),
-    __COUNTRIES__: JSON.stringify(roster),
-    __SUBDIVISIONS__: JSON.stringify(subdivisions),
-  },
-  plugins: [react(), tailwindcss()],
-}));
+// The website is built by Astro, which reads the definitions above from
+// astro.config.ts. This file serves the offline edition and the data tests.
+export default defineConfig({
+  define: { ...gameData, __POSTHOG__: "null" },
+  plugins: [tailwindcss()],
+});

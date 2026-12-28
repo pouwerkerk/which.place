@@ -1,0 +1,76 @@
+---
+import "../index.css";
+import "../App.css";
+import { siteName } from "../site";
+
+interface Props {
+  title: string;
+  description: string;
+  game?: "maps" | "flags";
+  // Leave these out for a page that search engines should skip.
+  url?: string;
+  image?: string;
+  structured?: object;
+}
+const { title, description, game = "maps", url, image, structured } =
+  Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content"
+    />
+    <slot name="head" />
+    {
+      // Map pages paint this while the globe's code downloads.
+      url && game === "maps" && (
+        <link
+          rel="preload"
+          as="image"
+          href="/terrain/preview.webp"
+          type="image/webp"
+          crossorigin="anonymous"
+          fetchpriority="high"
+        />
+      )
+    }
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {
+      url ? (
+        <>
+          <link rel="canonical" href={url} />
+          <meta property="og:type" content="website" />
+          <meta property="og:site_name" content={siteName} />
+          <meta property="og:title" content={title} />
+          <meta property="og:description" content={description} />
+          <meta property="og:url" content={url} />
+          <meta property="og:image" content={image} />
+          <meta property="og:image:width" content="1200" />
+          <meta property="og:image:height" content="630" />
+          <meta name="twitter:card" content="summary_large_image" />
+          <meta name="twitter:title" content={title} />
+          <meta name="twitter:description" content={description} />
+          <meta name="twitter:image" content={image} />
+          <script
+            type="application/ld+json"
+            set:html={JSON.stringify(structured)}
+          />
+        </>
+      ) : (
+        <meta name="robots" content="noindex" />
+      )
+    }
+    <script is:inline>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body>
+    <div id="root"><slot /></div>
+  </body>
+</html>
