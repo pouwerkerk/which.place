@@ -12,9 +12,12 @@ export async function checkMapKeyboard(browser, url) {
   const button = (name) => page.getByRole("button", { name, exact: true });
   const input = page.locator("#guess:enabled");
   const compact = page.locator("main[data-typing]");
+  const policy = () =>
+    page.locator('meta[name="viewport"]').getAttribute("content");
   for (const view of ["flat", "globe"]) {
     await page.goto(url + "?view=" + view);
     await input.waitFor();
+    assert.match(await policy(), /resizes-visual/);
     assert.equal(await input.getAttribute("autocapitalize"), "none");
     assert.doesNotMatch(
       (await input.getAttribute("placeholder")) +
@@ -64,13 +67,40 @@ export async function checkMapKeyboard(browser, url) {
     assert.ok(await button("List").isVisible());
     assert.ok(await button("Round options").isVisible());
     const map = page.locator(view === "flat" ? ".flat-map" : ".globe-wrapper");
-    assert.ok((await map.boundingBox()).height >= 180);
     const bounds = await input.boundingBox();
-    assert.ok(bounds.y + bounds.height <= 470);
+    const list = await button("List").boundingBox();
+    assert.ok(bounds.y > list.y + list.height);
+    assert.ok(bounds.y + bounds.height < 200 + 270 / 2);
+    const area = await map.boundingBox();
+    assert.ok(area.y + area.height / 2 > bounds.y + bounds.height);
+    assert.ok(area.y + area.height >= 470);
     await input.pressSequentially("Iowa");
     assert.match(await page.locator(".score").innerText(), /1\s*\/\s*50/);
     assert.ok(await button("Pause").isVisible());
     await input.fill("Ne");
+
+    // Change only the visual height while the same field stays focused.
+    for (const height of [360, 359, 411]) {
+      await page.evaluate((value) => {
+        Object.defineProperty(visualViewport, "height", {
+          value,
+          configurable: true,
+        });
+        visualViewport.dispatchEvent(new Event("resize"));
+      }, height);
+      await page.waitForFunction(
+        (h) => document.querySelector("main").offsetHeight === h,
+        height,
+      );
+      const field = await input.boundingBox();
+      const middle = 200 + height / 2;
+      assert.ok(
+        height < 360 ? field.y + field.height < middle : field.y > middle,
+      );
+      assert.ok(field.y + field.height <= 200 + height);
+      assert.ok(await input.evaluate((el) => el === document.activeElement));
+      assert.equal(await input.inputValue(), "Ne");
+    }
     await page.evaluate(() => {
       delete visualViewport.height;
       delete visualViewport.offsetTop;
@@ -83,6 +113,7 @@ export async function checkMapKeyboard(browser, url) {
     // Browsers that resize the layout viewport with the keyboard.
     await page.setViewportSize({ width: 382, height: 310 });
     await compact.waitFor();
+    assert.ok((await input.boundingBox()).y < 100);
     await button("Round options").tap();
     await compact.waitFor({ state: "hidden" });
     await page.setViewportSize({ width: 382, height: 580 });
@@ -101,5 +132,26 @@ export async function checkMapKeyboard(browser, url) {
     await button("Cancel").tap();
     assert.equal(await input.inputValue(), "Ne");
   }
+  await page.goto(url + "?view=flat&mode=practice");
+  await input.tap();
+  await page.setViewportSize({ width: 382, height: 311 });
+  await compact.waitFor();
+  const locate = button("Locate a missing place");
+  const action = await locate.boundingBox();
+  const score = await button("List").boundingBox();
+  assert.ok(action.x > score.x + score.width);
+  assert.ok(
+    action.x + action.width < (await button("Round options").boundingBox()).x,
+  );
+  assert.ok(action.y + action.height < (await input.boundingBox()).y);
+  await locate.tap();
+  await button("First letter").tap();
+  await compact.waitFor();
+  assert.equal((await input.inputValue()).length, 1);
+  await button("Round options").tap();
+  await page.setViewportSize({ width: 382, height: 580 });
+  await button("Play flags").tap();
+  await page.locator(".flag-grid").waitFor();
+  assert.match(await policy(), /resizes-content/);
   await page.close();
 }

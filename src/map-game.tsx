@@ -43,6 +43,7 @@ export default function MapGame({
   debug,
 }: GameProps & { route: MapRoute }) {
   const keyboard = useMapKeyboard();
+  const placement = keyboard && (keyboard.height < 360 ? "top" : "bottom");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [shared] = useState(readSettings);
   const [mode, setMode] = useState(route.mode);
@@ -321,7 +322,7 @@ export default function MapGame({
       className="app"
       data-view={view}
       data-loading={loading}
-      data-typing={keyboard ? true : undefined}
+      data-typing={placement}
       style={keyboard}
     >
       <TopOverlay
@@ -431,6 +432,8 @@ export default function MapGame({
           <div className="place-actions">
             {practice && (!target || known) && remaining.length > 0 && (
               <button
+                className="locate"
+                aria-label="Locate a missing place"
                 onClick={() =>
                   locate(
                     remaining[Math.floor(Math.random() * remaining.length)],
@@ -438,7 +441,7 @@ export default function MapGame({
                 }
               >
                 <Compass size={16} />
-                Locate a missing place
+                {placement === "top" ? "Locate" : "Locate a missing place"}
               </button>
             )}
             {target && !known && (
