@@ -1,9 +1,9 @@
 import { useRef } from "react";
 import ScrollFade from "./scroll-fade";
 import { ArrowUpRight, X } from "lucide-react";
-import { describe, type Route } from "../site";
-import { analyticsAvailable } from "../utils/analytics";
-import AnalyticsSetting from "./analytics-setting";
+import { describe, type Route } from "../navigation/site";
+import { analyticsAvailable } from "../analytics/analytics";
+import AnalyticsSetting from "../analytics/analytics-setting";
 import QuizLinks from "./quiz-links";
 
 export default function SiteFooter({

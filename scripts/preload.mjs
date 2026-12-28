@@ -64,8 +64,8 @@ export default function preloadGameCode() {
         // query in step with savedView and readSettings.
         const renderers = Object.fromEntries(
           [
-            ["globe", "/src/globe/earth.tsx"],
-            ["flat", "/src/flat/flat-map.tsx"],
+            ["globe", "/src/rendering/globe/earth.tsx"],
+            ["flat", "/src/rendering/flat/flat-map.tsx"],
           ].map(([view, source]) => [view, [...withImports(chunkOf(source))]]),
         );
         for (const name of await readdir(root, { recursive: true })) {

@@ -4,7 +4,7 @@ import { TextureLoader } from "three";
 
 export async function checkTransitions(server) {
   const { transitionRound: step, elapsedAt } = await server.ssrLoadModule(
-    "/src/utils/round.ts",
+    "/src/games/shared/round.ts",
   );
   const ready = { status: "ready" };
   const start = { type: "start", now: 10, practice: false };
@@ -43,7 +43,7 @@ export async function checkTransitions(server) {
     initialProgress,
     transitionProgress: map,
     hasHint,
-  } = await server.ssrLoadModule("/src/utils/map-progress.ts");
+  } = await server.ssrLoadModule("/src/games/maps/progress.ts");
   const empty = initialProgress();
   const hint = { type: "hint" };
   assert.equal(map(empty, hint), empty);
@@ -77,7 +77,7 @@ export async function checkTransitions(server) {
     transitionTurn: turn,
     initialBoard,
     attempts,
-  } = await server.ssrLoadModule("/src/flags/turn.ts");
+  } = await server.ssrLoadModule("/src/games/flags/turn.ts");
   const initial = initialBoard(cards);
   const next = { type: "advance" };
   const submit = (chosen, delay) => ({
@@ -146,7 +146,7 @@ export async function checkTransitions(server) {
 // Deliver both requests in a controlled order without a WebGL context or network.
 async function checkTerrain(server) {
   const { attachTerrain, createTerrain } = await server.ssrLoadModule(
-    "/src/globe/terrain.ts",
+    "/src/rendering/globe/terrain.ts",
   );
   const requests = new Map();
   const load = mock.method(

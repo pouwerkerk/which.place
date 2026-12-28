@@ -1,9 +1,13 @@
 import { ChevronDown, ChevronRight, History, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ScrollFade from "./scroll-fade";
-import { flagModes } from "../flags/modes";
-import GAME_MODES, { mapName } from "../game-modes";
-import { compareRun, historyLimit, type Run } from "../utils/run-history";
+import { flagModes } from "../games/flags/modes";
+import GAME_MODES, { mapName } from "../games/maps/modes";
+import {
+  compareRun,
+  historyLimit,
+  type Run,
+} from "../games/shared/run-history";
 import { formatTime } from "./timer-card";
 
 const games = [

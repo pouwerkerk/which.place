@@ -18,7 +18,7 @@ from rasterio.windows import Window
 from scipy.ndimage import distance_transform_edt, maximum_filter
 
 DEST = Path(__file__).resolve().parents[1] / "public" / "terrain"
-SIZE, GUTTER = 900, 4  # must match src/globe/terrain.ts
+SIZE, GUTTER = 900, 4  # must match src/rendering/globe/terrain.ts
 HALO = 96  # extra neighbors for the shoreline calculations
 
 

@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import { home, pathFor, routes } from "../site";
+import { home, pathFor, routes } from "../navigation/site";
 
 export const GET: APIRoute = ({ site }) =>
   new Response(
