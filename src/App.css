@@ -1364,3 +1364,64 @@ progress::-moz-progress-bar {
     padding: 0 9px;
   }
 }
+
+@media not all and (any-pointer: coarse) {
+  .options .panel > .mobile-nav {
+    display: none;
+  }
+}
+
+/* Keep a single row of controls above the map while the keyboard is up. */
+.app[data-typing] {
+  position: fixed;
+  inset-inline: 0;
+  --top: 6px;
+  --edge: 10px;
+  --bottom: 26px;
+}
+.app[data-typing] :is(.brand, .game-link, .mode-switch, .zoom-controls),
+#root:has(.app[data-typing]) .site-footer {
+  display: none;
+}
+.app[data-typing] .progress-header {
+  top: var(--top);
+  bottom: auto;
+  height: 42px;
+  padding: 4px 10px 4px 6px;
+  gap: 6px;
+}
+.app[data-typing] .score small {
+  display: none;
+}
+.app[data-typing] .meter {
+  width: 30px;
+  height: 30px;
+}
+.app[data-typing] .bottom {
+  width: min(490px, calc(100% - 2 * var(--edge)));
+}
+.app[data-typing] .guess-overlay form {
+  height: 46px;
+  padding: 0 5px 0 14px;
+}
+.app[data-typing] .guess-overlay form button {
+  width: 36px;
+  height: 36px;
+}
+.app[data-typing] .guess-overlay p {
+  top: calc(100% + 4px);
+  font-size: 12px;
+}
+.app[data-typing] .place-actions {
+  margin-bottom: 8px;
+}
+.app[data-typing] .globe-wrapper {
+  top: 12px;
+  bottom: auto;
+  height: max(60px, calc(100% - 78px));
+  transform: none;
+}
+.app[data-typing] .flat-map {
+  top: 28px;
+  height: calc(100% - 58px);
+}

@@ -10,7 +10,6 @@ type Props = {
   loading: boolean;
   message: string;
   hintLetter?: string;
-  noun: string;
   success: boolean;
   onGuess: (region: GameRegion) => void;
 };
@@ -22,7 +21,6 @@ export default function GuessOverlay({
   loading,
   message,
   hintLetter,
-  noun,
   success,
   onGuess,
 }: Props) {
@@ -115,10 +113,14 @@ export default function GuessOverlay({
         }}
       >
         <MapPin size={22} strokeWidth={1.9} />
+        {/* Keep address terms like "state" outside the field. Safari uses
+            its label and placeholder for contact AutoFill even with off. */}
         <input
           ref={input}
           id="guess"
-          aria-label={`Name a ${noun}`}
+          enterKeyHint="go"
+          autoCapitalize="none"
+          aria-label="Map quiz answer"
           autoComplete="off"
           data-1p-ignore="true"
           data-lpignore="true"
@@ -126,7 +128,7 @@ export default function GuessOverlay({
           data-form-type="other"
           autoCorrect="off"
           spellCheck={false}
-          placeholder={`Name a ${noun}…`}
+          placeholder="Your guess…"
           value={loading ? "" : guess}
           disabled={disabled}
           onChange={(e) => check(e.target.value, false)}
