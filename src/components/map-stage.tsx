@@ -18,6 +18,10 @@ type Props = Omit<MapProps, "projection"> & {
   onUnavailable: () => void;
 };
 
+type Stage =
+  | { status: "showing"; current: MapView }
+  | { status: "folding"; current: MapView; regions: GameRegion[] };
+
 // Keep the outgoing renderer in place while its replacement loads. Only
 // during the fold do both cameras need to exist at once.
 export default function MapStage({
@@ -27,26 +31,33 @@ export default function MapStage({
   onDrawn,
   ...props
 }: Props) {
-  const [current, setCurrent] = useState(view);
-  const [ready, setReady] = useState<GameRegion[] | null>(null);
+  const [display, setDisplay] = useState<Stage>({
+    status: "showing",
+    current: view,
+  });
+  const { current } = display;
   const stage = useRef<HTMLDivElement>(null);
   const projection = useRef<Projection>({});
   const switching = current !== view;
   const drawn = useCallback(
     (regions: GameRegion[]) => {
-      if (switching) setReady(regions);
+      if (switching) setDisplay({ status: "folding", current, regions });
       else onDrawn(regions);
     },
-    [switching, onDrawn],
+    [switching, current, onDrawn],
   );
 
   useEffect(() => {
-    if (!switching || !ready) return;
+    if (
+      !switching ||
+      display.status !== "folding" ||
+      display.regions !== props.regions
+    )
+      return;
     const { sphere, bend } = projection.current;
     const finish = () => {
-      setCurrent(view);
-      setReady(null);
-      onDrawn(ready);
+      setDisplay({ status: "showing", current: view });
+      onDrawn(display.regions);
     };
     if (
       !sphere ||
@@ -57,7 +68,7 @@ export default function MapStage({
       return;
     }
     return bend(view, sphere(), stage.current!, finish);
-  }, [switching, ready, view, onDrawn]);
+  }, [switching, display, props.regions, view, onDrawn]);
 
   return (
     <div
@@ -74,8 +85,7 @@ export default function MapStage({
             view={kind}
             changeView={changeView}
             onUnavailable={() => {
-              setCurrent(view);
-              setReady(null);
+              setDisplay({ status: "showing", current: view });
               onUnavailable();
             }}
           >

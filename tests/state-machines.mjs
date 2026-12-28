@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { mock } from "node:test";
+import { TextureLoader } from "three";
 
 export async function checkTransitions(server) {
   const { transitionRound: step, elapsedAt } = await server.ssrLoadModule(
@@ -135,7 +137,67 @@ export async function checkTransitions(server) {
   assert.equal(done.found.size, 2);
   for (const event of [next, skip(0), submit("Nigeria", 0)])
     assert.equal(turn(done, event), done);
+  await checkTerrain(server);
   console.log(
-    "Checked round phases, map feedback, flag turns and stale events.",
+    "Checked round phases, map feedback, flag turns, terrain loading and stale events.",
   );
+}
+
+// Deliver both requests in a controlled order without a WebGL context or network.
+async function checkTerrain(server) {
+  const { attachTerrain, createTerrain } = await server.ssrLoadModule(
+    "/src/globe/terrain.ts",
+  );
+  const requests = new Map();
+  const load = mock.method(
+    TextureLoader.prototype,
+    "load",
+    (url, success, _, fail) => {
+      requests.set(url, { success, fail });
+    },
+  );
+  const original = globalThis.matchMedia;
+  try {
+    for (const reduced of [true, false]) {
+      globalThis.matchMedia = () => ({ matches: reduced });
+      for (const order of ["atlas", "preview", "failure", "disposed"]) {
+        const { material, light } = createTerrain();
+        const error = mock.fn();
+        const terrain = attachTerrain({ material, light }, error);
+        const small = requests.get("/terrain/preview.webp");
+        const large = requests.get("/terrain/atlas.webp");
+        const preview = { dispose: mock.fn() };
+        const atlas = { dispose: mock.fn() };
+        const uniforms = material.uniforms;
+        if (order === "failure") {
+          small.fail();
+          assert.equal(error.mock.callCount(), 0);
+          large.fail();
+          assert.equal(error.mock.callCount(), 1);
+          terrain.dispose();
+          continue;
+        }
+        if (order === "disposed") terrain.dispose();
+        if (order === "preview") {
+          small.success(preview);
+          assert.equal(uniforms.atlas.value, preview);
+          large.success(atlas);
+          assert.equal(uniforms.preview.value, reduced ? null : preview);
+        } else {
+          large.success(atlas);
+          small.success(preview);
+        }
+        assert.equal(error.mock.callCount(), 0);
+        assert.equal(uniforms.ready.value, order !== "disposed");
+        assert.equal(uniforms.atlas.value, order === "disposed" ? null : atlas);
+        if (order !== "disposed") terrain.dispose();
+        assert.equal(preview.dispose.mock.callCount(), 1);
+        assert.equal(atlas.dispose.mock.callCount(), 1);
+      }
+    }
+  } finally {
+    load.mock.restore();
+    if (original === undefined) delete globalThis.matchMedia;
+    else globalThis.matchMedia = original;
+  }
 }

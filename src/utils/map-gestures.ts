@@ -5,6 +5,12 @@ type Camera = {
   end(): void;
 };
 
+// Only the owner of an interaction can extend its lifetime.
+type Interaction =
+  | { kind: "idle" }
+  | { kind: "pan" | "wheelPinch"; timer: number }
+  | { kind: "safariPinch"; scale: number };
+
 // OrbitControls and OpenLayers already handle touch pointers. Some browsers
 // deliver the same gestures as pixel scrolling and a separate pinch instead.
 export function mapGestures(element: HTMLElement, camera: Camera) {
@@ -12,16 +18,12 @@ export function mapGestures(element: HTMLElement, camera: Camera) {
   const options = { signal: listeners.signal, capture: true, passive: false };
   const touches = new Set<number>();
   let tap: PointerEvent | undefined;
-  let timer: number | undefined;
-  let wheelPinch = false;
-  let scale = 0;
+  let interaction: Interaction = { kind: "idle" };
 
   function finish() {
-    if (timer === undefined && !scale) return;
-    clearTimeout(timer);
-    timer = undefined;
-    wheelPinch = false;
-    scale = 0;
+    if (interaction.kind === "idle") return;
+    if ("timer" in interaction) clearTimeout(interaction.timer);
+    interaction = { kind: "idle" };
     camera.end();
   }
 
@@ -65,7 +67,7 @@ export function mapGestures(element: HTMLElement, camera: Camera) {
     };
     // Keep line/page wheels and conventional mouse notches on native zoom.
     const notch =
-      timer === undefined &&
+      !("timer" in interaction) &&
       !event.deltaX &&
       Math.abs(event.deltaY) >= 40 &&
       !!input.wheelDeltaY &&
@@ -80,14 +82,16 @@ export function mapGestures(element: HTMLElement, camera: Camera) {
     // A pinch can arrive while the browser is still delivering decreasing
     // scroll deltas from the last swipe. Give the pinch its own interaction
     // and don't let those trailing deltas move the map or extend its timer.
-    if (scale || touches.size >= 2) return;
-    if (!event.ctrlKey && (touches.size || wheelPinch)) return;
-    if (event.ctrlKey && !wheelPinch) {
-      beginPinch();
-      wheelPinch = true;
-    } else if (timer === undefined) camera.start();
-    clearTimeout(timer);
-    timer = window.setTimeout(finish, 160);
+    if (interaction.kind === "safariPinch" || touches.size >= 2) return;
+    const pinching = interaction.kind === "wheelPinch";
+    if (!event.ctrlKey && (touches.size || pinching)) return;
+    if (event.ctrlKey && !pinching) beginPinch();
+    else if (interaction.kind === "idle") camera.start();
+    if ("timer" in interaction) clearTimeout(interaction.timer);
+    interaction = {
+      kind: event.ctrlKey ? "wheelPinch" : "pan",
+      timer: window.setTimeout(finish, 160),
+    };
     if (event.ctrlKey) camera.pinch(Math.exp(-event.deltaY / 100), event);
     else camera.pan(event.deltaX, event.deltaY);
   }
@@ -96,16 +100,24 @@ export function mapGestures(element: HTMLElement, camera: Camera) {
   function gesture(event: Event) {
     event.preventDefault();
     if (touches.size >= 2) return;
-    if (event.type === "gestureend") return finish();
+    if (event.type === "gestureend") {
+      if (interaction.kind === "safariPinch") finish();
+      return;
+    }
     if (event.type === "gesturestart") {
       beginPinch();
-      scale = 1;
+      interaction = { kind: "safariPinch", scale: 1 };
       return;
     }
     const pinch = event as MouseEvent & { scale: number };
-    if (!scale || !(pinch.scale > 0) || !Number.isFinite(pinch.scale)) return;
-    camera.pinch(pinch.scale / scale, pinch);
-    scale = pinch.scale;
+    if (
+      interaction.kind !== "safariPinch" ||
+      !(pinch.scale > 0) ||
+      !Number.isFinite(pinch.scale)
+    )
+      return;
+    camera.pinch(pinch.scale / interaction.scale, pinch);
+    interaction.scale = pinch.scale;
   }
 
   element.addEventListener("pointerdown", down, options);
