@@ -13,6 +13,8 @@ function observeCamera(view) {
         const read = (key) =>
           this.getUniform(program, location.call(this, program, key));
         if (view === "flat") return [...read("center"), read("scale")];
+        const projection = read("projectionMatrix");
+        window.near = projection[14] / (projection[10] - 1);
         const m = read("modelViewMatrix");
         // Camera direction and inverse height above a globe of radius 100.
         return [m[2], m[6], 1 / (-m[14] - 100)];
@@ -67,6 +69,14 @@ export async function checkGestures(browser, url, view) {
       return window.camera();
     });
   const [x, y, scale] = await read();
+  if (view === "globe") {
+    // At max distance (300 from the surface), a 24-bit depth buffer must
+    // distinguish terrain from caps 0.06 units above it. At minimum distance
+    // the near plane must still clear the atmosphere.
+    const near = await page.evaluate(() => window.near);
+    assert.ok(300 ** 2 / (near * 2 ** 24) < 0.06);
+    assert.ok(near < 4.5);
+  }
   const reset = async () => {
     await page.getByRole("button", { name: "Reset view" }).click();
     await read();
