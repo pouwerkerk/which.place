@@ -77,7 +77,13 @@ export async function checkMapKeyboard(browser, url) {
     await input.pressSequentially("Iowa");
     assert.match(await page.locator(".score").innerText(), /1\s*\/\s*50/);
     assert.ok(await button("Pause").isVisible());
-    await input.fill("Ne");
+    // A new guess can begin before the shared-prefix delay expires.
+    await input.pressSequentially("WashingtonNe");
+    assert.equal(await input.inputValue(), "Ne");
+    const toast = page.locator(".guess-overlay .answer-toast");
+    assert.equal(await toast.innerText(), "Washington");
+    const confirmation = await toast.boundingBox();
+    assert.ok(confirmation.y + confirmation.height <= 470);
 
     // Change only the visual height while the same field stays focused.
     for (const height of [360, 359, 411]) {

@@ -37,7 +37,7 @@ Select **Flags** beside the logo or open `/flags/world/`. Choose World, a contin
 
 ## Maps
 
-- Matching ignores case, accents and punctuation. An unambiguous answer counts immediately. Press Enter for a shorter match such as Niger, or keep typing for Nigeria.
+- Matching ignores case, accents and punctuation. Answers count automatically. Pause for half a second to accept a shorter match such as Niger, or keep typing for Nigeria. Enter or the arrow confirms immediately.
 - Open the game picker at the top, choose Timed or Practice, then select a map.
 - Open the three-dot menu and choose **Globe** or **Flat map** under **Map view**. Switching views keeps the current round, clock, selected place and any text in the answer field. The browser remembers the view when local storage is available.
 - Drag with one finger or a mouse to rotate the globe or pan the flat map. On a Mac, smooth scrolling also moves the map. Pinch with two fingers, turn the mouse wheel or use the zoom buttons for more detail. Select the crosshair to return to the starting view.

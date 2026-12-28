@@ -136,8 +136,8 @@ export default function TimerCard({
               {instructions ?? (
                 <>
                   <p>
-                    Type a name to mark it on Earth. If the name could be
-                    longer, press Enter to accept it.
+                    Names count automatically. If a name could be longer, pause
+                    briefly or press Enter to confirm it.
                   </p>
                   <p>
                     Drag with one finger to move. Pinch or use the mouse wheel
