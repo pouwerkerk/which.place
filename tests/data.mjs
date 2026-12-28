@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createServer } from "vite";
+import sharp from "sharp";
 import { EventDispatcher, PerspectiveCamera, Scene } from "three";
 import { pages, zones } from "./expected-pages.mjs";
 
@@ -114,7 +115,7 @@ try {
     "?debug=true&mode=practice&style=type",
   );
   assert.equal(site.settingsQuery({}, "?mode=practice"), "");
-  const flagDecks = scopes.map(deck);
+  const flagDecks = scopes.map((scope) => deck(scope));
   const world = flagDecks[0];
   const byName = (list) => list.map((c) => c.name).sort();
   assert.deepEqual(byName(world), byName(countries.filter((c) => !c.optional)));
@@ -142,6 +143,57 @@ try {
       assert.ok(options.includes(card));
     }
   }
+  const { canPlayHard, hardArtwork, lookalikes } =
+    await server.ssrLoadModule("/src/flags/hard.ts");
+  const { lettering } = await import("../scripts/state-lettering.mjs");
+  assert.equal(hardArtwork({}), null);
+  // California's brown letters on white should become a single opaque
+  // midpoint color, including the spaces. Allow for WebP compression.
+  const strip = await sharp(".cache/hard-flags/US-CA.webp")
+    .extract({ left: 210, top: 570, width: 780, height: 36 })
+    .removeAlpha()
+    .raw()
+    .toBuffer();
+  const expected = [174, 163, 149];
+  assert.ok(strip.every((value, i) => Math.abs(value - expected[i % 3]) <= 5));
+  const statesHard = deck(scopes[7], true);
+  assert.equal(statesHard.length, 50);
+  assert.equal(canPlayHard(scopes[7], "Type"), true);
+  assert.equal(canPlayHard(scopes[0], "Type"), false);
+  assert.equal(canPlayHard(scopes[8], "Match"), false);
+  for (const [i, card] of statesHard.entries()) {
+    const original = flagDecks[7][i];
+    const changed = lettering[card.id.slice(3)].length > 0;
+    assert.equal(card.image !== original.image, changed, card.name);
+    assert.equal(card.aspect, original.aspect);
+    if (changed) assert.ok(card.image.endsWith(card.id + ".webp"));
+  }
+  assert.equal(
+    site.settingsQuery({ hard: true }, "?style=type"),
+    "?difficulty=hard",
+  );
+  assert.equal(site.settingsQuery({}, "?difficulty=hard"), "");
+  for (const target of world) {
+    const { family, near } = lookalikes(target.id);
+    const options = choices(target, world, true);
+    const ids = new Set(options.map((card) => card.id));
+    assert.equal(ids.size, 6);
+    assert.ok(ids.has(target.id));
+    assert.equal(near.length, 10);
+    for (const other of family)
+      assert.ok(ids.has(other), target.id + " / " + other);
+    for (const id of ids)
+      assert.ok(id === target.id || near.includes(id) || family.includes(id));
+  }
+  for (const [a, b] of [
+    ["TD", "RO"],
+    ["ID", "MC"],
+    ["CI", "IE"],
+  ]) {
+    const target = world.find((card) => card.id === a);
+    assert.ok(choices(target, world, true).some((card) => card.id === b));
+  }
+
   const complete = scoreRun(
     modes[0].id,
     states,

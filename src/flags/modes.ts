@@ -18,12 +18,17 @@ export const flagTitle = (scope: Scope) => {
   if (scope.id === "US") return "US state flags";
   return "Flags of " + scope.name;
 };
-export const flagModeId = (scope: Scope, style: Style) =>
-  `flags-${scope.id}-${style.toLowerCase()}`;
+export const supportsHard = (scope: Scope, style: Style) =>
+  scope.id === "US" || (scope.id === "world" && style === "Match");
+
+export const flagModeId = (scope: Scope, style: Style, hard = false) =>
+  `flags-${scope.id}-${style.toLowerCase()}${hard ? "-hard" : ""}`;
 
 export const flagModes = scopes.flatMap((scope) =>
-  styles.map((style) => ({
-    id: flagModeId(scope, style),
-    label: `${flagTitle(scope)} · ${style}`,
-  })),
+  styles.flatMap((style) =>
+    (supportsHard(scope, style) ? [false, true] : [false]).map((hard) => ({
+      id: flagModeId(scope, style, hard),
+      label: `${flagTitle(scope)} · ${style}${hard ? " · Hard" : ""}`,
+    })),
+  ),
 );

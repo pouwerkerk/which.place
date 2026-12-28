@@ -10,6 +10,7 @@ import {
   Flame,
   Keyboard,
   LayoutGrid,
+  Mountain,
   RotateCcw,
   SkipForward,
   Timer,
@@ -38,6 +39,7 @@ import RunHistory, { RunComparison } from "../components/run-history";
 import { scoreRun, type Run } from "../utils/run-history";
 import { normalize } from "../utils/answers";
 import { useRoundAnalytics } from "../utils/analytics";
+import { canPlayHard } from "./hard";
 import { type Card, deck, shuffle, choices } from "./deck";
 import {
   type Scope,
@@ -55,7 +57,12 @@ import {
 } from "./advance";
 import "./flags.css";
 
-type Settings = { scope: Scope; style: Style; practice: boolean };
+type Settings = {
+  scope: Scope;
+  style: Style;
+  practice: boolean;
+  hard: boolean;
+};
 type Round = Settings & {
   pool: Card[];
   cards: Card[];
@@ -63,8 +70,15 @@ type Round = Settings & {
 };
 
 function newRound(settings: Settings, retry?: Card[]): Round {
-  const pool = deck(settings.scope);
-  return { ...settings, pool, cards: shuffle(retry ?? pool), retry: !!retry };
+  const hard = settings.hard && canPlayHard(settings.scope, settings.style);
+  const pool = deck(settings.scope, hard);
+  return {
+    ...settings,
+    hard,
+    pool,
+    cards: shuffle(retry ?? pool),
+    retry: !!retry,
+  };
 }
 
 type Feedback =
@@ -78,10 +92,13 @@ export default function Flags({
   const { navigate, share } = props;
   const preferences = useAdvanceSettings();
   const [round, setRound] = useState(() => {
-    const { style, practice }: Shared = readSettings();
-    return { ...newRound({ scope: route.scope, style, practice }), number: 0 };
+    const { style, practice, hard = false }: Shared = readSettings();
+    return {
+      ...newRound({ scope: route.scope, style, practice, hard }),
+      number: 0,
+    };
   });
-  const { scope, style, practice, retry } = round;
+  const { scope, style, practice, retry, hard } = round;
 
   function start(settings: Settings, retry?: Card[]) {
     setRound({ ...newRound(settings, retry), number: round.number + 1 });
@@ -90,12 +107,13 @@ export default function Flags({
   }
   // Back or Forward chose a different flag set.
   useEffect(() => {
-    if (route.scope !== scope) start({ scope: route.scope, style, practice });
+    if (route.scope !== scope)
+      start({ scope: route.scope, style, practice, hard });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.scope]);
   useEffect(
-    () => share({ style, practice: practice && !retry }),
-    [share, style, practice, retry, route],
+    () => share({ style, hard, practice: practice && !retry }),
+    [share, style, hard, practice, retry, route],
   );
   return (
     <FlagRound
@@ -125,7 +143,7 @@ function FlagRound({
   delays,
   changeDelay,
 }: Props) {
-  const { scope, practice, style, pool, retry } = round;
+  const { scope, practice, style, pool, retry, hard } = round;
   const analytics = useRoundAnalytics(
     round.number,
     {
@@ -142,7 +160,7 @@ function FlagRound({
   const target = cards[index];
   // The countdown button unmounts while the round is paused.
   const timeLeft = useRef(0);
-  const [options, setOptions] = useState(() => choices(target, pool));
+  const [options, setOptions] = useState(() => choices(target, pool, hard));
   const [typed, setTyped] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -185,7 +203,7 @@ function FlagRound({
       : scope.id === "CA"
         ? "province or territory"
         : "country";
-  const settings = { scope, style, practice };
+  const settings = { scope, style, practice, hard };
 
   const switchGame = () => navigate(home());
 
@@ -211,7 +229,7 @@ function FlagRound({
         .map((c) => c.id),
     );
     const run = scoreRun(
-      flagModeId(scope, style),
+      flagModeId(scope, style, hard),
       cards,
       score,
       reveals,
@@ -284,7 +302,7 @@ function FlagRound({
       setIndex(index + 1);
     }
     setFeedback(null);
-    if (match) setOptions(choices(cards[index + 1], pool));
+    if (match) setOptions(choices(cards[index + 1], pool, hard));
     setTyped("");
     input.current?.focus();
   }
@@ -363,6 +381,10 @@ function FlagRound({
               its number. In Type, enter the place name and press Enter.
             </p>
             <p>
+              Hard mode covers lettering on US state flags. In World Match, it
+              puts similar flags side by side. Hard scores are saved separately.
+            </p>
+            <p>
               Skip sends the flag to the end of the round and keeps your streak.
               A wrong guess ends your streak and shows the correct answer.
             </p>
@@ -431,6 +453,21 @@ function FlagRound({
               </button>
             ))}
           </div>
+          {canPlayHard(scope, style) && (
+            <button
+              className="hard-toggle"
+              aria-pressed={hard}
+              title={
+                scope.id === "US"
+                  ? "Cover lettering on state flags"
+                  : "Match similar flags"
+              }
+              onClick={() => change({ ...settings, hard: !hard })}
+            >
+              <Mountain size={17} />
+              Hard
+            </button>
+          )}
           <div className="flag-stats">
             <span aria-label={found.size + " correct"}>
               <CircleCheck size={19} />
@@ -851,7 +888,12 @@ function FlagPicker({
                       retry ||
                       finished
                     )
-                      change({ scope: item, style, practice: draft });
+                      change({
+                        scope: item,
+                        style,
+                        practice: draft,
+                        hard: round.hard,
+                      });
                   })
                 }
               >
