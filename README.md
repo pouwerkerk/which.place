@@ -15,10 +15,12 @@ Every game has its own address, so a link opens the right quiz directly.
 | `/maps/north-america/` | `/flags/north-america/` |
 | `/maps/south-america/` | `/flags/south-america/` |
 | `/maps/oceania/` | `/flags/oceania/` |
-| `/` (US States) | `/flags/us-states/` |
+| `/maps/us-states/` | `/flags/us-states/` |
 |  | `/flags/canada/` |
 
-The US States map is the home page, `/`, until the site has a home page of its own. Its other address, `/maps/us-states/`, redirects there and is left out of the sitemap and every link. The address changes when you pick another game, and Back and Forward move between the games you opened. If a round is in progress, the game asks before it leaves. Old `/#flags` links go to `/flags/world/`.
+The home page, `/`, opens one of the maps. It is the map you played last or, on a first visit, the one for your time zone: US States in the United States, your continent elsewhere, and World when the zone names no place, such as UTC. Until your first answer it also shows a short welcome with links to a few other quizzes. The browser reads the time zone to make this choice and does not send it anywhere; `src/local-map.ts` holds the zones. Because the map on `/` depends on who is looking, its title and description are about the site, and each map keeps its own page.
+
+The address changes when you pick another game, and Back and Forward move between the games you opened. If a round is in progress, the game asks before it leaves. Old `/#flags` links go to `/flags/world/`.
 
 A link can also carry round settings: `?mode=practice`, `?style=type` for flags and `?view=flat` for maps. The address bar shows them while they differ from the defaults, so copying it shares the game as you see it. A link’s `view` applies to that visit and leaves your saved map view alone.
 
