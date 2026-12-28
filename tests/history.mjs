@@ -1,3 +1,4 @@
+import { checkFade, waitForFade } from "./scroll-fade.mjs";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
@@ -36,6 +37,9 @@ export async function checkHistory(browser, url) {
   await guess.fill("Texas");
   await guess.fill("Washington DC");
   await finish();
+  await checkFade(page, ".places");
+  await click("Collected");
+  await waitForFade(page, ".places", false);
   const [first] = await saved();
   assert.ok(first.id && first.finishedAt && first.elapsedMs > 0);
   assert.equal(first.kind, "timed");
@@ -83,6 +87,7 @@ export async function checkHistory(browser, url) {
   const all = await saved();
   assert.equal(all.length, 4);
   assert.equal(all[0].found, 50);
+  await checkFade(page, ".places");
   assert.match(await comparison.innerText(), /48 more than last run/);
   await click("Close list");
   await click("Play again");
@@ -118,6 +123,7 @@ export async function checkHistory(browser, url) {
   await page.reload();
   await history();
   assert.equal(await page.locator(".runs summary").count(), 200);
+  await checkFade(page, ".runs");
   await page.locator(".runs summary").first().click();
   assert.match(
     await page.locator(".runs .run-info").first().innerText(),

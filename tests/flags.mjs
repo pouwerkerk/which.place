@@ -1,3 +1,4 @@
+import { checkFade, waitForFade } from "./scroll-fade.mjs";
 import assert from "node:assert/strict";
 import { flagName } from "@johnmorrisdotca/hata/names";
 
@@ -160,18 +161,8 @@ export async function checkFlags(browser, url) {
   await click("Finish");
   await page.locator(".flag-end").waitFor();
   assert.deepEqual(await segments(), [mint, red]);
-  const review = page.getByRole("list", { name: "Review answers" });
-  const waitForFade = (visible) =>
-    page.waitForFunction((visible) => {
-      const list = document.querySelector(".flag-review");
-      const fade = getComputedStyle(list).getPropertyValue("--review-fade");
-      return fade && (parseFloat(fade) > 0) === visible;
-    }, visible);
-  await waitForFade(true);
-  await review.evaluate((list) => (list.scrollTop = list.scrollHeight));
-  await waitForFade(false);
-  await review.evaluate((list) => (list.scrollTop = 0));
-  await waitForFade(true);
+  await page.getByRole("list", { name: "Review answers" }).waitFor();
+  await checkFade(page, ".flag-review");
   const [first] = await scores();
   assert.equal(first.modeId, "flags-CA-match");
   assert.equal(first.found, 1);
@@ -249,7 +240,7 @@ export async function checkFlags(browser, url) {
   const [retry] = await scores();
   assert.equal(retry.kind, "retry");
   assert.equal(retry.found, 1);
-  await waitForFade(false);
+  await waitForFade(page, ".flag-review", false);
   await page.reload();
   await click("Round options");
   await click("Run history");

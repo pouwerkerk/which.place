@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import ScrollFade from "./scroll-fade";
 import { ArrowUpRight, X } from "lucide-react";
 import { describe, type Route } from "../site";
 import { analyticsAvailable } from "../utils/analytics";
@@ -73,13 +74,15 @@ export default function SiteFooter({
             </button>
           </div>
           <p>{page.description}</p>
-          <QuizLinks
-            current={route}
-            follow={(next) => {
-              about.current?.close();
-              follow(next);
-            }}
-          />
+          <ScrollFade>
+            <QuizLinks
+              current={route}
+              follow={(next) => {
+                about.current?.close();
+                follow(next);
+              }}
+            />
+          </ScrollFade>
         </div>
       </dialog>
       <dialog

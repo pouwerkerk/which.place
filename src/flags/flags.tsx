@@ -32,6 +32,7 @@ import TimerCard, {
   stop,
 } from "../components/timer-card";
 import { Brand } from "../components/top-overlay";
+import ScrollFade from "../components/scroll-fade";
 import Modal from "../components/modal";
 import RunHistory, { RunComparison } from "../components/run-history";
 import { scoreRun, type Run } from "../utils/run-history";
@@ -160,23 +161,6 @@ function FlagRound({
   const [found, setFound] = useState(new Set<string>());
   const [streak, setStreak] = useState(0);
   const [result, setResult] = useState<Run | null>(null);
-  const review = useRef<HTMLOListElement>(null);
-  useEffect(() => {
-    const list = review.current;
-    if (!list) return;
-    const updateFade = () => {
-      const remaining = list.scrollHeight - list.clientHeight - list.scrollTop;
-      const height = remaining > 1 ? Math.min(64, remaining) : 0;
-      list.style.setProperty("--review-fade", height + "px");
-    };
-    const observer = new ResizeObserver(updateFade);
-    observer.observe(list);
-    list.addEventListener("scroll", updateFade);
-    return () => {
-      observer.disconnect();
-      list.removeEventListener("scroll", updateFade);
-    };
-  }, [result]);
   const [showHistory, setHistory] = useState(false);
   const [confirm, setConfirm] = useState<
     "finish" | "reset" | "maps" | "leave" | Settings | null
@@ -521,7 +505,11 @@ function FlagRound({
               temporary={history.temporary}
               open={() => setHistory(true)}
             />
-            <ol ref={review} className="flag-review" aria-label="Review answers">
+            <ScrollFade
+              as="ol"
+              className="flag-review"
+              aria-label="Review answers"
+            >
               {cards.map((card, i) => (
                 <li key={card.id}>
                   <img src={card.image} loading="lazy" alt="" />
@@ -535,7 +523,7 @@ function FlagRound({
                   )}
                 </li>
               ))}
-            </ol>
+            </ScrollFade>
           </div>
         ) : (
           <>
@@ -850,7 +838,7 @@ function FlagPicker({
               ? "Take your time without a clock."
               : "Your first guess starts the clock."}
           </p>
-          <div className="maps">
+          <ScrollFade className="maps">
             {scopes.map((item, i) => (
               <a
                 key={item.id}
@@ -881,7 +869,7 @@ function FlagPicker({
                 <small>{sizes[i]}</small>
               </a>
             ))}
-          </div>
+          </ScrollFade>
         </div>
       </dialog>
     </>

@@ -14,6 +14,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import ScrollFade from "./scroll-fade";
 import { analyticsAvailable } from "../utils/analytics";
 import AnalyticsSetting from "./analytics-setting";
 
@@ -154,7 +155,7 @@ export default function TimerCard({
               </button>
             </div>
           ) : (
-            <>
+            <ScrollFade className="option-list">
               {advanceSettings && (
                 <>
                   <button
@@ -258,7 +259,7 @@ export default function TimerCard({
                 </button>
               )}
               {analyticsAvailable && <AnalyticsSetting />}
-            </>
+            </ScrollFade>
           )}
         </div>
       </dialog>
