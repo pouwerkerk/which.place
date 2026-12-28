@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Compass, Eye, Lightbulb, Play, RotateCcw } from "lucide-react";
 import type { GameMode, GameRegion, MapView } from "./types";
 import TopOverlay from "./components/top-overlay";
+import Welcome from "./components/welcome";
 import ProgressCard from "./components/progress-card";
 import RunHistory, { RunComparison } from "./components/run-history";
 import { scoreRun, type Run } from "./utils/run-history";
@@ -17,7 +18,7 @@ import MapStage from "./components/map-stage";
 import { useMapKeyboard } from "./utils/use-map-keyboard";
 import { afterPaint } from "./utils/after-paint";
 import type { GameProps } from "./shell";
-import { flagRoutes, readSettings, type MapRoute } from "./site";
+import { describe, flagRoutes, readSettings, type MapRoute } from "./site";
 
 const viewKey = "which.place.mapView";
 
@@ -72,6 +73,7 @@ export default function MapGame({
   } | null>(null);
   const [success, setSuccess] = useState(false);
   const [hint, setHint] = useState(false);
+  const [played, setPlayed] = useState(false);
 
   const gameRegions = useMemo(
     () =>
@@ -234,6 +236,10 @@ export default function MapGame({
   ]
     .filter(Boolean)
     .join(" · ");
+  // The home page's welcome goes when the first round starts, for good.
+  useEffect(() => {
+    if (started) setPlayed(true);
+  }, [started]);
   const noun = mode.revealNoun === "states" ? "state" : "country";
   const prompt = started
     ? ""
@@ -326,6 +332,15 @@ export default function MapGame({
         open={pickerOpen}
         setOpen={setPickerOpen}
       />
+      {route.home && (
+        <Welcome
+          heading={describe(route).heading}
+          mode={requested ?? mode}
+          gone={played || started}
+          chooseMap={(next) => change(next, practice)}
+          chooseFlags={chooseFlags}
+        />
+      )}
       <fieldset
         className="game-controls"
         disabled={loading}
