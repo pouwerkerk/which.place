@@ -1532,6 +1532,11 @@ progress::-moz-progress-bar {
 .app[data-typing] .guess-overlay p {
   top: calc(100% + 4px);
   font-size: 12px;
+  color: white;
+  font-weight: 650;
+  text-shadow:
+    0 1px 3px #071320,
+    0 1px 6px #071320;
 }
 .app[data-typing] .place-actions {
   margin-bottom: 8px;
@@ -1542,7 +1547,44 @@ progress::-moz-progress-bar {
   height: max(60px, calc(100% - 78px));
   transform: none;
 }
+/* Allow only the map to bleed behind translucent keyboard controls. */
+.app[data-typing][data-view="flat"] {
+  overflow: visible;
+  clip-path: inset(0 0 -100px);
+}
 .app[data-typing] .flat-map {
-  top: 28px;
-  height: calc(100% - 58px);
+  inset: -100px 0;
+  mask-image: linear-gradient(
+    transparent 100px,
+    black 160px,
+    black calc(100% - 180px),
+    transparent
+  );
+}
+
+/* On short visual viewports, group the controls above the play area. */
+.app[data-typing="top"] .bottom {
+  top: 56px;
+  bottom: auto;
+}
+/* Practice has room next to the menu in place of the timer. */
+.app[data-typing="top"] .place-actions:has(.locate) {
+  position: absolute;
+  top: -51px;
+  right: 46px;
+}
+.app[data-typing="top"] .globe-wrapper {
+  top: 108px;
+  height: max(60px, calc(100% - 104px));
+}
+.app[data-typing="top"] .flat-map {
+  /* Shift the map center down without changing the player's pan or zoom. */
+  inset: 0 0 -160px;
+  mask-image: linear-gradient(
+    transparent,
+    #0008 68px,
+    black 146px,
+    black calc(100% - 180px),
+    transparent calc(100% - 50px)
+  );
 }

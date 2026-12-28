@@ -7,6 +7,17 @@ export function useMapKeyboard() {
   useEffect(() => {
     const viewport = window.visualViewport;
     const touch = matchMedia("(any-pointer: coarse)");
+    // Keep the layout stable while the visual viewport shrinks. This also
+    // lets terrain extend behind Safari's translucent keyboard controls.
+    const meta =
+      viewport && touch.matches
+        ? document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+        : null;
+    const original = meta?.content;
+    if (meta && original) {
+      meta.content = original.replace("resizes-content", "resizes-visual");
+    }
+
     let frame = 0;
     function measure() {
       const height = viewport?.height ?? innerHeight;
@@ -34,6 +45,7 @@ export function useMapKeyboard() {
     viewport?.addEventListener("scroll", update, options);
     return () => {
       controller.abort();
+      if (meta && original) meta.content = original;
       cancelAnimationFrame(frame);
     };
   }, []);
