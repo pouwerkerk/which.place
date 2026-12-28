@@ -1,7 +1,8 @@
 ---
 // What a page says before its game starts, and all it says without JavaScript.
 import { Brand } from "./top-overlay";
-import { flagRoutes, linkName, mapRoutes, pathFor, type Route } from "../site";
+import QuizLinks from "./quiz-links";
+import type { Route } from "../site";
 
 interface Props {
   heading: string;
@@ -11,10 +12,6 @@ interface Props {
   still?: boolean;
 }
 const { heading, description, game = "maps", still } = Astro.props;
-const lists = [
-  { name: "Map quizzes", routes: mapRoutes },
-  { name: "Flag quizzes", routes: flagRoutes },
-];
 ---
 
 <main id="intro" class:list={["app", "intro", { still }]}>
@@ -24,22 +21,7 @@ const lists = [
     <p>{description}</p>
     <slot />
     <noscript><p>Turn on JavaScript to play.</p></noscript>
-    <nav aria-label="All quizzes">
-      {
-        lists.map((list) => (
-          <section>
-            <h2>{list.name}</h2>
-            <ul>
-              {list.routes.map((route) => (
-                <li>
-                  <a href={pathFor(route)}>{linkName(route)}</a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
-      }
-    </nav>
+    <QuizLinks />
   </div>
 </main>
 
@@ -75,37 +57,5 @@ const lists = [
     margin: 16px auto 0;
     max-width: 520px;
     color: var(--muted);
-  }
-  nav {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-    gap: 28px;
-    margin-top: 44px;
-    text-align: left;
-  }
-  h2 {
-    font:
-      750 13px/1.4 Manrope,
-      system-ui,
-      sans-serif;
-    color: var(--muted);
-    padding-bottom: 8px;
-    border-bottom: 1px solid var(--line);
-  }
-  ul {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2px 16px;
-    margin-top: 10px;
-  }
-  li a {
-    display: block;
-    padding: 6px 0;
-    font-weight: 650;
-    color: var(--mint);
-  }
-  li a:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
 </style>

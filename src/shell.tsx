@@ -103,6 +103,8 @@ export default function Shell({
   // The entry the game is on, and whether the browser is returning to it.
   const here = useRef(0);
   const returning = useRef(false);
+  // Whether a link asked for the pending page, rather than Back or Forward.
+  const linked = useRef(false);
 
   // The page's static introduction makes way for the game.
   useLayoutEffect(() => document.getElementById("intro")?.remove(), []);
@@ -118,7 +120,10 @@ export default function Shell({
       window.history.replaceState({ index: here.current }, "", url);
     const sync = () => {
       if (returning.current) returning.current = false;
-      else setAsked(currentRoute());
+      else {
+        linked.current = false;
+        setAsked(currentRoute());
+      }
     };
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
@@ -152,6 +157,12 @@ export default function Shell({
   const settle = useCallback(
     (accept: boolean) => {
       if (!pending) return;
+      if (linked.current) {
+        linked.current = false;
+        if (accept) navigate(pending);
+        else setAsked(null);
+        return;
+      }
       const arrived = position();
       if (accept) {
         here.current = arrived ?? here.current;
@@ -173,8 +184,13 @@ export default function Shell({
       }
       setAsked(null);
     },
-    [pending, route],
+    [pending, route, navigate],
   );
+  // A link outside the game. The game confirms first, as for Back.
+  const follow = useCallback((next: Route) => {
+    linked.current = true;
+    setAsked(next);
+  }, []);
   const share = useCallback((settings: Partial<Settings>) => {
     if (routing.hash || returning.current) return;
     const search = settingsQuery(settings, location.search);
@@ -197,7 +213,7 @@ export default function Shell({
           <Maps route={route} {...props} />
         )}
       </Suspense>
-      <SiteFooter />
+      <SiteFooter route={route} follow={follow} />
     </StrictMode>
   );
 }
