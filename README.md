@@ -135,7 +135,7 @@ Both views use the same terrain atlas, detail tiles and regional lighting. OpenL
 
 ## Terrain
 
-The overview uses Incarta’s 4096 × 2048 WebP derived from [Natural Earth I 50m](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/). The two closer views use [Natural Earth I 10m](https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-1/) with shaded relief, water and drainages. Natural Earth data is public domain. All textures live under `public/terrain`.
+All zoom levels use [Natural Earth I 10m](https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-1/) with shaded relief, water and drainages. Natural Earth data is public domain. All textures live under `public/terrain`.
 
 Map pages preload a 1024 × 512 preview while the game code downloads. Flag pages fetch no terrain. The globe requests the full overview when it mounts. The first available image is shown immediately and the preview fades into the overview unless reduced motion is enabled. If either image fails, the other remains usable. The app uses the overview until the camera settles, then requests up to 12 visible tiles, with at most four detail requests in flight. A failed tile leaves the overview in place.
 
@@ -145,10 +145,10 @@ The prebuilt tiles are included. To regenerate the 10,800 × 5,400 and 21,600 ×
 uv run scripts/terrain.py /path/to/NE1_HR_LC_SR_W_DR.tif
 ```
 
-After replacing the overview, regenerate the preview with the WebP tools.
+Rebuild the 4096 × 2048 overview and the loading preview from the checked-in 12-column tiles with ImageMagick 7. This keeps lakes and rivers consistent when zooming and requires no source download.
 
 ```sh
-cwebp -resize 1024 512 -q 75 -m 6 public/terrain/atlas.webp -o public/terrain/preview.webp
+bash scripts/overview.sh
 ```
 
 The tile generator outputs 900-pixel tiles with four pixels of overlap on every side. Keep the gutter, tile size and column counts in sync with `src/globe/terrain.ts`.
