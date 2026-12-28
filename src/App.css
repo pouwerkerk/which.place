@@ -533,15 +533,16 @@ form button:focus-visible {
   gap: 8px;
   white-space: nowrap;
 }
-@container (width < 390px) {
+@container (width < 408px) {
   .recap .pause-actions button {
+    gap: 6px;
     padding-inline: 12px;
   }
   .recap .primary span span {
     display: none;
   }
 }
-@container (width < 330px) {
+@container (width < 340px) {
   .recap strong span {
     display: none;
   }
@@ -549,7 +550,7 @@ form button:focus-visible {
     text-transform: uppercase;
   }
 }
-@container (width < 265px) {
+@container (width < 272px) {
   .recap:has(.pause-actions) strong {
     position: absolute;
     clip-path: inset(50%);
