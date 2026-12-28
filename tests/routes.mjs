@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { moved, pages, site } from "./expected-pages.mjs";
+import { home, pages, site, zone } from "./expected-pages.mjs";
 
 // Everything a document's head says about its page. Given HTML, read that
 // instead of the live document.
@@ -25,6 +25,7 @@ function headOf(html) {
 export async function checkRoutes(browser, url) {
   const origin = url.replace(/\/$/, "");
   const context = await browser.newContext({
+    timezoneId: zone,
     viewport: { width: 1280, height: 800 },
     reducedMotion: "reduce",
   });
@@ -35,7 +36,12 @@ export async function checkRoutes(browser, url) {
   const requests = [];
   page.on("request", (r) => requests.push(new URL(r.url()).pathname));
   const button = (name) => page.getByRole("button", { name, exact: true });
-  const link = (name) => page.getByRole("link", { name, exact: true });
+  // The home page's welcome repeats a few of these names.
+  const welcome = page.locator(".welcome");
+  const link = (name) =>
+    page
+      .getByRole("link", { name, exact: true })
+      .and(page.locator("a:not(.welcome a)"));
   const guess = page.locator("#guess:enabled");
   const flagChoices = page.locator(
     ".flag-grid button:enabled, .flag-form input",
@@ -54,7 +60,12 @@ export async function checkRoutes(browser, url) {
       .getByText(name, { exact: true })
       .waitFor();
     await ready(game);
-    assert.equal(await canonical(), site + path.replace(/\?.*/, ""));
+    // The head follows the address a moment later, when React commits.
+    await page
+      .locator(
+        `link[rel="canonical"][href="${site + path.replace(/\?.*/, "")}"]`,
+      )
+      .waitFor({ state: "attached" });
   };
 
   // What the About panel holds, open or not.
@@ -82,15 +93,19 @@ export async function checkRoutes(browser, url) {
       pages.map((other) => other.path),
       path,
     );
-    assert.equal(
-      await about.locator('a[aria-current="page"]').getAttribute("href"),
-      path,
+    // The home page is none of the quizzes it lists.
+    assert.deepEqual(
+      await about
+        .locator('a[aria-current="page"]')
+        .evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
+      path === home.path ? [] : [path],
     );
+    assert.equal(await welcome.count(), path === home.path ? 1 : 0, path);
   };
 
   const titles = new Set();
   const heads = new Map();
-  for (const { path, game, name, total } of pages) {
+  for (const { path, game, name, total } of [home, ...pages]) {
     requests.length = 0;
     const response = await page.goto(origin + path);
     assert.equal(response.status(), 200, path);
@@ -147,7 +162,7 @@ export async function checkRoutes(browser, url) {
       assert.equal(await shown(), name);
     }
   }
-  assert.equal(titles.size, pages.length);
+  assert.equal(titles.size, pages.length + 1);
 
   // The pickers are links, and following one keeps the page loaded.
   await page.goto(origin + "/");
@@ -155,7 +170,10 @@ export async function checkRoutes(browser, url) {
   await page.evaluate(() => (window.stayed = true));
   await button("Choose game").click();
   assert.equal(await link("Africa").getAttribute("href"), "/maps/africa/");
-  assert.equal(await link("US States").getAttribute("href"), "/");
+  assert.equal(
+    await link("US States").getAttribute("href"),
+    "/maps/us-states/",
+  );
   await link("Africa").click();
   await at("/maps/africa/", "maps", "Africa");
   assert.match(await page.title(), /^Africa Map Quiz/);
@@ -288,26 +306,65 @@ export async function checkRoutes(browser, url) {
   await page.goBack();
   await at("/maps/europe/", "maps", "Europe");
 
-  // The US States map has one address. Its old one leads there and keeps a
-  // shared link's settings.
-  for (const { from, to } of moved) {
-    await page.goto(origin + from + "?mode=practice");
-    await at(to + "?mode=practice", "maps", "US States");
-    await described(to);
-    await page.goto(origin + from.replace(/\/$/, ""));
-    await at(to, "maps", "US States");
-  }
+  // The home page and the US States map are two pages, also when the home
+  // page opens that map.
+  await page.goto(origin + "/maps/us-states/?mode=practice");
+  await at("/maps/us-states/?mode=practice", "maps", "US States");
+  await described("/maps/us-states/");
   await link("Flags").click();
   await at("/flags/world/", "flags", "World flags");
   await link("Maps").click();
   await at("/", "maps", "US States");
+  await described("/");
   await button("Choose game").click();
   await link("World").click();
   await at("/maps/world/", "maps", "World");
   await button("Choose game").click();
   await link("US States").click();
+  await at("/maps/us-states/", "maps", "US States");
+  await described("/maps/us-states/");
+  await page.goBack();
+  await page.goBack();
   await at("/", "maps", "US States");
   await described("/");
+  await about.evaluate((dialog) => dialog.showModal());
+  await about.locator('a[href="/maps/us-states/"]').click();
+  await at("/maps/us-states/", "maps", "US States");
+  await described("/maps/us-states/");
+
+  // The home page says what the site is and offers a few other quizzes,
+  // until the first answer.
+  await page.goto(origin + "/");
+  await ready("maps");
+  assert.equal(
+    await welcome.locator("strong").innerText(),
+    await page.locator("h1").textContent(),
+  );
+  assert.match(await welcome.innerText(), /Start with the US States map/);
+  assert.deepEqual(
+    await welcome
+      .locator("a")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
+    ["/maps/world/", "/maps/europe/", "/maps/asia/", "/flags/world/"],
+  );
+  await welcome.getByRole("link", { name: "Europe" }).click();
+  await at("/maps/europe/", "maps", "Europe");
+  assert.equal(await welcome.count(), 0);
+  await page.goBack();
+  await at("/", "maps", "US States");
+  await welcome.getByRole("link", { name: "Flags" }).click();
+  await at("/flags/world/", "flags", "World flags");
+  await page.goBack();
+  await at("/", "maps", "US States");
+  assert.ok(await welcome.isVisible());
+  await guess.fill("Texas");
+  await welcome.waitFor({ state: "hidden" });
+  assert.equal(await welcome.locator("a").first().isVisible(), false);
+  await button("Round options").click();
+  await button("Reset").click();
+  await button("Reset round").click();
+  assert.match(await page.locator(".score").textContent(), /0\/50/);
+  assert.equal(await welcome.isVisible(), false);
 
   // A shared link opens with its settings, and the canonical URL stays clean.
   await page.goto(origin + "/flags/europe/?style=type&mode=practice");
@@ -392,15 +449,73 @@ export async function checkRoutes(browser, url) {
     await reader
       .getByRole("link", { name: "US States", exact: true })
       .getAttribute("href"),
-    "/",
+    "/maps/us-states/",
   );
   await reader.getByRole("link", { name: "Europe", exact: true }).click();
   await reader.waitForURL(origin + "/maps/europe/");
   assert.equal(await reader.locator("h1").innerText(), "Europe Map Quiz");
-  for (const { from, to } of moved) {
-    await reader.goto(origin + from);
-    await reader.waitForURL(origin + to);
-    assert.equal(await reader.locator("h1").count(), 1);
-  }
+  await reader.getByRole("link", { name: "Flags", exact: true }).click();
+  await reader.getByRole("link", { name: "Maps", exact: true }).click();
+  await reader.waitForURL(origin + "/");
+  assert.equal(await reader.locator("h1").innerText(), "Geography quizzes");
   await plain.close();
+
+  // A first visit opens the map for the visitor's time zone, and later ones
+  // the map played last. The address and the head stay the home page's.
+  const run = (modeId) => ({
+    id: modeId,
+    finishedAt: Date.now(),
+    modeId,
+    kind: "practice",
+    total: 10,
+    found: 1,
+    bonus: 0,
+    revealed: 0,
+    elapsedMs: null,
+  });
+  for (const [timezoneId, name, total, played] of [
+    ["Europe/Amsterdam", "Europe", 45, ["continent-asia", "Asia"]],
+    ["Asia/Tokyo", "Asia", 46, ["flags-world-match", "Asia"]],
+    ["America/Sao_Paulo", "South America", 12],
+    ["America/Toronto", "North America", 23],
+    ["Australia/Sydney", "Oceania", 14],
+    ["Africa/Lagos", "Africa", 54],
+    ["UTC", "World", 194, ["usa-states", "US States"]],
+  ]) {
+    const abroad = await browser.newContext({
+      timezoneId,
+      reducedMotion: "reduce",
+    });
+    const visit = await abroad.newPage();
+    visit.setDefaultTimeout(12000);
+    const opened = async (name) => {
+      await visit
+        .locator(".mode-switch:enabled strong")
+        .getByText(name, { exact: true })
+        .waitFor();
+      await visit.locator("#guess:enabled").waitFor();
+      assert.equal(visit.url(), origin + "/", timezoneId);
+      assert.deepEqual(await visit.evaluate(headOf), heads.get("/"));
+    };
+    await visit.goto(origin + "/");
+    await opened(name);
+    assert.match(
+      await visit.locator(".score").textContent(),
+      new RegExp("0/" + total + "(?!\\d)"),
+    );
+    assert.match(
+      await visit.locator(".welcome").innerText(),
+      new RegExp(`Start with the ${name} map`),
+    );
+    if (played) {
+      await visit.evaluate(
+        (runs) =>
+          localStorage.setItem("which.place.runs.v1", JSON.stringify(runs)),
+        [run(played[0])],
+      );
+      await visit.reload();
+      await opened(played[1]);
+    }
+    await abroad.close();
+  }
 }

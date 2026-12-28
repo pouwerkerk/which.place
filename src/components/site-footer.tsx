@@ -104,6 +104,11 @@ export default function SiteFooter({
             Your settings and run history are saved in this browser. Turning
             off analytics stops future reports and keeps your scores intact.
           </p>
+          <p>
+            The home page opens the map you played last or, on a first visit,
+            the one for your time zone. Your browser makes that choice and
+            sends the time zone nowhere.
+          </p>
           {analyticsAvailable ? (
             <>
               <p>

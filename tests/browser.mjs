@@ -7,6 +7,7 @@ import { checkRoutes } from "./routes.mjs";
 import { serve } from "./static-server.mjs";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
+import { zone } from "./expected-pages.mjs";
 
 const server = await serve(resolve("dist"));
 let browser;
@@ -17,6 +18,7 @@ try {
     args: ["--enable-unsafe-swiftshader"],
   });
   const page = await browser.newPage({
+    timezoneId: zone,
     viewport: { width: 1280, height: 800 },
     reducedMotion: "reduce",
   });
@@ -33,7 +35,9 @@ try {
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
   // Each game in the picker is a link to its own page.
-  const game = (name) => page.getByRole("link", { name, exact: true });
+  // The home page's welcome repeats a few of the picker's names.
+  const game = (name) =>
+    page.getByRole("dialog").getByRole("link", { name, exact: true });
   const guess = page.locator("#guess");
   const status = page.locator(".guess-overlay p");
   const select = async (id) => {
@@ -383,7 +387,10 @@ try {
 
   // A failed overview should leave the preview usable. Only show the
   // borders-only message if neither image arrived.
-  const degraded = await browser.newPage({ reducedMotion: "reduce" });
+  const degraded = await browser.newPage({
+    reducedMotion: "reduce",
+    timezoneId: zone,
+  });
   await degraded.route("**/terrain/sky.webp", (route) => route.abort());
   await degraded.route("**/terrain/atlas.webp", (route) => route.abort());
   await degraded.goto(url, { waitUntil: "networkidle" });
@@ -429,7 +436,7 @@ try {
   assert.match(await degraded.locator(".score").textContent(), /1\/50/);
   await degraded.close();
 
-  const fallback = await browser.newPage();
+  const fallback = await browser.newPage({ timezoneId: zone });
   await fallback.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {
@@ -446,7 +453,10 @@ try {
   const fallbackButton = (name) =>
     fallback.getByRole("button", { name, exact: true });
   await fallbackButton("Choose game").click();
-  await fallback.getByRole("link", { name: "World", exact: true }).click();
+  await fallback
+    .getByRole("dialog")
+    .getByRole("link", { name: "World", exact: true })
+    .click();
   await fallbackButton("Change game").click();
   await fallback.getByRole("alert").waitFor();
   assert.equal(await fallback.locator(".map-loader").count(), 0);

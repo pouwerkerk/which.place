@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { flagName } from "@johnmorrisdotca/hata/names";
+import { zone } from "./expected-pages.mjs";
 
 // Read the artwork itself so the test can play a randomly shuffled round
 // without exposing the right answer in the accessible button name.
@@ -15,14 +16,21 @@ async function flagCode(image) {
 }
 
 export async function checkFlags(browser, url) {
-  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const page = await browser.newPage({
+    reducedMotion: "reduce",
+    timezoneId: zone,
+  });
   page.setDefaultTimeout(6000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   const button = (name) => page.getByRole("button", { name, exact: true });
   const click = (name) => button(name).click();
+  // The home page's welcome repeats a few link names.
   const follow = (name) =>
-    page.getByRole("link", { name, exact: true }).click();
+    page
+      .getByRole("link", { name, exact: true })
+      .and(page.locator("a:not(.welcome a)"))
+      .click();
   const scores = () =>
     page.evaluate(() =>
       JSON.parse(localStorage.getItem("which.place.runs.v1")),

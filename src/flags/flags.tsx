@@ -203,7 +203,7 @@ function FlagRound({
         : "country";
   const settings = { scope, style, practice };
 
-  const switchGame = () => navigate(home);
+  const switchGame = () => navigate(home());
 
   function change(next: Settings | "maps") {
     if (started && !result) setConfirm(next);

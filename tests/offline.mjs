@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
+import { zone } from "./expected-pages.mjs";
 
 const file = pathToFileURL(resolve("dist/Which Place.html")).href;
 const browser = await chromium.launch({
@@ -10,7 +11,10 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 try {
-  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const page = await browser.newPage({
+    reducedMotion: "reduce",
+    timezoneId: zone,
+  });
   page.setDefaultTimeout(15000);
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -20,7 +24,11 @@ try {
     if (!/^(data|blob):/.test(r.url()) && r.url() !== file)
       requests.push(r.url());
   });
-  const link = (name) => page.getByRole("link", { name, exact: true });
+  // The home page's welcome repeats a few link names.
+  const link = (name) =>
+    page
+      .getByRole("link", { name, exact: true })
+      .and(page.locator("a:not(.welcome a)"));
   const button = (name) => page.getByRole("button", { name, exact: true });
   const guess = page.locator("#guess:enabled");
   const flags = page.locator(".flag-grid button:enabled");

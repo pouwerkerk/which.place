@@ -1275,6 +1275,91 @@ progress::-moz-progress-bar {
   }
 }
 
+/* The home page's welcome, beside the map until the first answer. */
+.welcome {
+  position: absolute;
+  z-index: 1;
+  inset: calc(var(--top) + 84px) auto auto var(--edge);
+  width: 264px;
+  border-radius: 20px;
+  padding: 15px 18px 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.45;
+  transition:
+    opacity 0.4s var(--ease),
+    visibility 0s 0.4s;
+}
+.welcome[data-gone],
+.app[data-typing] .welcome {
+  opacity: 0;
+  visibility: hidden;
+}
+.welcome strong {
+  display: block;
+  color: #f4f8fb;
+  font:
+    650 21px/1.15 Fraunces,
+    Georgia,
+    serif;
+  letter-spacing: -0.5px;
+}
+.welcome p {
+  margin: 7px 0 10px;
+}
+.welcome nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.welcome a {
+  color: var(--mint);
+  font-weight: 600;
+}
+.welcome a:hover {
+  text-decoration: underline;
+}
+/* Narrower, it sits centred under the controls. */
+@media (max-width: 1100px) {
+  .welcome {
+    inset-inline: 0;
+    margin-inline: auto;
+    width: max-content;
+    max-width: calc(100% - 2 * var(--edge));
+    padding: 10px 16px 11px;
+    text-align: center;
+    font-size: 13px;
+  }
+  .welcome strong {
+    font-size: 17px;
+  }
+  .welcome p {
+    margin: 3px 0 6px;
+  }
+  .welcome nav {
+    justify-content: center;
+  }
+}
+@media (max-width: 850px) {
+  .welcome {
+    top: calc(var(--top) + 104px);
+  }
+}
+@media (max-height: 570px) {
+  .welcome {
+    top: calc(var(--top) + 54px);
+    padding-block: 7px 8px;
+  }
+  .welcome p {
+    display: none;
+  }
+}
+@media (max-width: 559px) and (max-height: 570px) {
+  .welcome {
+    top: calc(var(--top) + 96px);
+  }
+}
+
 .game-link {
   margin-left: 20px;
   gap: 7px;

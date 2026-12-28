@@ -33,7 +33,7 @@ export function Brand({
       />
       <a
         className="button game-link"
-        href={href(flags ? home : flagRoutes[0])}
+        href={href(flags ? home() : flagRoutes[0])}
         onClick={switchGame && ((event) => followInPage(event, switchGame))}
       >
         <Icon size={16} />
