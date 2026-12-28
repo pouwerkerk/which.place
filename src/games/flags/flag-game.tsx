@@ -1,0 +1,78 @@
+import { useState } from "react";
+import { Brand } from "../../components/brand";
+import Modal from "../../components/modal";
+import PauseActions from "../../components/pause-actions";
+import RunHistory from "../../components/run-history";
+import TimerCard from "../../components/timer-card";
+import { AdvanceSettings } from "./advance";
+import FlagInstructions from "./instructions";
+import FlagPicker from "./picker";
+import FlagQuestion from "./question";
+import FlagResults from "./results";
+import FlagToolbar from "./toolbar";
+import { useFlagSet, type FlagProps, type RoundProps } from "./use-flag-set";
+import { useFlagGame } from "./use-flag-game";
+import "./flags.css";
+
+export default function Flags(props: FlagProps) {
+  const set = useFlagSet(props);
+  return <FlagRound key={set.round.number} {...props} {...set} />;
+}
+
+function FlagRound(props: RoundProps) {
+  const { round, history, delays } = props;
+  const game = useFlagGame(props);
+  const { settings, progress, change, result, dialog } = game;
+  const [showHistory, setHistory] = useState(false);
+  const openHistory = () => setHistory(true);
+  return (
+    <main className="app flags">
+      <header>
+        <Brand flags switchGame={() => change("maps")} />
+        <FlagPicker round={round} finished={!!result} change={change} />
+      </header>
+      <TimerCard
+        phase={game.phase}
+        practice={settings.practice}
+        toggle={game.toggle}
+        reset={game.reset}
+        finish={game.requestFinish}
+        showHistory={openHistory}
+        advanceSettings={
+          <AdvanceSettings delays={delays} changeDelay={game.setDelay} />
+        }
+        instructions={<FlagInstructions />}
+      />
+      <section className="flag-board">
+        <FlagToolbar settings={settings} progress={progress} change={change} />
+        {game.paused ? (
+          <div className="flag-end">
+            <h2>Round paused</h2>
+            <PauseActions giveUp={game.requestFinish} resume={game.resume} />
+          </div>
+        ) : result ? (
+          <FlagResults
+            result={result}
+            progress={progress}
+            history={history}
+            openHistory={openHistory}
+            playAgain={game.playAgain}
+            retryMissed={game.retryMissed}
+          />
+        ) : (
+          <FlagQuestion scope={settings.scope} question={game.question} />
+        )}
+      </section>
+      {showHistory && (
+        <RunHistory
+          initial={result ?? undefined}
+          runs={history.runs}
+          temporary={history.temporary}
+          clear={history.clear}
+          close={() => setHistory(false)}
+        />
+      )}
+      {dialog && <Modal {...dialog} />}
+    </main>
+  );
+}

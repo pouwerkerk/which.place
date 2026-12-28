@@ -4,7 +4,7 @@ import { TextureLoader } from "three";
 
 export async function checkTransitions(server) {
   const { transitionRound: step, elapsedAt } = await server.ssrLoadModule(
-    "/src/utils/round.ts",
+    "/src/games/shared/round.ts",
   );
   const ready = { status: "ready" };
   const start = { type: "start", now: 10, practice: false };
@@ -41,9 +41,10 @@ export async function checkTransitions(server) {
   }));
   const {
     initialProgress,
+    summarizeProgress,
     transitionProgress: map,
     hasHint,
-  } = await server.ssrLoadModule("/src/utils/map-progress.ts");
+  } = await server.ssrLoadModule("/src/games/maps/progress.ts");
   const empty = initialProgress();
   const hint = { type: "hint" };
   assert.equal(map(empty, hint), empty);
@@ -68,6 +69,19 @@ export async function checkTransitions(server) {
     "idle",
   );
   const revealed = map(second, { type: "reveal", region: cards[2] });
+  const bonus = { id: "bonus", optional: true };
+  const summary = summarizeProgress(
+    [...cards, bonus],
+    new Set([cards[0].id, bonus.id]),
+    revealed.assisted,
+  );
+  assert.deepEqual(summary, {
+    total: 3,
+    count: 1,
+    missed: [cards[1], cards[2]],
+    remaining: [cards[1]],
+    collected: [cards[0], cards[2], bonus],
+  });
   const duplicate = map(revealed, { type: "guess", region: cards[2] });
   assert.equal(duplicate.feedback.kind, "duplicate");
   assert.deepEqual([...duplicate.guessed], ["Niger", "Nigeria"]);
@@ -76,8 +90,9 @@ export async function checkTransitions(server) {
   const {
     transitionTurn: turn,
     initialBoard,
+    review,
     attempts,
-  } = await server.ssrLoadModule("/src/flags/turn.ts");
+  } = await server.ssrLoadModule("/src/games/flags/turn.ts");
   const initial = initialBoard(cards);
   const next = { type: "advance" };
   const submit = (chosen, delay) => ({
@@ -123,6 +138,7 @@ export async function checkTransitions(server) {
   const scored = turn(initial, submit("Niger", 0));
   const skipped = turn(scored, skip(0));
   assert.equal(skipped.streak, 1);
+  assert.deepEqual(review(skipped), { attempted: [cards[0]], missed: [] });
   assert.equal(
     turn(skipped, { type: "dismiss", notice: scored.turn.notice }),
     skipped,
@@ -130,11 +146,16 @@ export async function checkTransitions(server) {
   assert.deepEqual(skipped.cards, [cards[0], cards[2], cards[1]]);
   const last = turn(skipped, submit("wrong", 0));
   assert.equal(last.streak, 0);
+  assert.deepEqual(review(last), {
+    attempted: [cards[0], cards[2]],
+    missed: [cards[2]],
+  });
   assert.equal(turn(last, skip(0)), last);
   const done = turn(last, submit("Nigeria", "manual"));
   assert.equal(done.turn.status, "lastAnswer");
   assert.equal(attempts(done), 3);
   assert.equal(done.found.size, 2);
+  assert.deepEqual(review(done).missed, [cards[2]]);
   for (const event of [next, skip(0), submit("Nigeria", 0)])
     assert.equal(turn(done, event), done);
   await checkTerrain(server);
@@ -146,7 +167,7 @@ export async function checkTransitions(server) {
 // Deliver both requests in a controlled order without a WebGL context or network.
 async function checkTerrain(server) {
   const { attachTerrain, createTerrain } = await server.ssrLoadModule(
-    "/src/globe/terrain.ts",
+    "/src/rendering/globe/terrain.ts",
   );
   const requests = new Map();
   const load = mock.method(

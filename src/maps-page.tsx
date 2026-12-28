@@ -1,5 +1,5 @@
-import MapGame from "./map-game";
-import Shell, { lazyFlags } from "./shell";
+import MapGame from "./games/maps/map-game";
+import Shell, { lazyFlags } from "./navigation/shell";
 
 // A map page ships the map. Flags load only if the player switches games.
 export default function MapsPage() {

@@ -2,10 +2,10 @@
 // live in the URL fragment because a file:// page cannot change its path.
 import { createRoot } from "react-dom/client";
 import { DefaultLoadingManager } from "three";
-import Flags from "./flags/flags";
-import MapGame from "./map-game";
-import Shell from "./shell";
-import { routing } from "./site";
+import Flags from "./games/flags/flag-game";
+import MapGame from "./games/maps/map-game";
+import Shell from "./navigation/shell";
+import { routing } from "./navigation/site";
 
 routing.hash = true;
 DefaultLoadingManager.setURLModifier(

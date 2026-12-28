@@ -1,5 +1,5 @@
 import type { GameRegion } from "../types";
-import STATE_ALIASES from "../utils/state-aliases";
+import STATE_ALIASES from "./state-aliases";
 import { regionsFromTopology } from "./topology";
 
 const bonuses = new Set(["11", "60", "66", "69", "72", "78"]);

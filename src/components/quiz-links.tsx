@@ -1,5 +1,11 @@
-import { flagRoutes, followInPage, href, linkName, mapRoutes } from "../site";
-import type { Route } from "../site";
+import {
+  flagRoutes,
+  followInPage,
+  href,
+  linkName,
+  mapRoutes,
+} from "../navigation/site";
+import type { Route } from "../navigation/site";
 
 const lists = [
   { name: "Map quizzes", routes: mapRoutes },

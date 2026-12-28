@@ -15,9 +15,9 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ScrollFade from "./scroll-fade";
-import { analyticsAvailable } from "../utils/analytics";
-import AnalyticsSetting from "./analytics-setting";
-import { elapsedAt, type Phase } from "../utils/round";
+import { analyticsAvailable } from "../analytics/analytics";
+import AnalyticsSetting from "../analytics/analytics-setting";
+import { elapsedAt, type Phase } from "../games/shared/round";
 
 export function formatTime(ms: number) {
   const seconds = Math.floor(ms / 1000);

@@ -1,5 +1,5 @@
 import type { GameRegion } from "../types";
-import COUNTRY_ALIASES from "../utils/country-aliases";
+import COUNTRY_ALIASES from "./country-aliases";
 import { regionsFromTopology } from "./topology";
 import type { Country } from "world-countries";
 
