@@ -1,5 +1,5 @@
 import { useCallback, useReducer } from "react";
-import type { GameRegion } from "../../types";
+import type { Place } from "../../types";
 import type { useRunHistory } from "./use-run-history";
 import type { useRoundAnalytics } from "../../analytics/analytics";
 import { elapsedAt, transitionRound } from "./round";
@@ -33,7 +33,7 @@ export function useRound(
     record,
   }: {
     modeId: string;
-    regions: GameRegion[];
+    regions: Place[];
     guessed: Set<string>;
     assisted: Set<string>;
     retry: boolean;

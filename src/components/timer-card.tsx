@@ -136,8 +136,10 @@ export default function TimerCard({
                     separately.
                   </p>
                   <p>
-                    Open your score to revisit places. Finish the round to
-                    practice just the ones you missed.
+                    Use the arrows beside your score to move west or east
+                    through places you still need to name. Open your score to
+                    revisit places. Finish the round to practice just the ones
+                    you missed.
                   </p>
                 </>
               )}

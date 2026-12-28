@@ -127,6 +127,7 @@ try {
   await guess.fill("Ohio");
   assert.match(await status.innerText(), /already/);
   await button("Pause").click();
+  assert.ok(await button("Find a missing place to the east").isHidden());
   assert.ok(await guess.isDisabled());
   await button("Resume").click();
   await button("Choose game").click();

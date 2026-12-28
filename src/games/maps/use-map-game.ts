@@ -7,6 +7,7 @@ import { flagRoutes, readSettings, type MapRoute } from "../../navigation/site";
 import { useGameDialog } from "../../navigation/use-game-dialog";
 import type { GameMode, GameRegion } from "../../types";
 import {
+  adjacentRemaining,
   initialProgress,
   transitionProgress,
   summarizeProgress,
@@ -212,6 +213,10 @@ export function useMapGame(props: MapGameProps) {
     [share, practice, subset, view, route],
   );
 
+  function browse(direction: "west" | "east") {
+    const meridian = mode.id === "world-countries" ? 0 : mode.initialView.lng;
+    locate(adjacentRemaining(remaining, focus.region, direction, meridian));
+  }
   function retryMissed() {
     analytics.retry();
     setPractice(true);
@@ -269,6 +274,7 @@ export function useMapGame(props: MapGameProps) {
         finished && !remaining.length && success ? feedback.message : undefined,
       onReveal: requestFinish,
       onFocus: locate,
+      browse: !disabled && remaining.length ? browse : undefined,
       onRetry: retryMissed,
       toggleRegion: debug ? toggleRegion : undefined,
     },

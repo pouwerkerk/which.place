@@ -3,11 +3,15 @@ import type { MultiPolygon, Polygon } from "geojson";
 export type SupportedGeometry = Polygon | MultiPolygon;
 export type View = { lat: number; lng: number; altitude: number };
 
-export type GameRegion = {
+export type Place = {
   id: string;
   name: string;
   aliases: string[];
   optional: boolean;
+};
+
+export type GameRegion = Place & {
+  center: { lat: number; lng: number };
   geometry?: SupportedGeometry;
   marker?: { lat: number; lng: number };
   continent?: string;
@@ -39,6 +43,7 @@ export type Projection = {
 
 export type MapProps = {
   projection: Projection;
+  active: GameRegion | null;
   mode: GameMode;
   areaRegions: GameRegion[] | null;
   regions: GameRegion[];

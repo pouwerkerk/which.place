@@ -49,6 +49,25 @@ export function summarizeProgress(
 }
 export type MapSummary = ReturnType<typeof summarizeProgress>;
 
+// Start at the edge of this map and wrap at the opposite meridian.
+// Keep the selected place as the anchor even just after it was answered.
+export function adjacentRemaining(
+  remaining: GameRegion[],
+  anchor: GameRegion | null,
+  direction: "west" | "east",
+  centralMeridian: number,
+) {
+  if (!remaining.length) return null;
+  const longitude = (place: GameRegion) =>
+    (place.center.lng - centralMeridian + 540) % 360;
+  const step = direction === "east" ? 1 : -1;
+  const compare = (a: GameRegion, b: GameRegion) =>
+    step * (longitude(a) - longitude(b) || a.id.localeCompare(b.id));
+  const places = [...remaining].sort(compare);
+  if (!anchor) return places[0];
+  return places.find((place) => compare(place, anchor) > 0) ?? places[0];
+}
+
 type ProgressEvent =
   | { type: "focus"; region: GameRegion | null }
   | { type: "hint" }

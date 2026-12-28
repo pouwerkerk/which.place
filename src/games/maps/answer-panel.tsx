@@ -76,11 +76,15 @@ export default function AnswerPanel({
             <>
               <button onClick={showHint} disabled={hint}>
                 <Lightbulb size={16} />
-                First letter
+                <span className={compact ? "sr-only" : undefined}>
+                  First letter
+                </span>
               </button>
               <button onClick={() => requestReveal(target)}>
                 <Eye size={16} />
-                Reveal place
+                <span className={compact ? "sr-only" : undefined}>
+                  Reveal place
+                </span>
               </button>
             </>
           )}

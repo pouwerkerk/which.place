@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { countryRoster } from "../../loaders/world-countries";
-import type { GameRegion } from "../../types";
+import type { Place } from "../../types";
 import { lookalikes, masked } from "./hard";
 import type { Scope } from "./modes";
 
@@ -11,7 +11,7 @@ const images = import.meta.glob<string>(
   { eager: true, query: "?url", import: "default" },
 );
 
-export type Card = GameRegion & { image: string; aspect: number };
+export type Card = Place & { image: string; aspect: number };
 
 function card(id: string, name: string, aliases: string[]): Card {
   const image =

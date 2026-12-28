@@ -12,7 +12,7 @@ import type { GameRegion, MapProps, MapView, Projection } from "../types";
 const Globe = lazy(() => import("./globe/earth"));
 const Flat = lazy(() => import("./flat/flat-map"));
 
-type Props = Omit<MapProps, "projection"> & {
+type Props = Omit<MapProps, "projection" | "active"> & {
   view: MapView;
   changeView: (view: MapView) => void;
   onUnavailable: () => void;
@@ -39,6 +39,7 @@ export default function MapStage({
   const stage = useRef<HTMLDivElement>(null);
   const projection = useRef<Projection>({});
   const switching = current !== view;
+  const active = useHighlight(props);
   const drawn = useCallback(
     (regions: GameRegion[]) => {
       if (switching) setDisplay({ status: "folding", current, regions });
@@ -92,6 +93,7 @@ export default function MapStage({
             <Suspense fallback={null}>
               <Renderer
                 {...props}
+                active={active}
                 projection={projection.current}
                 onDrawn={kind === view ? drawn : ignore}
               />
@@ -101,6 +103,24 @@ export default function MapStage({
       })}
     </div>
   );
+}
+
+// Keep a clue visible while the player thinks. Revisiting an answered
+// place only flashes it briefly, without moving the camera again on expiry.
+function useHighlight({
+  focus,
+  guessed,
+  assisted,
+}: Pick<MapProps, "focus" | "guessed" | "assisted">) {
+  const [expired, setExpired] = useState<MapProps["focus"]>();
+  useEffect(() => {
+    if (!focus.region) return;
+    const timer = window.setTimeout(() => setExpired(focus), 2400);
+    return () => window.clearTimeout(timer);
+  }, [focus]);
+  const region = focus.region;
+  if (!region || expired !== focus) return region;
+  return guessed.has(region.id) || assisted.has(region.id) ? null : region;
 }
 
 function ignore() {}

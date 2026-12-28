@@ -74,6 +74,24 @@ export async function checkMapKeyboard(browser, url) {
     const area = await map.boundingBox();
     assert.ok(area.y + area.height / 2 > bounds.y + bounds.height);
     assert.ok(area.y + area.height >= 470);
+    // Browse without dismissing the keyboard, scoring or starting the clock.
+    const west = button("Find a missing place to the west");
+    const east = button("Find a missing place to the east");
+    await input.fill("Io");
+    await west.tap();
+    assert.equal(await input.inputValue(), "Io");
+    assert.ok(await input.evaluate((el) => el === document.activeElement));
+    assert.ok(await button("First letter").isVisible());
+    assert.ok(await button("Start").isVisible());
+    assert.equal(await page.locator(".score strong").innerText(), "0");
+    await input.fill("");
+    await button("First letter").tap();
+    assert.equal(await input.inputValue(), "M"); // Maine
+    await east.tap();
+    assert.equal(await input.inputValue(), "");
+    await button("First letter").tap();
+    assert.equal(await input.inputValue(), "A"); // Alaska
+    await input.fill("");
     await input.pressSequentially("Iowa");
     assert.match(await page.locator(".score").innerText(), /1\s*\/\s*50/);
     assert.ok(await button("Pause").isVisible());
