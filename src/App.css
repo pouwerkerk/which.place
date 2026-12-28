@@ -197,10 +197,9 @@ svg {
 .flat-map .terrain {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
 }
 .flat-map {
+  overflow: clip;
   opacity: var(--sheet, 1);
   mask-image: linear-gradient(transparent, #000 15%, #000 78%, transparent);
 }
@@ -1482,6 +1481,13 @@ progress::-moz-progress-bar {
 
 @media not all and (any-pointer: coarse) {
   .option-list > div > .mobile-nav {
+    display: none;
+  }
+}
+
+/* The layout can shrink before the visual viewport reports the keyboard. */
+@media (any-pointer: coarse) and (max-height: 570px) {
+  .app:has(#guess:focus) .welcome {
     display: none;
   }
 }

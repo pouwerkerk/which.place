@@ -96,7 +96,9 @@ export function surface(
   function readMap() {
     const [width, height] = map.getSize()!;
     if (params.screen.value.x !== width || params.screen.value.y !== height) {
-      renderer.setSize(width, height, false);
+      // Resize the displayed canvas with the OpenLayers frame. Stretching
+      // it to fit the host would move terrain ahead of the borders.
+      renderer.setSize(width, height);
       params.screen.value.set(width, height);
     }
     const [x, y] = view.getCenter()!;
