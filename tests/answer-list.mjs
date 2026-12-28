@@ -141,6 +141,14 @@ export async function checkAnswerList(browser, url) {
     await page.goto(url + "maps/europe/");
     await guess.waitFor();
     assert.equal(await rows.count(), 45);
+    await guess.pressSequentially("Uk");
+    assert.equal(await guess.inputValue(), "");
+    assert.equal(await score.innerText(), "1");
+    assert.match(await sheet.innerText(), /United Kingdom/);
+    await guess.pressSequentially("raine");
+    assert.equal(await guess.inputValue(), "");
+    assert.equal(await score.innerText(), "2");
+    assert.match(await sheet.innerText(), /Ukraine/);
     assert.deepEqual(errors, []);
   } finally {
     await page.close();

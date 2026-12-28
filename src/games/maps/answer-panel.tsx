@@ -100,6 +100,7 @@ export default function AnswerPanel({
           key={round}
           hintLetter={hint ? target?.name[0] : undefined}
           regions={regions}
+          collected={summary.collected}
           all={all}
           disabled={disabled}
           loading={loading}
