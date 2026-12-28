@@ -82,9 +82,9 @@
   transform: rotate(-13deg);
   opacity: 0.36;
 }
-/* A link styled as a button weighs no more than the button it stands in for. */
+/* Keep the native behavior of links and disclosures styled as buttons. */
 button,
-:where(a.button) {
+:where(a.button, summary.button) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -106,7 +106,8 @@ button:disabled {
   opacity: 0.6;
 }
 button:active:enabled,
-:where(a.button):any-link:active {
+:where(a.button):any-link:active,
+:where(summary.button):active {
   transform: scale(0.955);
   transition-duration: 70ms;
 }
@@ -732,16 +733,22 @@ dialog.privacy {
 }
 .privacy summary {
   margin-top: 16px;
-  outline-offset: -2px;
   display: flex;
-  align-items: center;
   justify-content: space-between;
   min-height: 44px;
-  border-top: 1px solid var(--line);
+  padding: 8px 12px;
+  background-color: #a6d2ff10;
   color: var(--mint);
-  font-size: 14px;
   font-weight: 700;
-  cursor: pointer;
+}
+.privacy :where(details[open]) summary {
+  background-color: #86f1d21a;
+}
+.privacy summary:hover {
+  background-color: #86f1d226;
+}
+.privacy summary:active {
+  background-color: #86f1d23d;
 }
 .privacy summary::-webkit-details-marker {
   display: none;

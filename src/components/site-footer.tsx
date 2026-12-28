@@ -130,7 +130,7 @@ export default function SiteFooter({
                 </p>
               </div>
               <details>
-                <summary>
+                <summary className="button">
                   What we collect and keep
                   <ChevronDown size={18} aria-hidden="true" />
                 </summary>
