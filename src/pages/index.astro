@@ -3,7 +3,7 @@ import Game from "../components/game.astro";
 import { flagRoutes, home, pathFor } from "../site";
 ---
 
-<Game route={home}>
+<Game route={home()}>
   <!-- Send an old /#flags link on before the map starts to load. -->
   <script slot="head" is:inline define:vars={{ flags: pathFor(flagRoutes[0]) }}>
     if (location.hash === "#flags") location.replace(flags + location.search);

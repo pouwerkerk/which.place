@@ -2,11 +2,13 @@ import type { MouseEvent } from "react";
 import { flagTitle, scopes, type Scope, type Style } from "./flags/modes";
 import GAME_MODES, { mapName } from "./game-modes";
 import { countryRoster } from "./loaders/world-countries";
+import { localMap } from "./local-map";
 import type { GameMode, MapView } from "./types";
+import { readRuns } from "./utils/run-history";
 
 // Every page of the site. Astro generates one HTML file per route and the
 // games use the same list to follow the address bar.
-export type MapRoute = { game: "maps"; mode: GameMode };
+export type MapRoute = { game: "maps"; mode: GameMode; home?: true };
 export type FlagRoute = { game: "flags"; scope: Scope };
 export type Route = MapRoute | FlagRoute;
 
@@ -15,35 +17,43 @@ export const mapRoutes: MapRoute[] = GAME_MODES.map((mode) => ({
   game: "maps",
   mode,
 }));
-// The first map is the home page until the site has one of its own.
-export const home = mapRoutes[0];
-const isHome = (route: Route) =>
-  route.game === "maps" && route.mode === GAME_MODES[0];
 export const flagRoutes: FlagRoute[] = scopes.map((scope) => ({
   game: "flags",
   scope,
 }));
+// The quizzes. The home page is one more page, at "/".
 export const routes: Route[] = [...mapRoutes, ...flagRoutes];
+
+// The home page opens one of the maps: the one this browser played last or,
+// before that, the one for its time zone. Its HTML is the same for everyone,
+// so it describes the site, and the choice is made once per visit.
+let chosen: MapRoute | undefined;
+export const home = (): MapRoute =>
+  (chosen ??= { game: "maps", mode: localMode(), home: true });
+
+function localMode() {
+  if (typeof window === "undefined") return GAME_MODES[0];
+  const played = readRuns()
+    ?.map((run) => GAME_MODES.find((mode) => mode.id === run.modeId))
+    .find(Boolean);
+  const local = localMap(
+    Intl.DateTimeFormat().resolvedOptions().timeZone ?? "",
+  );
+  return played ?? GAME_MODES.find((mode) => mode.slug === local)!;
+}
+const isHome = (route: Route) => route.game === "maps" && !!route.home;
 
 export const slug = (route: Route) =>
   route.game === "flags" ? route.scope.slug : route.mode.slug;
 
-const ownPath = (route: Route) => `/${route.game}/${slug(route)}/`;
-export const pathFor = (route: Route) => (isHome(route) ? "/" : ownPath(route));
-
-// A page's one address. The home page's game also answers to its own path,
-// which redirects, so links and search engines settle on "/".
-export const moved = routes
-  .filter((route) => ownPath(route) !== pathFor(route))
-  .map((route) => ({ from: ownPath(route), route }));
+export const pathFor = (route: Route) =>
+  isHome(route) ? "/" : `/${route.game}/${slug(route)}/`;
 
 export function routeAt(pathname: string) {
   const path = pathname.replace(/\/*$/, "/");
-  return (
-    routes.find((route) => pathFor(route) === path) ??
-    moved.find((page) => page.from === path)?.route ??
-    null
-  );
+  return path === "/"
+    ? home()
+    : (routes.find((route) => pathFor(route) === path) ?? null);
 }
 
 // The offline edition is a single file, so its routes live in the fragment.
@@ -56,7 +66,7 @@ export function currentRoute(): Route {
   if (location.hash === "#flags" && (routing.hash || location.pathname === "/"))
     return flagRoutes[0];
   const path = routing.hash ? "/" + location.hash.slice(1) : location.pathname;
-  return routeAt(path) ?? home;
+  return routeAt(path) ?? home();
 }
 
 export const linkName = (route: Route) =>
@@ -70,10 +80,10 @@ const countries = (continent?: string) =>
 export function describe(route: Route) {
   if (isHome(route))
     return {
-      heading: "Map and flag quizzes on a 3D globe",
-      title: siteName + " – Map and Flag Quizzes on a 3D Globe",
+      heading: "Geography quizzes",
+      title: siteName + " – Geography Quizzes with Maps and Flags",
       description:
-        "Name all 50 US states on a 3D globe or flat map, then every country and flag. Free geography quizzes, against the clock or at your own pace.",
+        "Free geography quizzes on a 3D globe or flat map. Name the countries of your continent, the US states or the whole world, or identify every flag.",
     };
   const page =
     route.game === "flags" ? flagPage(route.scope) : mapPage(route.mode);
