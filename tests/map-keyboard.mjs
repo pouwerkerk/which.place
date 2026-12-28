@@ -77,7 +77,7 @@ export async function checkMapKeyboard(browser, url) {
     await input.pressSequentially("Iowa");
     assert.match(await page.locator(".score").innerText(), /1\s*\/\s*50/);
     assert.ok(await button("Pause").isVisible());
-    // A new guess can begin before the shared-prefix delay expires.
+    // Starting the next state immediately must keep its first letters.
     await input.pressSequentially("WashingtonNe");
     assert.equal(await input.inputValue(), "Ne");
     const toast = page.locator(".guess-overlay .answer-toast");

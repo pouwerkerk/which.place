@@ -3,9 +3,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GameRegion } from "../types";
 import { indexAnswers, normalize } from "../utils/answers";
 
-// Keep a shorter answer editable while the player finishes a longer one.
-const prefixDelay = 500;
-
 export function AnswerToast({ name }: { name: string }) {
   return (
     <span className="answer-toast" key={name}>
@@ -39,31 +36,16 @@ export default function GuessOverlay({
   // A suggested letter follows the selected place until the player edits it.
   const [typed, setTyped] = useState<string | null>(null);
   const guess = typed ?? hintLetter ?? "";
-  const [focused, setFocused] = useState(false);
   const [notice, setNotice] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const { names, prefixes } = useMemo(() => indexAnswers(regions), [regions]);
-  const currentKey = normalize(guess);
-  const pending = prefixes.has(currentKey) ? names.get(currentKey) : undefined;
-
-  // A previous toast expiring can re-render the map during the grace period.
-  // Use the current round state without restarting the delay.
-  const answer = useRef(onGuess);
-  useLayoutEffect(() => {
-    answer.current = onGuess;
-  }, [onGuess]);
-
-  useEffect(() => {
-    if (!pending || disabled || !focused) return;
-    const timer = window.setTimeout(() => {
-      setTyped("");
-      answer.current(pending);
-    }, prefixDelay);
-    return () => window.clearTimeout(timer);
-  }, [pending, guess, disabled, focused]);
+  const answers = useMemo(() => indexAnswers(regions), [regions]);
+  // The field clears on every match. Remember only a possible continuation
+  // so typing "ia" after "Niger" still works, even after the toast expires.
+  const previous = useRef("");
 
   useLayoutEffect(() => {
     if (!hintLetter) return;
+    previous.current = "";
     setTyped((current) => (current?.trim() ? current : null));
     setNotice("");
     input.current?.focus({ preventScroll: true });
@@ -98,38 +80,26 @@ export default function GuessOverlay({
 
   function check(text: string, submit: boolean) {
     const key = normalize(text);
-    const target = names.get(key);
-    setTyped(text);
     setNotice("");
-    if (!key) return;
-    // Typing a new name immediately after a match shouldn't eat its first
-    // letter. Keep extending "Niger" for "Nigeria", but split "NigerK…".
-    if (
-      !submit &&
-      pending &&
-      text.startsWith(guess) &&
-      !target &&
-      !prefixes.has(key)
-    ) {
-      setTyped(text.slice(guess.length));
-      onGuess(pending);
+    if (!key) {
+      if (submit || !text) previous.current = "";
+      setTyped("");
       return;
     }
-    if (!target) {
-      if (submit) {
-        const other = indexAnswers(all).names.get(key);
-        setNotice(
-          other
-            ? `${other.name} is outside this round.`
-            : "Try another name or spelling.",
-        );
-        input.current?.select();
-      }
-      return;
+
+    const { prefix, target, clear } = answers.match(key, previous.current);
+    previous.current = submit ? "" : prefix;
+    setTyped(clear ? "" : text);
+    if (target) onGuess(target);
+    if (submit && !clear) {
+      const other = indexAnswers(all).names.get(key);
+      setNotice(
+        other
+          ? `${other.name} is outside this round.`
+          : "Try another name or spelling.",
+      );
+      input.current?.select();
     }
-    if (!submit && prefixes.has(key)) return;
-    setTyped("");
-    onGuess(target);
   }
 
   const accepted = success && !notice && !disabled;
@@ -178,8 +148,9 @@ export default function GuessOverlay({
             if (event.pointerType === "touch")
               event.currentTarget.focus({ preventScroll: true });
           }}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onBlur={() => {
+            previous.current = "";
+          }}
           onChange={(e) => check(e.target.value, false)}
         />
         <button
