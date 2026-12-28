@@ -94,7 +94,7 @@ Run `npm run test:analytics` to exercise a configured production build with a fa
 
 ## Development
 
-The [state machine guide](docs/state-machines.md) maps gameplay, navigation, storage and rendering transitions to their source files and tests.
+Start with the [map screen](src/games/maps/map-game.tsx) or [flag screen](src/games/flags/flag-game.tsx). Each game keeps its controls, hooks and rules together. Both use [shared round and scoring logic](src/games/shared/). The [state machine guide](docs/state-machines.md) maps interactions to source files and tests.
 
 Use Node 24 or newer. Run these commands from the project directory.
 

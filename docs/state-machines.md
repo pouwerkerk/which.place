@@ -2,13 +2,22 @@
 
 Start with the event the player triggered. A guess changes map progress, a pause changes the round clock, and a view change replaces the renderer. Keeping them separate lets someone switch to a flat map while keeping the same answers, time and text.
 
+## Where to start
+
+| Task | UI | Game logic |
+| --- | --- | --- |
+| Add a map interaction | [Map screen](../src/games/maps/map-game.tsx) and [answer panel](../src/games/maps/answer-panel.tsx) | [useMapGame](../src/games/maps/use-map-game.ts) owns selection, guesses and retries. [useMapView](../src/games/maps/use-map-view.ts) tracks drawing and the saved view. |
+| Change a flag interaction | [Flag screen](../src/games/flags/flag-game.tsx), [question](../src/games/flags/question.tsx) and [feedback](../src/games/flags/feedback.tsx) | [useFlagGame](../src/games/flags/use-flag-game.ts) handles one round. [useFlagSet](../src/games/flags/use-flag-set.ts) creates decks and carries preferences across rounds. |
+| Change a score or retry | [Map progress](../src/games/maps/progress-card.tsx), [flag toolbar](../src/games/flags/toolbar.tsx) and [flag results](../src/games/flags/results.tsx) | Use `summarizeProgress` for maps or `review` for flags. Both keep the displayed list and retry set in sync. |
+| Change how players leave a round | [Confirmation dialog](../src/components/modal.tsx) | [useGameDialog](../src/navigation/use-game-dialog.ts) handles pending navigation. Each game supplies the rules for leaving and the action to take. |
+
 ## Gameplay
 
 | Change | Transition function | Where the result goes |
 | --- | --- | --- |
 | Start, pause, resume, finish, reset | [transitionRound](../src/games/shared/round.ts) | [useRound](../src/games/shared/use-round.ts) samples the clock and records results. [TimerCard](../src/components/timer-card.tsx) displays time. |
-| Focus, hint, guess, reveal, expire feedback, debug toggle | [transitionProgress](../src/games/maps/progress.ts) | [MapGame](../src/games/maps/map-game.tsx) checks the remaining required places and finishes with the updated progress. |
-| Type, submit, skip, advance, change delay, dismiss a notice | [transitionTurn](../src/games/flags/turn.ts) | [FlagRound](../src/games/flags/flag-game.tsx) runs the countdown, moves focus and finishes with the updated board. |
+| Focus, hint, guess, reveal, expire feedback, debug toggle | [transitionProgress](../src/games/maps/progress.ts) | [useMapGame](../src/games/maps/use-map-game.ts) checks the remaining required places and finishes with the updated progress. |
+| Type, submit, skip, advance, change delay, dismiss a notice | [transitionTurn](../src/games/flags/turn.ts) | [useFlagGame](../src/games/flags/use-flag-game.ts) moves focus and finishes with the updated board. [AdvanceCountdown](../src/games/flags/feedback.tsx) sends the next event. |
 
 ### Both games
 
@@ -37,8 +46,8 @@ stateDiagram-v2
 | --- | --- |
 | [GuessOverlay](../src/games/maps/guess-overlay.tsx) | Suggested, editing or rejected. A first-letter hint fills an empty field. A rejected submission keeps the text selected. |
 | [indexAnswers](../src/games/maps/answers.ts) | Fresh, extend or overlap. Score an exact normalized match immediately. After Niger, typing `ia` can score Nigeria. Extending Vatican to Vatican City clears the field without a duplicate. Overlap lets the last letters of a match start the next one. |
-| [Progress](../src/games/maps/progress.ts) | Focus is independent of guessed and assisted IDs. Feedback is idle, hint, correct, duplicate or revealed. A duplicate preserves an active hint. A timeout may clear only the matching success. |
-| [MapGame](../src/games/maps/map-game.tsx) | A load is idle, loading or failed. The selection travels with the request. A cancelled import cannot replace the current game. Retry uses the failed selection. Drawing is tracked separately by region array identity. An unavailable renderer still allows typing. |
+| [Progress](../src/games/maps/progress.ts) | Focus is independent of guessed and assisted IDs. Feedback is idle, hint, correct, duplicate or revealed. A duplicate preserves an active hint. A timeout may clear only the matching success. A revealed place leaves the remaining set and stays in the missed set for practice. Bonuses are excluded from both. |
+| [useMapGame](../src/games/maps/use-map-game.ts) and [useMapView](../src/games/maps/use-map-view.ts) | A load is idle, loading or failed. The selection travels with the request. A cancelled import cannot replace the current game. Retry uses the failed selection. Drawing is tracked separately by region array identity. An unavailable renderer still allows typing. |
 | [Map keyboard](../src/games/maps/use-map-keyboard.ts) | Focus, pointer type, viewport size and zoom determine the layout. A compact viewport under 360 CSS pixels high places the input at the top. Other compact layouts place it at the bottom. Blur restores the full layout. |
 
 ### Flags
@@ -53,7 +62,7 @@ stateDiagram-v2
 
 A submitted answer counts while waiting. A skip never counts or breaks a streak. Advancing a skip moves that card to the end, preserving the answered prefix. The last card cannot be skipped. Waiting blocks further answers and the last answer is terminal. A dismissal must match the current notice.
 
-[Advance settings](../src/games/flags/advance.tsx) store independent choices for correct, wrong and skipped answers. Dialogs freeze the countdown. Pausing unmounts it and retains the remaining time. [Deck creation](../src/games/flags/deck.ts) and choice shuffling happen outside the transition. Scope, style, practice and Hard mode belong to the round. Retry excludes unplayed cards.
+[Advance settings](../src/games/flags/advance.tsx) store independent choices for correct, wrong and skipped answers. Dialogs freeze the countdown. Pausing unmounts it and retains the remaining time. [Deck creation](../src/games/flags/deck.ts) and choice shuffling happen outside the transition. Scope, style, practice and Hard mode belong to the round. Changing the set remounts the round and preserves the delay preferences. Retry excludes unplayed cards.
 
 ## Navigation, dialogs and persistence
 
@@ -61,8 +70,8 @@ A submitted answer counts while waiting. A skip never counts or breaks a streak.
 | --- | --- |
 | [Shell](../src/navigation/shell.tsx) and [routes](../src/navigation/site.ts) | Settled → link or history → settled. A link waits before pushing. Back and Forward already changed the address, so refusing may enter restoring until the original entry returns. Reversing a pending Back dismisses the leave prompt. Settings sync only when settled. Offline routes use the fragment. |
 | [Shell](../src/navigation/shell.tsx) and [welcome](../src/games/maps/welcome.tsx) | Static intro gives way to the React island. Suspense handles loading the other game. The home welcome leaves when play starts. |
-| [Map picker](../src/games/maps/top-overlay.tsx) and [flag picker](../src/games/flags/flag-game.tsx) | Opening creates a draft. Choosing a game submits the selection. Closing discards the draft. An active game asks before replacing a round. |
-| [Map](../src/games/maps/map-game.tsx) and [flag](../src/games/flags/flag-game.tsx) confirmations | No request or one pending action. A switch carries its settings and a reveal carries its place. Cancel drops the request. An external leave request answers the shell through `settle`. |
+| [Map picker](../src/games/maps/top-overlay.tsx) and [flag picker](../src/games/flags/picker.tsx) | Opening creates a draft. Choosing a game submits the selection. Closing discards the draft. An active game asks before replacing a round. |
+| [Game confirmations](../src/navigation/use-game-dialog.ts) | No request or one pending action. A switch carries its settings and a reveal carries its place. Cancel drops the request. An external leave request answers the shell through `settle`. |
 | [Options](../src/components/timer-card.tsx), [footer](../src/components/site-footer.tsx), [modal](../src/components/modal.tsx) | Native dialogs own open, close and focus. Options shows the menu, help or expanded advance settings. About and Privacy have separate dialogs. |
 | [Progress list](../src/games/maps/progress-card.tsx) and [scroll fade](../src/components/scroll-fade.tsx) | Collected or missed places come from progress and review selection. Scroll position and overflow determine fading. |
 | [Run history](../src/components/run-history.tsx) and [storage](../src/games/shared/use-run-history.ts) | Runs → confirm clear → runs or clear failed. A failed save puts the tab in temporary mode. Late storage events cannot overwrite temporary results. A successful clear restores sync. |

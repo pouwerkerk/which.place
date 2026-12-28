@@ -38,17 +38,24 @@ npm run test:offline
 - **react-globe.gl** (Three.js wrapper) for the globe and **OpenLayers** for the flat map
 - **TopoJSON** data from **world-atlas** and **us-atlas**
 
-### Application Structure
+### Application structure
 
-**Pages**: `src/pages/` holds `index.astro`, `maps/[slug].astro`, `flags/[slug].astro`, `404.astro`, `sitemap.xml.ts` and `robots.txt.ts`. `src/layouts/page.astro` writes the metadata and `src/components/intro.astro` the static content shown before the game starts. Routes, titles and descriptions come from `src/navigation/site.ts`, which reads `src/games/maps/modes.ts` and `src/games/flags/modes.ts`. Add a game there, not in the pages. `metadata()` in `src/navigation/site.ts` is the one source for a page's title, description, canonical URL, sharing tags and JSON-LD: `page.astro` writes it into the HTML and the shell rewrites the head from it on client-side navigation, so change metadata there and nowhere else. The home page at `/` is a page of its own: `home()` in `src/navigation/site.ts` is a map route marked `home`, whose map is chosen in the browser (the map played last, else the one `src/navigation/local-map.ts` gives for the time zone). Its HTML and metadata describe the site, not that map, and `src/games/maps/welcome.tsx` shows the same heading with a few links until the first answer. Browser tests set a time zone (`zone` in `tests/expected-pages.mjs`) so the home page opens the US States map.
+| Area | Entry points and responsibilities |
+| --- | --- |
+| Games | `src/games/maps/map-game.tsx` and `src/games/flags/flag-game.tsx` compose the screens. The adjacent `use-map-game.ts` and `use-flag-game.ts` hooks coordinate actions and effects. |
+| Shared play | `src/games/shared/` holds the round lifecycle, answer normalization, scoring and run history. `src/components/` holds reusable UI. |
+| Navigation | `src/navigation/shell.tsx` owns browser history, metadata updates and page views. `use-game-dialog.ts` coordinates confirmations for both games. |
+| Rendering | `src/rendering/map-stage.tsx` switches between `globe/` and `flat/`. Keep renderer entry paths in sync with `scripts/preload.mjs`. |
+| Analytics | `src/analytics/` owns event capture, privacy signals and the sharing control. Check changes with `npm run test:analytics`. |
 
-**Slugs and ids**: each mode and flag scope has an `id` and a `slug`. The slug is the public address. The id is saved in players' run history in localStorage and must never change.
+### Pages and routing
 
-**Routing**: `src/navigation/shell.tsx` is the root React component on every game page. It owns the address bar (`pushState` between games, `replaceState` for the `mode`, `style` and `view` query settings), the page title, page-view analytics, and hands Back/Forward requests, and links in the footer's About panel, to the game as `pending` so a round in progress can confirm first. The About panel (`src/components/site-footer.tsx`) keeps the page's description and links to every quiz in the DOM after the static intro is removed. `src/maps-page.tsx` and `src/flags-page.tsx` are the two islands: each imports its own game and lazy-loads the other. Keep it that way so flag pages never download Three.js and map pages never download flags; `tests/pages.mjs` checks this.
-
-**Games**: the map game is `src/games/maps/map-game.tsx`, the flag game `src/games/flags/flag-game.tsx`. Both read `window` and `localStorage` freely because they never render on the server. Code imported by `.astro` files (`src/navigation/site.ts`, `src/games/maps/top-overlay.tsx`) must not touch `window` at module scope.
-
-**Offline edition**: `scripts/offline.mjs` builds `src/offline.tsx` into one HTML file. It sets `routing.hash` so routes live in the URL fragment.
+- Astro generates the home page, map and flag routes, 404 page, sitemap and robots file from `src/pages/`. Add games in `src/games/maps/modes.ts` or `src/games/flags/modes.ts`. The slug is the public address. Keep IDs stable because saved runs use them.
+- `metadata()` in `src/navigation/site.ts` supplies titles, descriptions, canonicals, sharing tags and JSON-LD for both `src/layouts/page.astro` and client navigation. Everything imported by Astro at build time must be safe to load without `window`.
+- The home route uses the last map played, then the time zone fallback in `src/navigation/local-map.ts`. Keep home metadata about the site. The welcome disappears when play begins. Browser tests use `zone` in `tests/expected-pages.mjs` to open US States.
+- `src/components/intro.astro` shows static content before React mounts. The footer’s About panel keeps the page description and game links in the DOM during play.
+- `src/maps-page.tsx` and `src/flags-page.tsx` each import their own game and lazy-load the other. `tests/pages.mjs` checks that flag pages skip map renderers and map pages skip flag assets.
+- The shell uses `pushState` for new games and `replaceState` for settings. Back, Forward and About links go through the active game before the shell commits a route. `scripts/offline.mjs` bundles `src/offline.tsx` as a single HTML file with hash routing.
 
 ### Game state
 
@@ -57,7 +64,7 @@ See [State machines](docs/state-machines.md) for event sequences, owners and reg
 - `transitionRound` handles the shared clock and result. `useRound` handles scoring, history and analytics. Call finish with the updated progress or board.
 - `transitionProgress` handles map guesses, hints and reveals. `transitionTurn` handles flag answers, skips and advancement. Keep these functions pure.
 - `GAME_MODES` in `src/games/maps/modes.ts` specifies the loader, optional continent, initial view and flat bounds. Loaders in `src/loaders/` supply aliases and optional places. Debug mode (`?debug=true`) lets you toggle places from the progress list.
-- `normalize` and `indexAnswers` in `src/games/maps/answers.ts` handle spelling and continuation. Exact map matches count immediately, including names that start longer names.
+- `src/games/shared/normalize.ts` handles spelling for both games. `indexAnswers` in `src/games/maps/answers.ts` handles continuation. Exact map matches count immediately, including names that start longer names.
 - Map focus and rendering are independent of scoring. See `src/rendering/globe/focus.ts`, `src/rendering/globe/use-camera.ts` and `src/rendering/flat/camera.ts` for framing and camera motion.
 
 ## Data Loading Pattern
