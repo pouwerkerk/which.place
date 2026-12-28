@@ -1,5 +1,5 @@
 import { ArrowRight, Check, LoaderCircle, MapPin } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { normalize } from "../shared/normalize";
 import type { GameRegion } from "../../types";
 import { fresh, indexAnswers, type Continuation } from "./answers";
@@ -59,7 +59,9 @@ export default function GuessOverlay({
     input.current?.focus({ preventScroll: true });
   }, [hintLetter]);
 
-  useEffect(() => {
+  // Focus in the same commit that enables the field. Globe setup can block
+  // a passive effect long enough for the first key to go to the page.
+  useLayoutEffect(() => {
     // Leave touch keyboards closed until the player taps the field.
     if (
       !disabled &&

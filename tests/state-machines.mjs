@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { mock } from "node:test";
-import { TextureLoader } from "three";
+import { ImageBitmapLoader, TextureLoader } from "three";
 
 export async function checkTransitions(server) {
   const { transitionRound: step, elapsedAt } = await server.ssrLoadModule(
@@ -178,7 +178,18 @@ async function checkTerrain(server) {
     },
   );
   const original = globalThis.matchMedia;
+  const originalBitmap = globalThis.createImageBitmap;
+  const bitmapLoad = mock.method(
+    ImageBitmapLoader.prototype,
+    "load",
+    function (url, success) {
+      assert.equal(this.options.imageOrientation, "flipY");
+      requests.set(url, { success });
+    },
+  );
   try {
+    // Exercise the HTML image fallback independently of the Node version.
+    delete globalThis.createImageBitmap;
     for (const reduced of [true, false]) {
       globalThis.matchMedia = () => ({ matches: reduced });
       for (const order of ["atlas", "preview", "failure", "disposed"]) {
@@ -216,7 +227,23 @@ async function checkTerrain(server) {
         assert.equal(atlas.dispose.mock.callCount(), 1);
       }
     }
+    // A bitmap can finish decoding after the player switches views.
+    globalThis.createImageBitmap = mock.fn();
+    for (const late of [false, true]) {
+      const terrain = attachTerrain(createTerrain(), assert.fail);
+      const bitmap = { close: mock.fn() };
+      if (late) terrain.dispose();
+      requests.get("/terrain/atlas.webp").success(bitmap);
+      if (!late) {
+        assert.equal(bitmap.close.mock.callCount(), 0);
+        terrain.dispose();
+      }
+      assert.equal(bitmap.close.mock.callCount(), 1);
+    }
   } finally {
+    bitmapLoad.mock.restore();
+    if (originalBitmap === undefined) delete globalThis.createImageBitmap;
+    else globalThis.createImageBitmap = originalBitmap;
     load.mock.restore();
     if (original === undefined) delete globalThis.matchMedia;
     else globalThis.matchMedia = original;

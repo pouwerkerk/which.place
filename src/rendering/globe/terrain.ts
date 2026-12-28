@@ -1,4 +1,5 @@
 import {
+  ImageBitmapLoader,
   PerspectiveCamera,
   Raycaster,
   ShaderMaterial,
@@ -188,6 +189,30 @@ export function visibleTiles(
     .slice(0, SLOTS);
 }
 
+// Uploading the 4096px atlas as an HTML image can block the first
+// keystroke while WebGL decodes it. Prepare the pixels asynchronously
+// and flip them here because WebGL ignores flipY for ImageBitmaps.
+function loadAtlas(ready: (texture: Texture) => void, failed: () => void) {
+  const url = "/terrain/atlas.webp";
+  if (typeof createImageBitmap !== "function") {
+    loader.load(url, ready, undefined, failed);
+    return;
+  }
+  const bitmaps = new ImageBitmapLoader();
+  bitmaps.setOptions({ imageOrientation: "flipY" });
+  bitmaps.load(
+    url,
+    (bitmap) => {
+      const texture = new Texture(bitmap);
+      texture.needsUpdate = true;
+      texture.addEventListener("dispose", () => bitmap.close());
+      ready(texture);
+    },
+    undefined,
+    failed,
+  );
+}
+
 type Overview =
   | { status: "loading" | "preview" | "atlas" | "failed" | "disposed" }
   | { status: "fading"; since: number };
@@ -235,8 +260,7 @@ export function attachTerrain(
     undefined,
     failed,
   );
-  loader.load(
-    "/terrain/atlas.webp",
+  loadAtlas(
     (texture) => {
       if (overview.status === "disposed") {
         texture.dispose();
@@ -255,7 +279,6 @@ export function attachTerrain(
       ready.value = true;
       invalidate();
     },
-    undefined,
     failed,
   );
 

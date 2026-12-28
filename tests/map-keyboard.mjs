@@ -17,6 +17,7 @@ export async function checkMapKeyboard(browser, url) {
   for (const view of ["flat", "globe"]) {
     await page.goto(url + "?view=" + view);
     await input.waitFor();
+    assert.ok(await input.evaluate((el) => el !== document.activeElement));
     assert.match(await policy(), /resizes-visual/);
     assert.equal(await input.getAttribute("autocapitalize"), "none");
     assert.doesNotMatch(

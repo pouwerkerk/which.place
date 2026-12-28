@@ -50,6 +50,19 @@ try {
   };
   // Verify the preview actually reaches WebGL before the full image arrives.
   await page.addInitScript(() => {
+    // Sample the first enabled commit. Waiting for a locator can miss a
+    // frame where the field looks ready but typing still goes to the body.
+    const observer = new MutationObserver(() => {
+      const input = document.querySelector("#guess:enabled");
+      if (!input) return;
+      window.focusedWhenEnabled = document.activeElement === input;
+      observer.disconnect();
+    });
+    observer.observe(document, {
+      subtree: true,
+      childList: true,
+      attributeFilter: ["disabled"],
+    });
     window.terrainUploads = [];
     const gl = WebGL2RenderingContext.prototype;
     for (const method of ["texImage2D", "texSubImage2D"]) {
@@ -61,6 +74,8 @@ try {
           image.src.includes("/terrain/")
         )
           window.terrainUploads.push(image.naturalWidth);
+        if (image instanceof ImageBitmap)
+          window.terrainUploads.push(image.width);
         return upload.apply(this, args);
       };
     }
@@ -77,6 +92,10 @@ try {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.terrainUploads.includes(1024));
     await page.waitForSelector("#guess:enabled");
+    assert.equal(await page.evaluate(() => window.focusedWhenEnabled), true);
+    await page.keyboard.press("t");
+    assert.equal(await guess.inputValue(), "t");
+    await guess.fill("");
     assert.equal(await guess.getAttribute("autocomplete"), "off");
     assert.equal(await guess.getAttribute("data-1p-ignore"), "true");
     assert.ok(tiles.includes("/terrain/preview.webp"));
@@ -97,7 +116,7 @@ try {
       .filter((entry) => /\/terrain\/(preview|atlas)\.webp$/.test(entry.name))
       .map((entry) => entry.initiatorType),
   );
-  assert.deepEqual(initiators, ["link", "img"]);
+  assert.deepEqual(initiators, ["link", "fetch"]);
   for (const level of [12, 24]) {
     const loaded = page.waitForResponse(
       (r) =>
@@ -264,6 +283,9 @@ try {
   await privacy.click();
   const dialog = page.getByRole("dialog", { name: "Privacy" });
   assert.match(await dialog.innerText(), /Analytics is off/);
+  await page.keyboard.press("t");
+  assert.ok(await dialog.evaluate((el) => el.contains(document.activeElement)));
+  assert.equal(await guess.inputValue(), "");
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   assert.ok(await privacy.evaluate((el) => document.activeElement === el));
