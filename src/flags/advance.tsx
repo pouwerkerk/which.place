@@ -8,8 +8,8 @@ const labels = {
 };
 export type Outcome = keyof typeof labels;
 const choices = [0, 1, 2, 3, 4, 5, "manual"] as const;
-type Delay = (typeof choices)[number];
-type Delays = Record<Outcome, Delay>;
+export type Delay = (typeof choices)[number];
+export type Delays = Record<Outcome, Delay>;
 const key = "which.place.flags.autoAdvance";
 const defaults: Delays = { correct: 0, wrong: 3, skip: 0 };
 

@@ -7,6 +7,14 @@ export const normalize = (text: string) =>
     .toLowerCase()
     .replace(/[^a-z0-9]/g, "");
 
+// After a match the field clears, but a later keystroke can still belong
+// to that spelling ("Niger" + "ia") or reuse its suffix ("US" + "Australia").
+export type Continuation =
+  | { kind: "fresh" }
+  | { kind: "extend"; key: string; place: GameRegion }
+  | { kind: "overlap"; key: string };
+export const fresh: Continuation = { kind: "fresh" };
+
 export function indexAnswers(regions: GameRegion[]) {
   const names = new Map<string, GameRegion>();
   const prefixes = new Set<string>();
@@ -19,25 +27,28 @@ export function indexAnswers(regions: GameRegion[]) {
     }
   }
 
-  function match(key: string, previous: string) {
-    const extended = previous + key;
-    const prior = names.get(previous);
-    // A completed alias may also start the next answer. After US + A,
-    // keep the A available for Australia, even when we reach "US" again.
+  function match(key: string, previous: Continuation = fresh) {
+    const extended = previous.kind === "fresh" ? key : previous.key + key;
     const continuing =
-      previous !== "" &&
-      (names.has(extended) || (!prior && prefixes.has(extended)));
+      previous.kind !== "fresh" &&
+      (names.has(extended) ||
+        (previous.kind === "overlap" && prefixes.has(extended)));
     const candidate = continuing ? extended : key;
     const target = names.get(candidate);
     if (!target)
-      return { prefix: prefixes.has(extended) ? previous : "", clear: false };
+      return {
+        prefix: prefixes.has(extended) ? previous : fresh,
+        clear: false,
+      };
 
-    let prefix = "";
-    if (prefixes.has(candidate)) prefix = candidate;
-    else if (prefixes.has(key)) prefix = key;
+    let prefix: Continuation = fresh;
+    if (prefixes.has(candidate))
+      prefix = { kind: "extend", key: candidate, place: target };
+    else if (prefixes.has(key)) prefix = { kind: "overlap", key };
 
     // Finishing "Vatican City" after "Vatican" is still one answer.
-    const samePlace = continuing && target === prior;
+    const samePlace =
+      continuing && previous.kind === "extend" && target === previous.place;
     return { prefix, target: samePlace ? undefined : target, clear: true };
   }
 

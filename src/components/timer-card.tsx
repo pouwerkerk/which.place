@@ -17,17 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import ScrollFade from "./scroll-fade";
 import { analyticsAvailable } from "../utils/analytics";
 import AnalyticsSetting from "./analytics-setting";
-
-export type Clock = { elapsed: number; started: number | null };
-
-export function stop(clock: Clock): Clock {
-  return {
-    elapsed:
-      clock.elapsed +
-      (clock.started === null ? 0 : performance.now() - clock.started),
-    started: null,
-  };
-}
+import { elapsedAt, type Phase } from "../utils/round";
 
 export function formatTime(ms: number) {
   const seconds = Math.floor(ms / 1000);
@@ -44,9 +34,8 @@ type Props = {
   changeView?: (view: MapView) => void;
   instructions?: React.ReactNode;
   advanceSettings?: React.ReactNode;
-  clock: Clock;
+  phase: Phase;
   practice: boolean;
-  finished: boolean;
   toggle: () => void;
   reset: () => void;
   finish: () => void;
@@ -60,28 +49,30 @@ export default function TimerCard({
   advanceSettings,
   view,
   changeView,
-  clock,
+  phase,
   practice,
-  finished,
   toggle,
   reset,
   finish,
 }: Props) {
+  const running = phase.status === "running";
+  const finished = phase.status === "finished";
   const [now, setNow] = useState(() => performance.now());
   useEffect(() => {
-    if (clock.started === null) return;
+    if (!running) return;
     const timer = setInterval(() => setNow(performance.now()), 200);
     return () => clearInterval(timer);
-  }, [clock.started]);
-  const elapsed =
-    clock.elapsed +
-    (clock.started === null ? 0 : Math.max(0, now - clock.started));
+  }, [running]);
+  const elapsed = elapsedAt(phase, now);
   const menu = useRef<HTMLDialogElement>(null);
   const [section, setSection] = useState<"help" | "advance" | null>(null);
   const help = section === "help";
   const expanded = section === "advance";
-  const running = clock.started !== null;
-  const label = running ? "Pause" : clock.elapsed ? "Resume" : "Start";
+  const label = running
+    ? "Pause"
+    : phase.status === "paused"
+      ? "Resume"
+      : "Start";
   return (
     <section className="round-tools">
       {!practice && <span className="time">{formatTime(elapsed)}</span>}
@@ -136,8 +127,8 @@ export default function TimerCard({
               {instructions ?? (
                 <>
                   <p>
-                    Names count automatically. If a name could be longer, pause
-                    briefly or press Enter to confirm it.
+                    Names count immediately. Keep typing to complete a longer
+                    name, like Nigeria after Niger.
                   </p>
                   <p>
                     Drag with one finger to move. Pinch or use the mouse wheel

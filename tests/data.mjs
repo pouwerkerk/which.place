@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "vite";
 import sharp from "sharp";
 import { EventDispatcher, PerspectiveCamera, Scene } from "three";
+import { checkTransitions } from "./state-machines.mjs";
 import { pages, zones } from "./expected-pages.mjs";
 
 const server = await createServer({
@@ -10,6 +11,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 try {
+  await checkTransitions(server);
   const { default: modes } = await server.ssrLoadModule("/src/game-modes.ts");
   const { normalize, indexAnswers } = await server.ssrLoadModule(
     "/src/utils/answers.ts",
@@ -227,7 +229,7 @@ try {
     for (const first of names.keys()) {
       if (!prefixes.has(first)) continue;
       for (const place of places) {
-        let { prefix } = match(first, "");
+        let { prefix } = match(first);
         let field = "";
         let last = names.get(first);
         for (const letter of normalize(place.name)) {
