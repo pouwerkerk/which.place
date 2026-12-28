@@ -144,6 +144,9 @@ export async function checkFlags(browser, url) {
   );
   await click("Pause");
   assert.equal(await choices.count(), 0);
+  await click("Give up");
+  await page.keyboard.press("Escape");
+  assert.equal(await choices.count(), 0);
   await click("Resume round");
   await choices.nth(((await answerIndex()) + 1) % 6).click();
   await page.locator(".flag-grid .wrong").waitFor();
@@ -166,6 +169,9 @@ export async function checkFlags(browser, url) {
   assert.equal(await progress.getAttribute("aria-valuenow"), "2");
   await click("Round options");
   await click("Finish & show answers");
+  await click("Cancel");
+  await click("Pause");
+  await click("Give up");
   await click("Finish");
   await page.locator(".flag-end").waitFor();
   assert.deepEqual(await segments(), [mint, red]);

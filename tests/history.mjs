@@ -38,7 +38,14 @@ export async function checkHistory(browser, url) {
   await click("Close history");
   await guess.fill("Texas");
   await guess.fill("Washington DC");
-  await finish();
+  await click("Pause");
+  await click("Give up");
+  await click("Cancel");
+  assert.ok(await guess.isDisabled());
+  assert.equal(await saved(), null);
+  await click("Give up");
+  await click("Finish");
+  await page.locator(".drawer[open]").waitFor();
   await checkFade(page, ".places");
   await click("Collected");
   await waitForFade(page, ".places", false);

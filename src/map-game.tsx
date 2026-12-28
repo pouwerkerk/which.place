@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Compass, Eye, Lightbulb, Play, RotateCcw } from "lucide-react";
+import { Compass, Eye, Lightbulb, RotateCcw } from "lucide-react";
 import type { GameMode, GameRegion, MapView } from "./types";
 import TopOverlay from "./components/top-overlay";
 import Welcome from "./components/welcome";
@@ -13,6 +13,7 @@ import TimerCard, {
   stop,
 } from "./components/timer-card";
 import GuessOverlay from "./components/guess-overlay";
+import PauseActions from "./components/pause-actions";
 import Modal from "./components/modal";
 import MapStage from "./components/map-stage";
 import { useMapKeyboard } from "./utils/use-map-keyboard";
@@ -478,23 +479,25 @@ export default function MapGame({
         </div>
         {!loading && (paused || finished) && (
           <div className="recap glass">
-            <strong>{paused ? "Round paused" : result}</strong>
-            <button
-              className="primary"
-              onClick={paused ? toggleClock : () => reset()}
-            >
-              {paused ? (
-                <>
-                  <Play size={16} />
-                  Resume round
-                </>
-              ) : (
-                <>
+            {paused ? (
+              <>
+                <strong>
+                  <span>Round </span>paused
+                </strong>
+                <PauseActions
+                  giveUp={() => setModal("finish")}
+                  resume={toggleClock}
+                />
+              </>
+            ) : (
+              <>
+                <strong>{result}</strong>
+                <button className="primary" onClick={() => reset()}>
                   <RotateCcw size={16} />
                   Play again
-                </>
-              )}
-            </button>
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>

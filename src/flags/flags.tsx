@@ -10,7 +10,6 @@ import {
   Flame,
   Keyboard,
   LayoutGrid,
-  Play,
   RotateCcw,
   SkipForward,
   Timer,
@@ -33,6 +32,7 @@ import TimerCard, {
 } from "../components/timer-card";
 import { Brand } from "../components/top-overlay";
 import ScrollFade from "../components/scroll-fade";
+import PauseActions from "../components/pause-actions";
 import Modal from "../components/modal";
 import RunHistory, { RunComparison } from "../components/run-history";
 import { scoreRun, type Run } from "../utils/run-history";
@@ -462,10 +462,7 @@ function FlagRound({
         {paused ? (
           <div className="flag-end">
             <h2>Round paused</h2>
-            <button className="primary" onClick={begin}>
-              <Play size={17} />
-              Resume round
-            </button>
+            <PauseActions giveUp={() => setConfirm("finish")} resume={begin} />
           </div>
         ) : result ? (
           <div className="flag-end">
