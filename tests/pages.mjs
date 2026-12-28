@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { pages, site } from "./expected-pages.mjs";
+import { moved, pages, site } from "./expected-pages.mjs";
 
 const dist = resolve(process.argv[2] ?? "dist");
 const read = (file) => readFile(join(dist, file), "utf8");
@@ -63,7 +63,11 @@ for (const page of pages) {
   const app = data["@graph"].find((item) => item["@type"] === "WebApplication");
   assert.equal(app.url, url);
   assert.equal(app.description, description);
+  assert.equal(app.image, image);
   assert.equal(app.applicationCategory, "GameApplication");
+  const website = data["@graph"].find((item) => item["@type"] === "WebSite");
+  assert.equal(website.url, site + "/");
+  assert.equal(app.isPartOf["@id"], website["@id"]);
 
   // Content that is in the HTML before any script runs.
   const body = html.slice(html.indexOf("<body"));
@@ -78,9 +82,10 @@ for (const page of pages) {
   const links = new Set(
     [...body.matchAll(/<a\b[^>]* href="(\/[^"]*)"/g)].map((m) => m[1]),
   );
-  for (const other of pages)
-    if (other.path !== "/") assert.ok(links.has(other.path), other.path);
+  // Every page links to every page, each at its one address.
+  for (const other of pages) assert.ok(links.has(other.path), other.path);
   for (const link of links) await exists(link + "index.html");
+  for (const { from } of moved) assert.ok(!html.includes(from), page.path);
 
   // Each page names its own code and nothing from the other game.
   const preloads = [
@@ -149,11 +154,31 @@ assert.match(
   /<head>(?:(?!modulepreload).)*location\.hash === "#flags"\) location\.replace\(flags \+ location\.search\)/s,
 );
 
+// A page that moved says where to, with and without JavaScript, and is not
+// offered to search engines as a page of its own.
+for (const { from, to } of moved) {
+  const html = await read(from + "index.html");
+  assert.equal(attribute(html, 'link rel="canonical"', "href"), site + to);
+  assert.match(
+    html,
+    new RegExp(`<meta http-equiv="refresh" content="0; url=${to}">`),
+  );
+  assert.match(
+    html,
+    /location\.replace\(to \+ location\.search \+ location\.hash\)/,
+  );
+  assert.match(html, new RegExp(`<a href="${to}">`));
+  assert.ok(!html.includes("astro-island"), from);
+  assert.ok(!html.includes("og:url"), from);
+  assert.ok(!sitemap.includes(from), from);
+}
+
 const missing = await read("404.html");
 assert.match(missing, /<meta name="robots" content="noindex">/);
 assert.ok(!missing.includes('rel="canonical"'));
 assert.match(missing, /<h1[^>]*>Page not found<\/h1>/);
 assert.match(missing, /href="\/maps\/world\/"/);
+for (const { from } of moved) assert.ok(!missing.includes(from));
 assert.ok(!missing.includes("astro-island"));
 
 console.log(

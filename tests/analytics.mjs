@@ -218,11 +218,12 @@ try {
   await page.evaluate(() =>
     localStorage.setItem("which.place.mapView", "flat"),
   );
+  // The moved address reports once, as the page it leads to.
   await page.goto(origin + "/maps/us-states/");
   await guess.fill("Texas");
   await finish();
   await checkEvents("$pageview", "game_ready", start, end);
-  assert.deepEqual(viewed(), ["/maps/us-states/"]);
+  assert.deepEqual(viewed(), ["/"]);
   assert.equal(events[1].properties.controls_ms % 100, 0);
   assert.equal(events[2].properties.style, "flat");
   assert.equal(
