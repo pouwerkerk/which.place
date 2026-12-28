@@ -6,13 +6,13 @@ import { siteName } from "../navigation/site";
 interface Props {
   title: string;
   description: string;
-  game?: "maps" | "flags";
+  preloadMap?: boolean;
   // Leave these out for a page that search engines should skip.
   url?: string;
   image?: string;
   structured?: object;
 }
-const { title, description, game = "maps", url, image, structured } =
+const { title, description, preloadMap, url, image, structured } =
   Astro.props;
 ---
 
@@ -26,16 +26,17 @@ const { title, description, game = "maps", url, image, structured } =
     />
     <slot name="head" />
     {
-      // Map pages paint this while the globe's code downloads.
-      url && game === "maps" && (
-        <link
-          rel="preload"
-          as="image"
-          href="/terrain/preview.webp"
-          type="image/webp"
-          crossorigin="anonymous"
-          fetchpriority="high"
-        />
+      preloadMap && (
+        <template id="map-preview">
+          <link
+            rel="preload"
+            as="image"
+            href="/terrain/preview.webp"
+            type="image/webp"
+            crossorigin="anonymous"
+            fetchpriority="high"
+          />
+        </template>
       )
     }
     <title>{title}</title>

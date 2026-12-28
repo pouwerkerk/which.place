@@ -11,24 +11,29 @@ export type Place = {
 };
 
 export type GameRegion = Place & {
-  center: { lat: number; lng: number };
+  center?: { lat: number; lng: number };
   geometry?: SupportedGeometry;
   marker?: { lat: number; lng: number };
   continent?: string;
 };
 
-export type GameMode = {
+type Quiz = {
   id: string;
   slug: string;
   label: string;
-  initialView: View;
-  flatBounds: [west: number, south: number, east: number, north: number];
-  revealNoun: "states" | "countries";
+  revealNoun: "states" | "countries" | "provinces";
   continent?: string;
   loadData: () => Promise<GameRegion[]>;
 };
 
+export type GeographicMode = Quiz & {
+  listOnly?: false;
+  initialView: View;
+  flatBounds: [west: number, south: number, east: number, north: number];
+};
+export type GameMode = GeographicMode | (Quiz & { listOnly: true });
 export type MapView = "globe" | "flat";
+export type QuizView = MapView | "list";
 
 export type SpherePose = View & { focal: number; centerY: number };
 export type Projection = {
@@ -44,7 +49,7 @@ export type Projection = {
 export type MapProps = {
   projection: Projection;
   active: GameRegion | null;
-  mode: GameMode;
+  mode: GeographicMode;
   areaRegions: GameRegion[] | null;
   regions: GameRegion[];
   onDrawn: (regions: GameRegion[]) => void;

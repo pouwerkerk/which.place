@@ -1,0 +1,222 @@
+/* Let the input and any hint actions take their natural height. Only the
+   answer sheet scrolls, even when the keyboard shrinks the viewport. */
+.app[data-view="list"] {
+  overflow: clip;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding: calc(var(--top) + 70px) var(--edge) var(--bottom);
+  row-gap: 16px;
+}
+.app[data-view="list"] :is(.side-overlay, .progress-card) {
+  display: contents;
+}
+.app[data-view="list"] > .bottom {
+  position: relative;
+  inset: auto;
+  translate: none;
+  justify-self: center;
+  max-width: 100%;
+}
+.answer-list {
+  position: relative;
+  width: 100%;
+  max-width: 490px;
+  justify-self: center;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 10px 14px;
+}
+.list-heading h2 {
+  font:
+    550 clamp(22px, 3vw, 36px)/1.1 Fraunces,
+    serif;
+  letter-spacing: -0.035em;
+}
+.list-heading span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mint);
+  font-size: 13px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.answer-rows {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: #aabdd14d transparent;
+}
+/* Add a column for each eight slots when space permits. Grid keeps slots
+   in the same column even when a newly filled answer wraps onto two lines. */
+@media (min-width: 621px) {
+  .answer-list:has(li:nth-child(9)) {
+    --flow: column;
+    --columns: 2;
+    --rows: var(--two);
+    max-width: 780px;
+  }
+}
+@media (min-width: 851px) {
+  .answer-list:has(li:nth-child(17)) {
+    --columns: 3;
+    --rows: var(--three);
+    max-width: 960px;
+  }
+}
+@media (min-width: 1101px) {
+  .answer-list:has(li:nth-child(25)) {
+    --columns: 4;
+    --rows: var(--four);
+    max-width: 1100px;
+  }
+}
+.answer-rows ol {
+  display: grid;
+  grid-auto-flow: var(--flow, row);
+  grid-template-columns: repeat(var(--columns, 1), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows, 1), auto);
+  column-gap: clamp(14px, 2.4vw, 36px);
+}
+.answer-rows button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  justify-content: start;
+  border-radius: 0;
+  opacity: 1;
+  min-height: 44px;
+  gap: 12px;
+  padding: 7px 10px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.answer-rows button:focus-visible {
+  outline-offset: -3px;
+}
+.answer-rows .slot-number {
+  flex: 0 0 3ch;
+  display: flex;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.answer-rows .blank {
+  width: 55%;
+  background: #c1e4ff1a;
+  height: 3px;
+  border-radius: 4px;
+}
+.answer-rows button > svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.answer-rows .found,
+.answer-rows small {
+  color: var(--mint);
+}
+.answer-rows .revealed {
+  color: #d5bafa;
+}
+.answer-rows .missed {
+  color: #ff9884;
+}
+@media (min-width: 1101px) and (pointer: fine) {
+  .answer-rows button {
+    min-height: clamp(38px, 4.9dvh, 44px);
+  }
+}
+@media (hover: hover) {
+  .answer-rows button:enabled:hover {
+    background: #c1e4ff0d;
+  }
+}
+.answer-rows [data-selected] button {
+  background: #c1e4ff12;
+  box-shadow: inset 3px 0 var(--mint);
+}
+.answer-rows [data-new] button {
+  background: #91f5d525;
+  color: var(--mint);
+}
+@media (max-width: 680px) {
+  .app[data-view="list"] > .bottom {
+    width: min(100%, 490px);
+  }
+}
+@media (pointer: coarse) and (max-height: 570px) {
+  .answer-rows ol {
+    display: block;
+  }
+}
+/* The Flags link or the game picker wraps to a second header row. */
+@media (max-width: 990px) {
+  .app[data-view="list"] {
+    padding-top: calc(var(--top) + 112px);
+  }
+}
+/* Reserve the extra score row when it sits above the input. */
+@media (max-width: 850px) and (min-height: 571px), (max-width: 680px) {
+  .app[data-view="list"]:not([data-typing])
+    > .bottom:not(:has(.place-actions)) {
+    margin-top: 60px;
+  }
+}
+@media (max-width: 850px) and (max-height: 570px) {
+  .app[data-view="list"] {
+    padding-top: calc(var(--top) + 100px);
+    row-gap: 8px;
+  }
+}
+/* Share a row with the score in landscape. */
+@media (min-width: 500px) and (max-width: 680px) and (max-height: 570px) {
+  .app[data-view="list"]:not([data-typing]) .place-actions {
+    display: flex;
+    width: fit-content;
+    margin: 0 0 12px auto;
+  }
+}
+@media (max-width: 559px) and (max-height: 570px) {
+  .app[data-view="list"] {
+    padding-top: calc(var(--top) + 94px);
+  }
+}
+.app[data-view="list"][data-typing] {
+  padding-top: 56px;
+  row-gap: 10px;
+}
+.app[data-view="list"][data-typing="top"] {
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: 26px;
+  padding-bottom: 0;
+}
+.app[data-view="list"][data-typing="top"] > .bottom {
+  grid-row: 1;
+  top: auto;
+}
+.app[data-typing] .list-heading {
+  display: none;
+}
+@media (max-height: 500px) {
+  .list-heading {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-rows {
+    scroll-behavior: auto;
+  }
+}

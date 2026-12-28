@@ -1,6 +1,6 @@
 # which.place
 
-A geography memory game with flag quizzes, a 3D globe and a flat map. Choose Timed for a stopwatch or Practice for an untimed round.
+A geography memory game with flag quizzes, a 3D globe, a flat map and an alphabetical list. Choose Timed for a stopwatch or Practice for an untimed round.
 
 ## Pages
 
@@ -16,13 +16,13 @@ Every game has its own address, so a link opens the right quiz directly.
 | `/maps/south-america/` | `/flags/south-america/` |
 | `/maps/oceania/` | `/flags/oceania/` |
 | `/maps/us-states/` | `/flags/us-states/` |
-|  | `/flags/canada/` |
+| `/maps/canada/` (List only) | `/flags/canada/` |
 
 The home page, `/`, opens one of the maps. It is the map you played last or, on a first visit, the one for your time zone: US States in the United States, your continent elsewhere, and World when the zone names no place, such as UTC. Until your first answer it also shows a short welcome with links to a few other quizzes. The browser reads the time zone to make this choice and does not send it anywhere; `src/navigation/local-map.ts` holds the zones. Because the map on `/` depends on who is looking, its title and description are about the site, and each map keeps its own page.
 
 The address changes when you pick another game, and Back and Forward move between the games you opened. If a round is in progress, the game asks before it leaves. Old `/#flags` links go to `/flags/world/`.
 
-A link can also carry round settings: `?mode=practice`, `?style=type` for flags and `?view=flat` for maps. The address bar shows them while they differ from the defaults, so copying it shares the game as you see it. A link’s `view` applies to that visit and leaves your saved map view alone.
+A link can also carry round settings: `?mode=practice`, `?style=type` for flags and `?view=flat` or `?view=list` for maps. The address bar shows them while they differ from the defaults, so copying it shares the game as you see it. A link’s `view` applies to that visit and leaves your saved map view alone.
 
 ## Flags
 
@@ -40,7 +40,8 @@ Select **Flags** beside the logo or open `/flags/world/`. Choose World, a contin
 
 - Matching ignores case, accents and punctuation. Exact matches count immediately. Type `Niger` to score it, then continue with `ia` to score Nigeria too. The confirmation shows the map’s spelling, even when you use an alias.
 - Open the game picker at the top, choose Timed or Practice, then select a map.
-- Open the three-dot menu and choose **Globe** or **Flat map** under **Map view**. Switching views keeps the current round, clock, selected place and any text in the answer field. The browser remembers the view when local storage is available.
+- Open the three-dot menu and choose **Globe**, **Flat map** or **List** under **Map view**. Switching views keeps the current round, clock, selected place and any text in the answer field. The browser remembers the view when local storage is available.
+- **List** gives each place an alphabetical slot. Type answers in any order. The list scrolls to each new answer and highlights it. Select a blank for clues or use the score arrows to browse the remaining places. Canada’s 10 provinces and 3 territories have a list-only quiz.
 - Drag with one finger or a mouse to rotate the globe or pan the flat map. On a Mac, smooth scrolling also moves the map. Pinch with two fingers, turn the mouse wheel or use the zoom buttons for more detail. Select the crosshair to return to the starting view.
 - In US and continent games, the playable area stays in daylight. Drag past the coast to see night lights to the east and clouds to the west. Release a long drag to spring back toward the map. World allows unrestricted rotation.
 - Click a place or a list entry to locate it. Select a place to ask for its first letter or reveal it. **First letter** fills an empty answer field and leaves any guess in progress alone. A right-click or Ctrl/Cmd-click opens the reveal dialog directly.

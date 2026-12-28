@@ -1,4 +1,4 @@
-import type { GameMode } from "../../types";
+import type { GameMode, GeographicMode } from "../../types";
 import loadUsStates from "../../loaders/us-states";
 import loadWorldCountries from "../../loaders/world-countries";
 
@@ -7,7 +7,7 @@ function continent(
   lat: number,
   lng: number,
   altitude: number,
-  flatBounds: GameMode["flatBounds"],
+  flatBounds: GeographicMode["flatBounds"],
 ): GameMode {
   const slug = name.toLowerCase().replace(" ", "-");
   return {
@@ -21,6 +21,8 @@ function continent(
     loadData: loadWorldCountries,
   };
 }
+
+declare const __SUBDIVISIONS__: { id: string; name: string }[];
 
 const GAME_MODES: GameMode[] = [
   {
@@ -48,9 +50,27 @@ const GAME_MODES: GameMode[] = [
   continent("South America", -15, -60, 1.55, [-82, -56, -34, 13]),
   // Keep the Pacific islands together across the date line.
   continent("Oceania", -20, 153, 1.65, [110, -48, 204, 12]),
+  {
+    id: "canada-provinces",
+    slug: "canada",
+    label: "Canada",
+    revealNoun: "provinces",
+    listOnly: true,
+    loadData: async () =>
+      __SUBDIVISIONS__.filter(({ id }) => id.startsWith("CA-")).map(
+        ({ id, name }) => ({
+          id,
+          name,
+          optional: false,
+          aliases: [],
+        }),
+      ),
+  },
 ];
 
 export const mapName = (mode: GameMode) =>
-  mode.continent ?? (mode.revealNoun === "states" ? "US States" : "World");
+  mode.listOnly
+    ? mode.label
+    : mode.continent ?? (mode.revealNoun === "states" ? "US States" : "World");
 
 export default GAME_MODES;

@@ -108,6 +108,10 @@ for (const page of [home, ...pages]) {
     );
   } else {
     assert.match(island, /maps-page/);
+    if (page.path === "/maps/canada/") {
+      assert.doesNotMatch(head, /terrain|earth\.|flat-map/);
+      continue;
+    }
     assert.match(
       head,
       /rel="preload" as="image" href="\/terrain\/preview\.webp"/,

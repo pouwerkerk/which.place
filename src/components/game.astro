@@ -14,7 +14,7 @@ const { route } = Astro.props;
 const page = metadata(route, Astro.site!);
 ---
 
-<Page {...page} game={route.game}>
+<Page {...page} preloadMap={route.game === "maps" && !route.mode.listOnly}>
   <slot name="head" slot="head" />
   <Intro heading={page.heading} description={page.description} game={route.game} />
   {

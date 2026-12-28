@@ -1,7 +1,7 @@
 import type Map from "ol/Map";
 import { fromLonLat, toLonLat, transformExtent } from "ol/proj";
 import { unByKey } from "ol/Observable";
-import type { GameMode, GameRegion, View } from "../../types";
+import type { GeographicMode, GameRegion, View } from "../../types";
 import { regionBounds } from "../../loaders/bounds";
 import type { PlayArea } from "../globe/play-area";
 import { mapGestures } from "../map-gestures";
@@ -11,7 +11,7 @@ export const duration = (ms: number) =>
 
 export function frame(
   map: Map,
-  mode: GameMode,
+  mode: GeographicMode,
   target: GameRegion | null,
   animate: boolean,
 ) {

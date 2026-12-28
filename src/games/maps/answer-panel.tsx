@@ -44,7 +44,12 @@ export default function AnswerPanel({
         .filter(Boolean)
         .join(" · ")
     : "";
-  const noun = revealNoun === "states" ? "state" : "country";
+  const noun =
+    revealNoun === "provinces"
+      ? "province or territory"
+      : revealNoun === "states"
+        ? "state"
+        : "country";
   const prompt = started
     ? ""
     : practice
