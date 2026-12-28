@@ -37,6 +37,8 @@ export function formatTime(ms: number) {
 
 type Props = {
   showHistory: () => void;
+  chooseMap?: () => void;
+  chooseFlags?: () => void;
   view?: MapView;
   changeView?: (view: MapView) => void;
   instructions?: React.ReactNode;
@@ -51,6 +53,8 @@ type Props = {
 
 export default function TimerCard({
   showHistory,
+  chooseMap,
+  chooseFlags,
   instructions,
   advanceSettings,
   view,
@@ -193,6 +197,31 @@ export default function TimerCard({
                     ))}
                   </div>
                 </div>
+              )}
+              {chooseMap && chooseFlags && (
+                <>
+                  <button
+                    className="mobile-nav"
+                    aria-haspopup="dialog"
+                    onClick={() => {
+                      menu.current?.close();
+                      chooseMap();
+                    }}
+                  >
+                    <Map size={18} />
+                    Choose map
+                  </button>
+                  <button
+                    className="mobile-nav"
+                    onClick={() => {
+                      menu.current?.close();
+                      chooseFlags();
+                    }}
+                  >
+                    <Flag size={18} />
+                    Play flags
+                  </button>
+                </>
               )}
               <button
                 aria-haspopup="dialog"

@@ -14,6 +14,7 @@ import TimerCard, {
 import GuessOverlay from "./components/guess-overlay";
 import Modal from "./components/modal";
 import MapStage from "./components/map-stage";
+import { useMapKeyboard } from "./utils/use-map-keyboard";
 import { afterPaint } from "./utils/after-paint";
 import type { GameProps } from "./shell";
 import { flagRoutes, readSettings, type MapRoute } from "./site";
@@ -39,6 +40,8 @@ export default function MapGame({
   history,
   debug,
 }: GameProps & { route: MapRoute }) {
+  const keyboard = useMapKeyboard();
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [shared] = useState(readSettings);
   const [mode, setMode] = useState(route.mode);
   const [requested, requestMode] = useState<typeof mode | null>(mode);
@@ -231,11 +234,12 @@ export default function MapGame({
   ]
     .filter(Boolean)
     .join(" · ");
+  const noun = mode.revealNoun === "states" ? "state" : "country";
   const prompt = started
     ? ""
     : practice
-      ? "Take your time. Hints are on."
-      : "Your first answer starts the clock.";
+      ? `Guess a ${noun}. Hints are on.`
+      : `Guess a ${noun} to start the clock.`;
   const message = loading
     ? "Loading map…"
     : feedback || (known ? target.name : prompt);
@@ -247,6 +251,7 @@ export default function MapGame({
         : stop(clock),
     );
   }
+
   function changeView(next: MapView) {
     if (view === next) return;
     setDrawn(null);
@@ -266,6 +271,7 @@ export default function MapGame({
   }
   const active = started && !finished;
   const switchGame = () => navigate(flagRoutes[0]);
+  const chooseFlags = () => (active ? setModal("flags") : switchGame());
 
   // The address follows the map once it has loaded.
   useEffect(() => {
@@ -304,13 +310,21 @@ export default function MapGame({
   }
 
   return (
-    <main className="app" data-view={view} data-loading={loading}>
+    <main
+      className="app"
+      data-view={view}
+      data-loading={loading}
+      data-typing={keyboard ? true : undefined}
+      style={keyboard}
+    >
       <TopOverlay
         mode={requested ?? mode}
         isLoading={loading}
         practice={practice}
         change={change}
-        switchGame={() => (active ? setModal("flags") : switchGame())}
+        switchGame={chooseFlags}
+        open={pickerOpen}
+        setOpen={setPickerOpen}
       />
       <fieldset
         className="game-controls"
@@ -346,6 +360,8 @@ export default function MapGame({
               showHistory={() => setHistoryFilter("all")}
               view={view}
               changeView={changeView}
+              chooseMap={() => setPickerOpen(true)}
+              chooseFlags={chooseFlags}
               clock={clock}
               practice={practice}
               finished={finished}
@@ -440,9 +456,6 @@ export default function MapGame({
             all={all}
             disabled={disabled}
             loading={loading}
-            noun={
-              (requested ?? mode).revealNoun === "states" ? "state" : "country"
-            }
             success={success}
             message={message}
             onGuess={answer}

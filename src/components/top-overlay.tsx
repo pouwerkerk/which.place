@@ -59,6 +59,8 @@ export function Brand({
 }
 
 type Props = {
+  open: boolean;
+  setOpen: (open: boolean) => void;
   switchGame: () => void;
   mode: GameMode;
   isLoading: boolean;
@@ -68,19 +70,22 @@ type Props = {
 
 export default function TopOverlay({
   mode,
+  open,
+  setOpen,
   isLoading,
   switchGame,
   practice,
   change,
 }: Props) {
-  const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(practice);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const panel = ref.current!;
-    if (open) panel.showModal();
-    else panel.close();
-  }, [open]);
+    if (open) {
+      setDraft(practice);
+      panel.showModal();
+    } else panel.close();
+  }, [open, practice]);
 
   return (
     <header>
@@ -92,10 +97,7 @@ export default function TopOverlay({
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={isLoading}
-        onClick={() => {
-          setDraft(practice);
-          setOpen(true);
-        }}
+        onClick={() => setOpen(true)}
       >
         <Map size={18} className="map-icon" />
         <strong>{mapName(mode)}</strong>
