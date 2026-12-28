@@ -222,7 +222,26 @@ try {
   const different = retry(required.slice(1, 3));
   assert.equal(compareRun(pair, [different, reversed]).previous, reversed);
   for (const places of [states, countries]) {
-    const { names, prefixes } = indexAnswers(places);
+    const { names, prefixes, match } = indexAnswers(places);
+    // Check back-to-back guesses wherever an accepted answer can be extended.
+    for (const first of names.keys()) {
+      if (!prefixes.has(first)) continue;
+      for (const place of places) {
+        let { prefix } = match(first, "");
+        let field = "";
+        let last = names.get(first);
+        for (const letter of normalize(place.name)) {
+          field += letter;
+          const result = match(field, prefix);
+          if (result.target) last = result.target;
+          if (result.clear) field = "";
+          prefix = result.prefix;
+        }
+        assert.equal(field, "", first + " then " + place.name);
+        assert.equal(last.id, place.id, first + " then " + place.name);
+      }
+    }
+
     assert.equal(new Set(places.map((r) => r.id)).size, places.length);
     for (const region of places) {
       assert.ok(region.id && (region.marker || region.geometry), region.name);

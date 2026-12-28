@@ -3,6 +3,15 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GameRegion } from "../types";
 import { indexAnswers, normalize } from "../utils/answers";
 
+export function AnswerToast({ name }: { name: string }) {
+  return (
+    <span className="answer-toast" key={name}>
+      <Check size={15} strokeWidth={2.6} aria-hidden="true" />
+      <span>{name}</span>
+    </span>
+  );
+}
+
 type Props = {
   regions: GameRegion[];
   all: GameRegion[];
@@ -29,9 +38,14 @@ export default function GuessOverlay({
   const guess = typed ?? hintLetter ?? "";
   const [notice, setNotice] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const { names, prefixes } = useMemo(() => indexAnswers(regions), [regions]);
+  const answers = useMemo(() => indexAnswers(regions), [regions]);
+  // The field clears on every match. Remember only a possible continuation
+  // so typing "ia" after "Niger" still works, even after the toast expires.
+  const previous = useRef("");
+
   useLayoutEffect(() => {
     if (!hintLetter) return;
+    previous.current = "";
     setTyped((current) => (current?.trim() ? current : null));
     setNotice("");
     input.current?.focus({ preventScroll: true });
@@ -66,28 +80,26 @@ export default function GuessOverlay({
 
   function check(text: string, submit: boolean) {
     const key = normalize(text);
-    const target = names.get(key);
-    setTyped(text);
     setNotice("");
-    if (!key) return;
-    if (!target) {
-      if (submit) {
-        const other = indexAnswers(all).names.get(key);
-        setNotice(
-          other
-            ? `${other.name} is outside this round.`
-            : "Try another name or spelling.",
-        );
-        input.current?.select();
-      }
+    if (!key) {
+      if (submit || !text) previous.current = "";
+      setTyped("");
       return;
     }
-    if (!submit && prefixes.has(key)) {
-      setNotice(`Enter for ${target.name}, or keep typing.`);
-      return;
+
+    const { prefix, target, clear } = answers.match(key, previous.current);
+    previous.current = submit ? "" : prefix;
+    setTyped(clear ? "" : text);
+    if (target) onGuess(target);
+    if (submit && !clear) {
+      const other = indexAnswers(all).names.get(key);
+      setNotice(
+        other
+          ? `${other.name} is outside this round.`
+          : "Try another name or spelling.",
+      );
+      input.current?.select();
     }
-    setTyped("");
-    onGuess(target);
   }
 
   const accepted = success && !notice && !disabled;
@@ -95,11 +107,10 @@ export default function GuessOverlay({
   return (
     <section className="guess-overlay">
       <p role="status" aria-atomic="true">
-        {text && (
-          <span className={accepted ? "success" : ""} key={text}>
-            {accepted && <Check size={16} strokeWidth={2.6} />}
-            {text}
-          </span>
+        {accepted ? (
+          <AnswerToast name={text} />
+        ) : (
+          text && <span key={text}>{text}</span>
         )}
       </p>
       <form
@@ -136,6 +147,9 @@ export default function GuessOverlay({
             // already resizes the map, and a second pan leaves a gap below it.
             if (event.pointerType === "touch")
               event.currentTarget.focus({ preventScroll: true });
+          }}
+          onBlur={() => {
+            previous.current = "";
           }}
           onChange={(e) => check(e.target.value, false)}
         />

@@ -82,17 +82,22 @@ export async function checkHistory(browser, url) {
   assert.equal(retry.total, 48);
   assert.equal(retry.elapsedMs, null);
 
-  // Complete a real timed game, including a name that requires Enter.
+  // Complete a timed game without pressing Enter, ending on a shared prefix.
   await page.reload();
   const atlas = JSON.parse(
     await readFile("node_modules/us-atlas/states-10m.json", "utf8"),
   );
   for (const { id, properties } of atlas.objects.states.geometries) {
-    if (["11", "60", "66", "69", "72", "78"].includes(String(id))) continue;
+    if (["11", "53", "60", "66", "69", "72", "78"].includes(String(id)))
+      continue;
     await guess.fill(properties.name);
-    if (await guess.inputValue()) await guess.press("Enter");
   }
+  await guess.fill("Washington");
   await comparison.waitFor();
+  assert.equal(
+    await page.locator(".drawer .answer-toast").innerText(),
+    "Washington",
+  );
   const all = await saved();
   assert.equal(all.length, 4);
   assert.equal(all[0].found, 50);

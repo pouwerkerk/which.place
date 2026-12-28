@@ -77,6 +77,15 @@ export default function MapGame({
   const [hint, setHint] = useState(false);
   const [played, setPlayed] = useState(false);
 
+  useEffect(() => {
+    if (!success) return;
+    const timer = window.setTimeout(() => {
+      setFeedback("");
+      setSuccess(false);
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [success, feedback]);
+
   const gameRegions = useMemo(
     () =>
       mode.continent ? all.filter((r) => mode.continent === r.continent) : all,
@@ -391,6 +400,9 @@ export default function MapGame({
             <ProgressCard
               key={round}
               elapsed={resultRun?.elapsedMs}
+              lastAnswer={
+                finished && !remaining.length && success ? feedback : undefined
+              }
               comparison={
                 resultRun && (
                   <RunComparison

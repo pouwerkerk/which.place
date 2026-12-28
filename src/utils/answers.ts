@@ -18,5 +18,28 @@ export function indexAnswers(regions: GameRegion[]) {
       for (let i = 1; i < key.length; i++) prefixes.add(key.slice(0, i));
     }
   }
-  return { names, prefixes };
+
+  function match(key: string, previous: string) {
+    const extended = previous + key;
+    const prior = names.get(previous);
+    // A completed alias may also start the next answer. After US + A,
+    // keep the A available for Australia, even when we reach "US" again.
+    const continuing =
+      previous !== "" &&
+      (names.has(extended) || (!prior && prefixes.has(extended)));
+    const candidate = continuing ? extended : key;
+    const target = names.get(candidate);
+    if (!target)
+      return { prefix: prefixes.has(extended) ? previous : "", clear: false };
+
+    let prefix = "";
+    if (prefixes.has(candidate)) prefix = candidate;
+    else if (prefixes.has(key)) prefix = key;
+
+    // Finishing "Vatican City" after "Vatican" is still one answer.
+    const samePlace = continuing && target === prior;
+    return { prefix, target: samePlace ? undefined : target, clear: true };
+  }
+
+  return { names, prefixes, match };
 }

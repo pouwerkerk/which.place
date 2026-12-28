@@ -1,11 +1,13 @@
 import { Check, ChevronRight, Eye, ListCheck, MapPin, X } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { AnswerToast } from "./guess-overlay";
 import ScrollFade from "./scroll-fade";
 import { formatTime } from "./timer-card";
 import type { GameRegion } from "../types";
 
 type Props = {
   elapsed?: number | null;
+  lastAnswer?: string;
   comparison: ReactNode;
   regions: GameRegion[];
   guessed: Set<string>;
@@ -21,6 +23,7 @@ type Props = {
 export default function ProgressCard({
   comparison,
   elapsed,
+  lastAnswer,
   regions,
   guessed,
   assisted,
@@ -107,8 +110,14 @@ export default function ProgressCard({
           </strong>
           <progress value={count} max={total || 1} aria-label="Found" />
           <p>
-            {remaining.length} left · {guessed.size - count} bonus ·{" "}
-            {assisted.size} revealed
+            {lastAnswer ? (
+              <AnswerToast name={lastAnswer} />
+            ) : (
+              <>
+                {remaining.length} left · {guessed.size - count} bonus ·{" "}
+                {assisted.size} revealed
+              </>
+            )}
           </p>
           {comparison}
           {finished && (
