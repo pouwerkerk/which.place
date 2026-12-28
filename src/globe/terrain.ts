@@ -188,6 +188,10 @@ export function visibleTiles(
     .slice(0, SLOTS);
 }
 
+type Overview =
+  | { status: "loading" | "preview" | "atlas" | "failed" | "disposed" }
+  | { status: "fading"; since: number };
+
 export function attachTerrain(
   { material, light }: ReturnType<typeof createTerrain>,
   onError: () => void,
@@ -202,14 +206,16 @@ export function attachTerrain(
   const pending = new Set<string>();
   const start = new Float64Array(SLOTS);
   let wanted: Tile[] = [];
-  let disposed = false;
+  let overview: Overview = { status: "loading" };
   let timer: number;
   const fade = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 240;
-  let fadeStart = 0;
   let failures = 0;
   function failed() {
     failures++;
-    if (!disposed && failures === 2) onError();
+    if (overview.status === "loading" && failures === 2) {
+      overview = { status: "failed" };
+      onError();
+    }
   }
 
   // Only the preview is preloaded so the atlas does not compete with game code.
@@ -217,7 +223,11 @@ export function attachTerrain(
   loader.load(
     "/terrain/preview.webp",
     (texture) => {
-      if (disposed || ready.value) return;
+      if (overview.status !== "loading") {
+        texture.dispose();
+        return;
+      }
+      overview = { status: "preview" };
       atlas.value = texture;
       ready.value = true;
       invalidate();
@@ -228,12 +238,16 @@ export function attachTerrain(
   loader.load(
     "/terrain/atlas.webp",
     (texture) => {
-      if (disposed) return;
-      if (ready.value && fade) {
+      if (overview.status === "disposed") {
+        texture.dispose();
+        return;
+      }
+      if (overview.status === "preview" && fade) {
         preview.value = atlas.value;
         atlasMix.value = 0;
-        fadeStart = performance.now();
+        overview = { status: "fading", since: performance.now() };
       } else {
+        overview = { status: "atlas" };
         atlas.value?.dispose();
       }
       texture.anisotropy = 4;
@@ -248,12 +262,13 @@ export function attachTerrain(
   material.onBeforeRender = () => {
     const now = performance.now();
     if (light.update(now, fade > 0)) invalidate();
-    if (preview.value) {
+    if (overview.status === "fading") {
       invalidate();
-      atlasMix.value = Math.min(1, (now - fadeStart) / fade);
+      atlasMix.value = Math.min(1, (now - overview.since) / fade);
       if (atlasMix.value === 1) {
         preview.value.dispose();
         preview.value = null;
+        overview = { status: "atlas" };
       }
     }
     slots.forEach((i) => {
@@ -277,7 +292,7 @@ export function attachTerrain(
   }
 
   function pump() {
-    if (disposed) return;
+    if (overview.status === "disposed") return;
     for (const tile of wanted) {
       if (pending.size >= 4) return;
       const { key, x, y, columns } = tile;
@@ -287,7 +302,10 @@ export function attachTerrain(
         `/terrain/${key}.webp`,
         (texture) => {
           pending.delete(key);
-          if (disposed || !wanted.some((t) => t.key === key)) {
+          if (
+            overview.status === "disposed" ||
+            !wanted.some((t) => t.key === key)
+          ) {
             texture.dispose();
             pump();
             return;
@@ -348,7 +366,7 @@ export function attachTerrain(
       );
     },
     dispose() {
-      disposed = true;
+      overview = { status: "disposed" };
       clearTimeout(timer);
       preview.value?.dispose();
       atlas.value?.dispose();

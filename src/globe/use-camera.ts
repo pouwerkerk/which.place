@@ -16,17 +16,22 @@ export function stopRotation(api: GlobeMethods) {
   controls.update();
 }
 
+type Motion =
+  | { kind: "idle" }
+  | { kind: "flying"; frame: number; destination: View }
+  | { kind: "settling"; frame: number };
+
 // Drive one interruptible movement. A second click starts at the visible
 // position, and repeated zoom clicks accumulate even before the first lands.
 export function useCamera(
   globe: RefObject<GlobeMethods | undefined>,
   area: PlayArea,
 ) {
-  const frame = useRef(0);
-  const destination = useRef<View>();
+  const motion = useRef<Motion>({ kind: "idle" });
   const cancel = useCallback(() => {
-    cancelAnimationFrame(frame.current);
-    destination.current = undefined;
+    if (motion.current.kind !== "idle")
+      cancelAnimationFrame(motion.current.frame);
+    motion.current = { kind: "idle" };
   }, []);
   useEffect(() => cancel, [cancel]);
 
@@ -39,7 +44,8 @@ export function useCamera(
         api.pointOfView(view);
         return;
       }
-      destination.current = view;
+      const flight = { kind: "flying" as const, frame: 0, destination: view };
+      motion.current = flight;
       const start = api.pointOfView();
       const delta = ((view.lng - start.lng + 540) % 360) - 180;
       const begin = performance.now();
@@ -54,10 +60,10 @@ export function useCamera(
           lng: start.lng + delta * ease,
           altitude: start.altitude * (view.altitude / start.altitude) ** ease,
         });
-        if (t < 1) frame.current = requestAnimationFrame(animate);
-        else destination.current = undefined;
+        if (t < 1) flight.frame = requestAnimationFrame(animate);
+        else motion.current = { kind: "idle" };
       }
-      frame.current = requestAnimationFrame(animate);
+      flight.frame = requestAnimationFrame(animate);
     },
     [cancel, globe],
   );
@@ -66,27 +72,29 @@ export function useCamera(
     const api = globe.current;
     if (!api || !area) return;
     const controls = api.controls();
-    let dragging = false;
-    let edge: View | undefined;
+    let drag: { edge: View } | undefined;
     const start = () => {
       cancel();
-      dragging = true;
-      edge = api.pointOfView();
+      drag = { edge: api.pointOfView() };
     };
     const resist = () => {
-      if (!dragging) return;
+      if (!drag) return;
       const view = api.pointOfView();
       const distance = area.distance(view);
       const margin = area.margin(view);
-      if (distance <= margin * 0.5) edge = view;
+      if (distance <= margin * 0.5) drag.edge = view;
       const excess = Math.max(0, distance - margin);
       // globe.gl sets the base speed from altitude on every change. Leave
       // enough travel to cross open water to Hawaii or the Pacific islands.
       controls.rotateSpeed = (view.altitude * 0.3) / (1 + excess * 0.075);
     };
     const release = () => {
-      if (!dragging) return;
-      dragging = false;
+      if (!drag) return;
+      const { edge } = drag;
+      drag = undefined;
+      cancel();
+      const coast = { kind: "settling" as const, frame: 0 };
+      motion.current = coast;
       const released = performance.now();
       let previous: View | undefined;
       // OrbitControls can coast across the margin after pointer-up. Only
@@ -94,7 +102,10 @@ export function useCamera(
       const settle = (now: number) => {
         if (now - released >= 90) {
           const view = api.pointOfView();
-          if (view.lat === previous?.lat && view.lng === previous.lng) return;
+          if (view.lat === previous?.lat && view.lng === previous.lng) {
+            motion.current = { kind: "idle" };
+            return;
+          }
           previous = view;
           const target = area.rebound(view, edge);
           if (target) {
@@ -103,9 +114,10 @@ export function useCamera(
             return;
           }
         }
-        if (now - released < 900) frame.current = requestAnimationFrame(settle);
+        if (now - released < 900) coast.frame = requestAnimationFrame(settle);
+        else motion.current = { kind: "idle" };
       };
-      frame.current = requestAnimationFrame(settle);
+      coast.frame = requestAnimationFrame(settle);
     };
     controls.addEventListener("start", start);
     controls.addEventListener("change", resist);
@@ -120,7 +132,10 @@ export function useCamera(
   }, [area, globe, cancel, move]);
 
   function zoom(factor: number) {
-    const current = destination.current ?? globe.current?.pointOfView();
+    const current =
+      motion.current.kind === "flying"
+        ? motion.current.destination
+        : globe.current?.pointOfView();
     if (!current) return;
     const next = {
       ...current,

@@ -8,15 +8,23 @@ import {
 } from "./run-history";
 
 export function useRunHistory() {
-  const [runs, setRuns] = useState(() => readRuns() ?? []);
-  const [temporary, setTemporary] = useState(false);
+  const [{ runs, storage }, setHistory] = useState<{
+    runs: Run[];
+    storage: "synced" | "temporary";
+  }>(() => ({ runs: readRuns() ?? [], storage: "synced" }));
+  const temporary = storage === "temporary";
 
   useEffect(() => {
     if (temporary) return;
     function sync(event: StorageEvent) {
       if (event.key !== historyKey && event.key !== null) return;
       const latest = readRuns();
-      if (latest !== null) setRuns(latest);
+      if (latest !== null)
+        setHistory((current) =>
+          current.storage === "temporary"
+            ? current
+            : { runs: latest, storage: "synced" },
+        );
     }
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
@@ -30,15 +38,16 @@ export function useRunHistory() {
       run,
       ...(latest ?? runs).filter((r) => r.id !== run.id),
     ].slice(0, historyLimit);
-    setRuns(next);
-    setTemporary(latest === null || !writeRuns(next));
+    setHistory({
+      runs: next,
+      storage: latest !== null && writeRuns(next) ? "synced" : "temporary",
+    });
   }
 
   function clear() {
     const cleared = writeRuns([]);
     if (!cleared && (!temporary || readRuns()?.length)) return false;
-    setRuns([]);
-    setTemporary(!cleared);
+    setHistory({ runs: [], storage: cleared ? "synced" : "temporary" });
     return true;
   }
 

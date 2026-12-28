@@ -115,8 +115,10 @@ export default function RunHistory({
   const panel = useRef<HTMLDialogElement>(null);
   const [map, setMap] = useState(initial?.modeId ?? "");
   const [kind, setKind] = useState<string>(initial?.kind ?? "");
-  const [confirm, setConfirm] = useState(false);
-  const [error, setError] = useState(false);
+  const [page, setPage] = useState<"runs" | "confirmClear" | "clearFailed">(
+    "runs",
+  );
+  const confirm = page !== "runs";
   const matches = runs.filter(
     (r) => (!map || r.modeId === map) && (!kind || r.kind === kind),
   );
@@ -154,26 +156,20 @@ export default function RunHistory({
               This removes saved results for every game on this browser. Your
               current round stays as it is.
             </p>
-            {error && (
+            {page === "clearFailed" && (
               <p role="alert">
                 Couldn’t clear saved results. Check browser storage access.
               </p>
             )}
             <div className="modal-actions">
-              <button
-                className="secondary"
-                onClick={() => {
-                  setConfirm(false);
-                  setError(false);
-                }}
-              >
+              <button className="secondary" onClick={() => setPage("runs")}>
                 Cancel
               </button>
               <button
                 className="primary"
                 onClick={() => {
                   if (clear()) close();
-                  else setError(true);
+                  else setPage("clearFailed");
                 }}
               >
                 Clear all
@@ -283,7 +279,7 @@ export default function RunHistory({
               <button
                 aria-label="Clear history"
                 title="Clear history"
-                onClick={() => setConfirm(true)}
+                onClick={() => setPage("confirmClear")}
               >
                 <Trash2 size={17} />
               </button>

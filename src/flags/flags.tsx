@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -26,17 +26,20 @@ import {
   type FlagRoute,
   type Settings as Shared,
 } from "../site";
-import TimerCard, {
-  type Clock,
-  formatTime,
-  stop,
-} from "../components/timer-card";
+import TimerCard, { formatTime } from "../components/timer-card";
+import { useRound } from "../utils/use-round";
+import {
+  attempts,
+  initialBoard,
+  transitionTurn,
+  type Notice,
+  type TurnEvent,
+} from "./turn";
 import { Brand } from "../components/top-overlay";
 import ScrollFade from "../components/scroll-fade";
 import PauseActions from "../components/pause-actions";
 import Modal from "../components/modal";
 import RunHistory, { RunComparison } from "../components/run-history";
-import { scoreRun, type Run } from "../utils/run-history";
 import { normalize } from "../utils/answers";
 import { useRoundAnalytics } from "../utils/analytics";
 import { canPlayHard } from "./hard";
@@ -63,6 +66,10 @@ type Settings = {
   practice: boolean;
   hard: boolean;
 };
+type Confirmation =
+  | { action: "finish" | "reset" | "maps" | "leave" }
+  | { action: "switch"; settings: Settings };
+
 type Round = Settings & {
   pool: Card[];
   cards: Card[];
@@ -80,10 +87,6 @@ function newRound(settings: Settings, retry?: Card[]): Round {
     retry: !!retry,
   };
 }
-
-type Feedback =
-  { kind: "skip" } | { kind: "correct" | "wrong"; chosen: string };
-type Notice = { feedback: Feedback; card: Card };
 
 export default function Flags({
   route,
@@ -154,47 +157,47 @@ function FlagRound({
     },
     true,
   );
-  const [cards, setCards] = useState(round.cards);
-  const [clock, setClock] = useState<Clock>({ started: null, elapsed: 0 });
-  const [index, setIndex] = useState(0);
+  const {
+    begin,
+    finish: finishRound,
+    phase,
+    started,
+    paused,
+    result,
+    toggle,
+  } = useRound(practice, analytics, history, debug);
+  const [board, setBoard] = useState(() => initialBoard(round.cards));
+  const { cards, index, turn, found, streak } = board;
   const target = cards[index];
-  // The countdown button unmounts while the round is paused.
-  const timeLeft = useRef(0);
-  const [options, setOptions] = useState(() => choices(target, pool, hard));
-  const [typed, setTyped] = useState("");
+  const match = style === "Match";
+  const options = useMemo(
+    () => (match ? choices(target, pool, hard) : []),
+    [match, target, pool, hard],
+  );
   const input = useRef<HTMLInputElement>(null);
-  const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const typed = turn.status === "lastAnswer" ? "" : turn.typed;
+  const notice = turn.status === "question" ? turn.notice : null;
+  const feedback = turn.status === "question" ? null : turn.feedback;
   const skipping = feedback?.kind === "skip";
   const answer = skipping ? null : feedback;
-  const advanceMs = feedback ? milliseconds(delays[feedback.kind]) : 0;
+  // The countdown unmounts during pause. Its remaining duration survives.
+  const timeLeft = useRef(0);
+  const advanceMs = turn.status === "waiting" ? milliseconds(turn.delay) : 0;
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(
-      () => setNotice(null),
+      () =>
+        setBoard((current) =>
+          transitionTurn(current, { type: "dismiss", notice }),
+        ),
       notice.feedback.kind === "wrong" ? 3500 : 2000,
     );
     return () => window.clearTimeout(timer);
   }, [notice]);
-  const [found, setFound] = useState(new Set<string>());
-  const [streak, setStreak] = useState(0);
-  const [result, setResult] = useState<Run | null>(null);
   const [showHistory, setHistory] = useState(false);
-  const [confirm, setConfirm] = useState<
-    "finish" | "reset" | "maps" | "leave" | Settings | null
-  >(null);
-  const paused =
-    !practice && clock.started === null && clock.elapsed > 0 && !result;
-  const started =
-    cards !== round.cards ||
-    index > 0 ||
-    !!feedback ||
-    clock.started !== null ||
-    paused ||
-    !!typed;
-  const match = style === "Match";
+  const [confirm, setConfirm] = useState<Confirmation | null>(null);
   const last = index === cards.length - 1;
-  const played = index + Number(!!answer);
+  const played = attempts(board);
   const attempted = cards.slice(0, played);
   const missed = attempted.filter((c) => !found.has(c.id));
   const noun =
@@ -208,104 +211,63 @@ function FlagRound({
   const switchGame = () => navigate(home());
 
   function change(next: Settings | "maps") {
-    if (started && !result) setConfirm(next);
+    if (started && !result)
+      setConfirm(
+        next === "maps"
+          ? { action: "maps" }
+          : { action: "switch", settings: next },
+      );
     else if (next === "maps") switchGame();
     else start(next);
   }
   useEffect(() => {
-    if (!pending) return;
+    if (!pending) {
+      setConfirm((current) => (current?.action === "leave" ? null : current));
+      return;
+    }
     const leaves = pending.game !== "flags" || pending.scope !== scope;
-    if (leaves && started && !result) setConfirm("leave");
+    if (leaves && started && !result) setConfirm({ action: "leave" });
     else settle(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pending]);
 
-  function finish(score = found, attempts = played) {
-    const stopped = stop(clock);
-    const reveals = new Set(
-      cards
-        .slice(0, attempts)
-        .filter((c) => !score.has(c.id))
-        .map((c) => c.id),
-    );
-    const run = scoreRun(
-      flagModeId(scope, style, hard),
-      cards,
-      score,
-      reveals,
-      practice ? null : stopped.elapsed,
+  function finish(final = board) {
+    const played = attempts(final);
+    const missed = final.cards
+      .slice(0, played)
+      .filter((c) => !final.found.has(c.id));
+    finishRound({
+      modeId: flagModeId(scope, style, hard),
+      regions: final.cards,
+      guessed: final.found,
+      assisted: new Set(missed.map((c) => c.id)),
       retry,
-    );
-    if (!debug && attempts) history.record(run);
-    analytics.finish(run, attempts === cards.length);
-    setClock(stopped);
-    setResult(run);
+      completed: played === final.cards.length,
+      record: played > 0,
+    });
     setConfirm(null);
   }
 
-  function begin() {
-    analytics.start();
-    if (!practice && clock.started === null)
-      setClock({ elapsed: clock.elapsed, started: performance.now() });
+  function send(event: TurnEvent) {
+    if (result || (paused && event.type !== "changeDelay")) return;
+    const updated = transitionTurn(board, event);
+    if (updated === board) return;
+    if (
+      event.type === "submit" ||
+      event.type === "type" ||
+      event.type === "skip"
+    )
+      begin();
+    setBoard(updated);
+    if (updated.turn.status === "lastAnswer") finish(updated);
+    else if (updated.turn.status === "waiting")
+      timeLeft.current = milliseconds(updated.turn.delay);
+    else if (event.type !== "type") input.current?.focus();
   }
 
-  function submit(chosen: string) {
-    if (feedback || paused || result) return;
-    const key = normalize(chosen);
-    const correct =
-      !!key &&
-      [target.name, ...target.aliases].some((n) => normalize(n) === key);
-    const score = correct ? new Set(found).add(target.id) : found;
-    setFound(score);
-    setStreak(correct ? streak + 1 : 0);
-    const response: Feedback = { kind: correct ? "correct" : "wrong", chosen };
-    if (last) {
-      analytics.start();
-      setFeedback(response);
-      finish(score, cards.length);
-    } else respond(response);
-  }
-
-  function skip() {
-    if (feedback || last || paused || result) return;
-    setTyped("");
-    respond({ kind: "skip" });
-  }
-
-  function respond(response: Feedback) {
-    begin();
-    const delay = delays[response.kind];
-    if (delay === 0) {
-      moveImmediately(response);
-    } else {
-      setNotice(null);
-      timeLeft.current = milliseconds(delay);
-      setFeedback(response);
-    }
-  }
-
-  function moveImmediately(response: Feedback) {
-    setNotice({ feedback: response, card: target });
-    moveOn(response.kind === "skip");
-  }
-
-  function next() {
-    if (!feedback || last || paused || result) return;
-    moveOn(skipping);
-  }
-
-  function moveOn(defer: boolean) {
-    if (defer) {
-      // Keep the answered prefix intact for scoring, reviews and retries.
-      setCards([...cards.slice(0, index), ...cards.slice(index + 1), target]);
-    } else {
-      setIndex(index + 1);
-    }
-    setFeedback(null);
-    if (match) setOptions(choices(cards[index + 1], pool, hard));
-    setTyped("");
-    input.current?.focus();
-  }
+  const submit = (chosen: string) => send({ type: "submit", chosen, delays });
+  const skip = () => send({ type: "skip", delay: delays.skip });
+  const next = () => send({ type: "advance" });
 
   useEffect(() => {
     if (!match && matchMedia("(pointer:fine)").matches && !paused && !result)
@@ -351,26 +313,20 @@ function FlagRound({
         <FlagPicker round={round} finished={!!result} change={change} />
       </header>
       <TimerCard
-        clock={clock}
+        phase={phase}
         practice={practice}
-        finished={!!result}
-        toggle={() =>
-          clock.started === null ? begin() : setClock(stop(clock))
-        }
+        toggle={toggle}
         reset={() =>
-          started && !result ? setConfirm("reset") : start(settings)
+          started && !result ? setConfirm({ action: "reset" }) : start(settings)
         }
-        finish={() => setConfirm("finish")}
+        finish={() => setConfirm({ action: "finish" })}
         showHistory={() => setHistory(true)}
         advanceSettings={
           <AdvanceSettings
             delays={delays}
             changeDelay={(kind, delay) => {
               changeDelay(kind, delay);
-              if (!result && feedback?.kind === kind) {
-                if (delay === 0) moveImmediately(feedback);
-                else timeLeft.current = milliseconds(delay);
-              }
+              if (feedback?.kind === kind) send({ type: "changeDelay", delay });
             }}
           />
         }
@@ -499,7 +455,10 @@ function FlagRound({
         {paused ? (
           <div className="flag-end">
             <h2>Round paused</h2>
-            <PauseActions giveUp={() => setConfirm("finish")} resume={begin} />
+            <PauseActions
+              giveUp={() => setConfirm({ action: "finish" })}
+              resume={begin}
+            />
           </div>
         ) : result ? (
           <div className="flag-end">
@@ -514,7 +473,7 @@ function FlagRound({
             )}
             <p>
               {played} attempted
-              {practice ? "" : " · " + formatTime(clock.elapsed)}
+              {practice ? "" : " · " + formatTime(result.elapsedMs ?? 0)}
             </p>
             <div className="flag-actions">
               {!!missed.length && (
@@ -616,10 +575,7 @@ function FlagRound({
                   data-1p-ignore="true"
                   value={typed}
                   readOnly={!!feedback}
-                  onChange={(e) => {
-                    setTyped(e.target.value);
-                    begin();
-                  }}
+                  onChange={(e) => send({ type: "type", text: e.target.value })}
                 />
                 <button
                   className="primary"
@@ -664,7 +620,7 @@ function FlagRound({
               ) : last ? (
                 <button
                   className="skip finish"
-                  onClick={() => setConfirm("finish")}
+                  onClick={() => setConfirm({ action: "finish" })}
                 >
                   Finish round
                   <Flag size={16} />
@@ -695,19 +651,23 @@ function FlagRound({
       {confirm && (
         <Modal
           action={
-            confirm === "finish" || confirm === "reset" ? confirm : "switch"
+            confirm.action === "maps" || confirm.action === "leave"
+              ? "switch"
+              : confirm.action
           }
           cancel={() => {
-            if (confirm === "leave") settle(false);
+            if (confirm.action === "leave") settle(false);
             setConfirm(null);
           }}
           confirm={() => {
-            if (confirm === "leave") settle(true);
-            else if (confirm === "finish") finish();
-            else if (confirm === "reset")
+            if (confirm.action === "leave") {
+              setConfirm(null);
+              settle(true);
+            } else if (confirm.action === "finish") finish();
+            else if (confirm.action === "reset")
               start(settings, retry ? cards : undefined);
-            else if (confirm === "maps") switchGame();
-            else start(confirm);
+            else if (confirm.action === "maps") switchGame();
+            else if (confirm.action === "switch") start(confirm.settings);
           }}
         />
       )}

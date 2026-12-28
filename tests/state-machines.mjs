@@ -1,0 +1,203 @@
+import assert from "node:assert/strict";
+import { mock } from "node:test";
+import { TextureLoader } from "three";
+
+export async function checkTransitions(server) {
+  const { transitionRound: step, elapsedAt } = await server.ssrLoadModule(
+    "/src/utils/round.ts",
+  );
+  const ready = { status: "ready" };
+  const start = { type: "start", now: 10, practice: false };
+  const pause = { type: "pause", now: 10 };
+  const finish = { type: "finish", run: { elapsedMs: 8 } };
+
+  // The clock can legitimately read zero in all four timed phases.
+  const running = step(ready, start);
+  const paused = step(running, pause);
+  assert.equal(paused.status, "paused");
+  assert.equal(elapsedAt(paused, 200), 0);
+  assert.equal(step(ready, pause), ready);
+  assert.equal(step(running, { ...start, now: 20 }), running);
+  const resumed = step(paused, { ...start, now: 200 });
+  const held = step(resumed, { type: "pause", now: 205 });
+  assert.equal(elapsedAt(step(held, { ...start, now: 300 }), 303), 8);
+  const practice = step(ready, { ...start, practice: true });
+  assert.equal(practice.status, "practice");
+  assert.equal(step(practice, pause), practice);
+  for (const state of [ready, running, paused, practice]) {
+    const done = step(state, finish);
+    assert.equal(done.status, "finished");
+    assert.equal(elapsedAt(done, 400), 8);
+    for (const event of [start, pause, finish])
+      assert.equal(step(done, event), done);
+    assert.deepEqual(step(done, { type: "reset" }), ready);
+  }
+
+  const cards = ["Niger", "Nigeria", "Ghana"].map((name) => ({
+    name,
+    id: name,
+    aliases: [],
+    optional: false,
+  }));
+  const {
+    initialProgress,
+    transitionProgress: map,
+    hasHint,
+  } = await server.ssrLoadModule("/src/utils/map-progress.ts");
+  const empty = initialProgress();
+  const hint = { type: "hint" };
+  assert.equal(map(empty, hint), empty);
+  const selected = map(empty, { type: "focus", region: cards[0] });
+  const hinted = map(selected, hint);
+  assert.equal(hinted.feedback.kind, "hint");
+  const first = map(hinted, { type: "guess", region: cards[0] });
+  assert.equal(first.feedback.kind, "correct");
+  assert.equal(empty.guessed.size, 0);
+  assert.equal(map(first, hint), first);
+  const clue = map(map(first, { type: "focus", region: cards[1] }), hint);
+  const repeated = map(clue, { type: "guess", region: cards[0] });
+  assert.ok(hasHint(repeated.feedback));
+  assert.ok(!hasHint(map(repeated, { type: "focus", region: null }).feedback));
+  const second = map(first, { type: "guess", region: cards[1] });
+  assert.equal(
+    map(second, { type: "expire", feedback: first.feedback }),
+    second,
+  );
+  assert.equal(
+    map(second, { type: "expire", feedback: second.feedback }).feedback.kind,
+    "idle",
+  );
+  const revealed = map(second, { type: "reveal", region: cards[2] });
+  const duplicate = map(revealed, { type: "guess", region: cards[2] });
+  assert.equal(duplicate.feedback.kind, "duplicate");
+  assert.deepEqual([...duplicate.guessed], ["Niger", "Nigeria"]);
+  assert.deepEqual([...duplicate.assisted], ["Ghana"]);
+
+  const {
+    transitionTurn: turn,
+    initialBoard,
+    attempts,
+  } = await server.ssrLoadModule("/src/flags/turn.ts");
+  const initial = initialBoard(cards);
+  const next = { type: "advance" };
+  const submit = (chosen, delay) => ({
+    type: "submit",
+    chosen,
+    delays: { correct: delay, wrong: delay, skip: delay },
+  });
+  const skip = (delay) => ({ type: "skip", delay });
+  for (const delay of [0, 1, 2, 3, 4, 5, "manual"]) {
+    for (const event of [
+      skip(delay),
+      submit("niger", delay),
+      submit("wrong", delay),
+    ]) {
+      const responded = turn(initial, event);
+      const deferred = event.type === "skip";
+      assert.equal(attempts(responded), deferred ? 0 : 1);
+      assert.equal(responded.streak, Number(event.chosen === "niger"));
+      assert.equal(responded.found.size, responded.streak);
+      assert.equal(responded.turn.status, delay === 0 ? "question" : "waiting");
+      if (delay !== 0) {
+        for (const blocked of [
+          skip(0),
+          submit("Niger", 0),
+          { type: "type", text: "x" },
+        ])
+          assert.equal(turn(responded, blocked), responded);
+        const held = turn(responded, { type: "changeDelay", delay: "manual" });
+        const instant = turn(held, { type: "changeDelay", delay: 0 });
+        assert.equal(instant.turn.notice.card, cards[0]);
+        assert.equal(attempts(instant), attempts(responded));
+      }
+      const advanced = turn(responded, next);
+      assert.equal(turn(advanced, next), advanced);
+      assert.equal(advanced.cards[advanced.index], cards[1]);
+      assert.equal(attempts(advanced), attempts(responded));
+      assert.deepEqual(
+        advanced.cards,
+        deferred ? [cards[1], cards[2], cards[0]] : cards,
+      );
+    }
+  }
+  const scored = turn(initial, submit("Niger", 0));
+  const skipped = turn(scored, skip(0));
+  assert.equal(skipped.streak, 1);
+  assert.equal(
+    turn(skipped, { type: "dismiss", notice: scored.turn.notice }),
+    skipped,
+  );
+  assert.deepEqual(skipped.cards, [cards[0], cards[2], cards[1]]);
+  const last = turn(skipped, submit("wrong", 0));
+  assert.equal(last.streak, 0);
+  assert.equal(turn(last, skip(0)), last);
+  const done = turn(last, submit("Nigeria", "manual"));
+  assert.equal(done.turn.status, "lastAnswer");
+  assert.equal(attempts(done), 3);
+  assert.equal(done.found.size, 2);
+  for (const event of [next, skip(0), submit("Nigeria", 0)])
+    assert.equal(turn(done, event), done);
+  await checkTerrain(server);
+  console.log(
+    "Checked round phases, map feedback, flag turns, terrain loading and stale events.",
+  );
+}
+
+// Deliver both requests in a controlled order without a WebGL context or network.
+async function checkTerrain(server) {
+  const { attachTerrain, createTerrain } = await server.ssrLoadModule(
+    "/src/globe/terrain.ts",
+  );
+  const requests = new Map();
+  const load = mock.method(
+    TextureLoader.prototype,
+    "load",
+    (url, success, _, fail) => {
+      requests.set(url, { success, fail });
+    },
+  );
+  const original = globalThis.matchMedia;
+  try {
+    for (const reduced of [true, false]) {
+      globalThis.matchMedia = () => ({ matches: reduced });
+      for (const order of ["atlas", "preview", "failure", "disposed"]) {
+        const { material, light } = createTerrain();
+        const error = mock.fn();
+        const terrain = attachTerrain({ material, light }, error);
+        const small = requests.get("/terrain/preview.webp");
+        const large = requests.get("/terrain/atlas.webp");
+        const preview = { dispose: mock.fn() };
+        const atlas = { dispose: mock.fn() };
+        const uniforms = material.uniforms;
+        if (order === "failure") {
+          small.fail();
+          assert.equal(error.mock.callCount(), 0);
+          large.fail();
+          assert.equal(error.mock.callCount(), 1);
+          terrain.dispose();
+          continue;
+        }
+        if (order === "disposed") terrain.dispose();
+        if (order === "preview") {
+          small.success(preview);
+          assert.equal(uniforms.atlas.value, preview);
+          large.success(atlas);
+          assert.equal(uniforms.preview.value, reduced ? null : preview);
+        } else {
+          large.success(atlas);
+          small.success(preview);
+        }
+        assert.equal(error.mock.callCount(), 0);
+        assert.equal(uniforms.ready.value, order !== "disposed");
+        assert.equal(uniforms.atlas.value, order === "disposed" ? null : atlas);
+        if (order !== "disposed") terrain.dispose();
+        assert.equal(preview.dispose.mock.callCount(), 1);
+        assert.equal(atlas.dispose.mock.callCount(), 1);
+      }
+    }
+  } finally {
+    load.mock.restore();
+    if (original === undefined) delete globalThis.matchMedia;
+    else globalThis.matchMedia = original;
+  }
+}

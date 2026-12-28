@@ -1,7 +1,12 @@
 import { ArrowRight, Check, LoaderCircle, MapPin } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { GameRegion } from "../types";
-import { indexAnswers, normalize } from "../utils/answers";
+import {
+  fresh,
+  indexAnswers,
+  normalize,
+  type Continuation,
+} from "../utils/answers";
 
 export function AnswerToast({ name }: { name: string }) {
   return (
@@ -34,20 +39,27 @@ export default function GuessOverlay({
   onGuess,
 }: Props) {
   // A suggested letter follows the selected place until the player edits it.
-  const [typed, setTyped] = useState<string | null>(null);
-  const guess = typed ?? hintLetter ?? "";
-  const [notice, setNotice] = useState("");
+  const [field, setField] = useState<
+    | { status: "suggested" }
+    | { status: "editing"; text: string }
+    | { status: "rejected"; text: string; notice: string }
+  >({ status: "suggested" });
+  const guess = field.status === "suggested" ? (hintLetter ?? "") : field.text;
+  const notice = field.status === "rejected" ? field.notice : "";
   const input = useRef<HTMLInputElement>(null);
   const answers = useMemo(() => indexAnswers(regions), [regions]);
   // The field clears on every match. Remember only a possible continuation
   // so typing "ia" after "Niger" still works, even after the toast expires.
-  const previous = useRef("");
+  const previous = useRef<Continuation>(fresh);
 
   useLayoutEffect(() => {
     if (!hintLetter) return;
-    previous.current = "";
-    setTyped((current) => (current?.trim() ? current : null));
-    setNotice("");
+    previous.current = fresh;
+    setField((current) =>
+      current.status !== "suggested" && current.text.trim()
+        ? { status: "editing", text: current.text }
+        : { status: "suggested" },
+    );
     input.current?.focus({ preventScroll: true });
   }, [hintLetter]);
 
@@ -80,26 +92,28 @@ export default function GuessOverlay({
 
   function check(text: string, submit: boolean) {
     const key = normalize(text);
-    setNotice("");
     if (!key) {
-      if (submit || !text) previous.current = "";
-      setTyped("");
+      if (submit || !text) previous.current = fresh;
+      setField({ status: "editing", text: "" });
       return;
     }
 
     const { prefix, target, clear } = answers.match(key, previous.current);
-    previous.current = submit ? "" : prefix;
-    setTyped(clear ? "" : text);
-    if (target) onGuess(target);
+    previous.current = submit ? fresh : prefix;
     if (submit && !clear) {
       const other = indexAnswers(all).names.get(key);
-      setNotice(
-        other
+      setField({
+        status: "rejected",
+        text,
+        notice: other
           ? `${other.name} is outside this round.`
           : "Try another name or spelling.",
-      );
+      });
       input.current?.select();
+      return;
     }
+    setField({ status: "editing", text: clear ? "" : text });
+    if (target) onGuess(target);
   }
 
   const accepted = success && !notice && !disabled;
@@ -149,7 +163,7 @@ export default function GuessOverlay({
               event.currentTarget.focus({ preventScroll: true });
           }}
           onBlur={() => {
-            previous.current = "";
+            previous.current = fresh;
           }}
           onChange={(e) => check(e.target.value, false)}
         />

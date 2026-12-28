@@ -49,5 +49,9 @@ export function useMapKeyboard() {
       cancelAnimationFrame(frame);
     };
   }, []);
-  return bounds;
+  // An absent placement intentionally omits data-typing on the full layout.
+  return {
+    bounds,
+    placement: bounds && (bounds.height < 360 ? "top" : "bottom"),
+  };
 }

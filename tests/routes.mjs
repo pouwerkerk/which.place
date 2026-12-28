@@ -195,7 +195,15 @@ export async function checkRoutes(browser, url) {
   await guess.fill("Kenya");
   assert.match(await page.locator(".score").textContent(), /1\/54/);
   await page.goBack();
-  await page.getByRole("dialog", { name: "Change game?" }).waitFor();
+  const changeDialog = page.getByRole("dialog", { name: "Change game?" });
+  await changeDialog.waitFor();
+  // A second history traversal can cancel the pending change itself.
+  await page.goForward();
+  await changeDialog.waitFor({ state: "hidden" });
+  await at("/maps/africa/?mode=practice", "maps", "Africa");
+  assert.match(await page.locator(".score").textContent(), /1\/54/);
+  await page.goBack();
+  await changeDialog.waitFor();
   await button("Cancel").click();
   await at("/maps/africa/?mode=practice", "maps", "Africa");
   assert.match(await page.locator(".score").textContent(), /1\/54/);
