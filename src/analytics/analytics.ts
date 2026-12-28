@@ -19,28 +19,49 @@ export const analyticsAvailable =
   new URLSearchParams(location.search).get("debug") !== "true";
 
 const config = analyticsAvailable && !sharingBlockedBy ? __POSTHOG__ : null;
-let storageBlocked = false;
+// Capture and both switches read the same snapshot, including on first load.
+let unsaved: "page-only" | "enable-failed" | undefined;
 
-export function analyticsEnabled() {
-  if (!config || storageBlocked) return false;
+export function analyticsPreference() {
+  if (!config) return "blocked";
+  if (unsaved) return unsaved;
   try {
-    return localStorage.getItem(preferenceKey) !== "off";
+    if (localStorage.getItem(preferenceKey) === "off") return "off";
+    if (sessionStorage.getItem(preferenceKey) === "off") return "tab-only";
+    return "on";
   } catch {
-    return false;
+    // Either store could hold an opt-out we cannot read.
+    return "unreadable";
   }
 }
 
 export function setAnalyticsEnabled(enabled: boolean) {
-  if (!config) return false;
-  try {
-    if (enabled) localStorage.removeItem(preferenceKey);
-    else localStorage.setItem(preferenceKey, "off");
-    storageBlocked = false;
-    return true;
-  } catch {
-    storageBlocked = true;
-    return false;
+  if (!config) return;
+  if (enabled) {
+    try {
+      // Clear the browser-wide choice last, after the tab override.
+      if (sessionStorage.getItem(preferenceKey) === "off")
+        sessionStorage.removeItem(preferenceKey);
+      if (localStorage.getItem(preferenceKey) === "off")
+        localStorage.removeItem(preferenceKey);
+      unsaved = undefined;
+    } catch {
+      unsaved = "enable-failed";
+    }
+    return;
   }
+
+  // A full or restricted store can still allow reads. Try the same
+  // preference in this tab before falling back to the current page.
+  for (const store of ["localStorage", "sessionStorage"] as const) {
+    try {
+      window[store].setItem(preferenceKey, "off");
+      if (window[store].getItem(preferenceKey) === "off") return;
+    } catch {
+      // Try the next store.
+    }
+  }
+  unsaved = "page-only";
 }
 
 type Game = {
@@ -69,7 +90,7 @@ function capture(
   game: Game | Pick<Game, "game">,
   { event, ...metrics }: Event,
 ) {
-  if (!config || !analyticsEnabled()) return false;
+  if (!config || analyticsPreference() !== "on") return false;
   const body = JSON.stringify({
     api_key: config.token,
     // PostHog replaces this marker with a daily ID.

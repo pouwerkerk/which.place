@@ -1,5 +1,5 @@
-import { useId, useState, useSyncExternalStore } from "react";
-import { analyticsEnabled, setAnalyticsEnabled } from "./analytics";
+import { useId, useSyncExternalStore } from "react";
+import { analyticsPreference, setAnalyticsEnabled } from "./analytics";
 import { sharingBlockedBy } from "./privacy-signals";
 
 // The storage event only fires in other tabs.
@@ -13,10 +13,22 @@ function subscribe(sync: () => void) {
   };
 }
 
+const messages = {
+  on: "",
+  off: "",
+  blocked: "",
+  "tab-only":
+    "Analytics is off in this tab only. We couldn’t save your choice for other tabs.",
+  "page-only":
+    "Analytics is off for now. We couldn’t save your choice, so reloading may turn it back on.",
+  "enable-failed": "We couldn’t turn analytics back on. It’s still off.",
+  unreadable: "Analytics is off because we can’t read your saved choice.",
+};
+
 export default function AnalyticsSetting() {
   const info = useId();
-  const enabled = useSyncExternalStore(subscribe, analyticsEnabled);
-  const [failed, setFailed] = useState(false);
+  const preference = useSyncExternalStore(subscribe, analyticsPreference);
+  const message = messages[preference];
   return (
     <div className="mt-2 border-t border-white/15 px-3 pt-3">
       <label className="flex min-h-9 items-center justify-between gap-2 text-sm font-bold has-enabled:cursor-pointer">
@@ -24,11 +36,11 @@ export default function AnalyticsSetting() {
         <input
           type="checkbox"
           className="size-4 accent-[var(--mint)]"
-          aria-describedby={info}
-          disabled={!!sharingBlockedBy}
-          checked={enabled}
+          aria-describedby={message ? `${info} ${info}-status` : info}
+          disabled={!!sharingBlockedBy || preference === "unreadable"}
+          checked={preference === "on"}
           onChange={(event) => {
-            setFailed(!setAnalyticsEnabled(event.currentTarget.checked));
+            setAnalyticsEnabled(event.currentTarget.checked);
             window.dispatchEvent(new Event(changed));
           }}
         />
@@ -38,9 +50,9 @@ export default function AnalyticsSetting() {
           ? `Analytics is off because your browser sends ${sharingBlockedBy}.`
           : "We use visits, load times and round results to improve the game. PostHog uses your IP address and browser details to count daily visitors without cookies. Your guesses stay on this device."}
       </div>
-      {failed && (
-        <div role="status" className="mt-2 text-xs">
-          Couldn’t save your choice. Sharing is off in this tab.
+      {message && (
+        <div id={`${info}-status`} role="status" className="mt-2 text-xs">
+          {message}
         </div>
       )}
     </div>

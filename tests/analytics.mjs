@@ -25,17 +25,18 @@ try {
     channel: process.env.BROWSER || "chrome",
     args: ["--enable-unsafe-swiftshader"],
   });
-  const page = await browser.newPage({
+  const context = await browser.newContext({
     reducedMotion: "reduce",
     timezoneId: zone,
   });
+  const page = await context.newPage();
   const userAgent = await page.evaluate(() => navigator.userAgent);
   page.setDefaultTimeout(8000);
   const events = [];
   const errors = [];
   let blocked = false;
   page.on("pageerror", (err) => errors.push(err.message));
-  await page.route("**/*", async (route) => {
+  await context.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if ([origin, fork].includes(url.origin)) {
@@ -314,6 +315,98 @@ try {
   );
   assert.deepEqual(viewed(), ["/flags/canada/", "/", "/flags/world/"]);
   events.length = 0;
+  // Ordinary changes sync between tabs, including switches already on screen.
+  const other = await context.newPage();
+  await other.goto(origin + "/maps/canada/?view=list");
+  await other.getByRole("button", { name: "Privacy", exact: true }).click();
+  const otherSwitch = other.getByRole("checkbox", { name: "Usage analytics" });
+  await other.waitForLoadState("networkidle");
+  await checkEvents("$pageview", "game_ready");
+  events.length = 0;
+  await click("Privacy");
+  await sharing.click();
+  await otherSwitch.and(other.locator(":not(:checked)")).waitFor();
+  await otherSwitch.click();
+  await sharing.and(page.locator(":checked")).waitFor();
+  await click("Close privacy");
+  await other.close();
+  await checkEvents();
+
+  // Simulate readable storage that rejects just the opt-out write.
+  await page.addInitScript(() => {
+    const failure = new URLSearchParams(location.search).get("fail");
+    if (!failure) return;
+    if (failure === "read") {
+      Object.defineProperty(window, "sessionStorage", {
+        get() {
+          throw new DOMException("Blocked", "SecurityError");
+        },
+      });
+      return;
+    }
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (
+        key === "which.place.analytics" &&
+        (this === localStorage || failure === "both")
+      )
+        throw new DOMException("Full", "QuotaExceededError");
+      write.call(this, key, value);
+    };
+  });
+  const sessionChoice = () =>
+    page.evaluate(() => sessionStorage.getItem("which.place.analytics"));
+  for (const menu of ["Privacy", "Round options"]) {
+    await page.goto(origin + "/flags/world/?fail=local");
+    await checkEvents("$pageview", "game_ready");
+    events.length = 0;
+    await click(menu);
+    await sharing.click();
+    assert.equal(await preference(), null);
+    assert.equal(await sessionChoice(), "off");
+    const warning = page.getByRole("dialog").getByRole("status");
+    assert.match(await warning.innerText(), /this tab only/);
+    await click(menu === "Privacy" ? "Close privacy" : "Close");
+    await follow("Maps");
+    await guess.waitFor();
+    await checkEvents();
+    await page.reload();
+    await guess.fill("Ohio");
+    await finish();
+    await checkEvents();
+    assert.equal((await latestRun()).found, 1);
+    await click("Close list");
+    await click(menu === "Privacy" ? "Round options" : "Privacy");
+    assert.equal(await sharing.isChecked(), false);
+    assert.match(await warning.innerText(), /this tab only/);
+    await sharing.click();
+    assert.equal(await sessionChoice(), null);
+    assert.ok(await sharing.isChecked());
+    await checkEvents(); // Enabling never replays earlier events.
+    await page.reload();
+    await checkEvents("$pageview", "game_ready");
+    events.length = 0;
+  }
+
+  await page.goto(origin + "/flags/world/?fail=both");
+  await checkEvents("$pageview", "game_ready");
+  events.length = 0;
+  await click("Privacy");
+  await sharing.click();
+  await click("Close privacy");
+  await click("Round options");
+  assert.equal(await sharing.isChecked(), false);
+  assert.match(await page.getByRole("dialog").innerText(), /reload/);
+  await click("Close");
+  await click("Skip");
+  await checkEvents();
+
+  await page.goto(origin + "/flags/world/?fail=read");
+  await click("Privacy");
+  assert.equal(await sharing.isChecked(), false);
+  assert.ok(await sharing.isDisabled());
+  await checkEvents();
+
   await page.addInitScript(() => {
     const params = new URLSearchParams(location.search);
     if (params.has("gpc"))
