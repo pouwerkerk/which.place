@@ -123,6 +123,20 @@ The build is plain files with no server code. Any static host works if it serves
 
 `scripts/measure.mjs` loads each page in Chrome with an empty cache, then again in a second tab of the same browser context. It records the first byte, first and largest contentful paint, layout shift, the time until the answer field or the first flag accepts input, and the bytes transferred by then and in total. By default it throttles to Chrome’s Fast 4G preset with a processor four times slower, takes 12 samples per page and prints medians. `--profile none` turns throttling off, `--out file.csv` saves every sample and `--url https://example.com` measures a deployed site in place of a local directory.
 
+## License
+
+Copyright (c) 2025-2026 Pieter Ouwerkerk. The original Which Place code and
+documentation are available under the [MIT License](LICENSE).
+
+Third-party software, datasets, maps, flags, fonts and other artwork retain
+their own terms. See [third-party credits](THIRD_PARTY.md) for sources and
+licensing details.
+
+Distribute `dist/LICENSE.txt` and `dist/third-party-notices.txt` with the
+web build. The standalone HTML file embeds both the MIT license and the
+notices for its bundled materials. Run `npm run build`, then `npm run offline`
+and `node tests/notices.mjs` to verify both distributions.
+
 ## Geography
 
 [US Atlas](https://github.com/topojson/us-atlas) supplies 10m state boundaries. DC and the five included territories are bonuses. [World Atlas](https://github.com/topojson/world-atlas) supplies 50m country boundaries. Vite extracts a compact roster from [world-countries](https://github.com/mledoze/countries) (ODbL). The game uses the installed dataset’s `unMember` flag as a scoring convention, with 194 required entries including Vatican City. Other entries are bonuses and Antarctica is excluded. Check `vite.config.ts` and `src/loaders/world-countries.ts` for the exact rules. Small places and entries without polygons have point markers.
