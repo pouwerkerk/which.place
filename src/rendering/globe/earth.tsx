@@ -25,6 +25,7 @@ function Earth({
   guessed,
   assisted,
   focus,
+  active,
   onFocus,
   onReveal,
 }: MapProps) {
@@ -32,7 +33,6 @@ function Earth({
   const [entering] = useState(() => !projection.bend);
   const wrapper = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
-  const [active, setActive] = useState<GameRegion | null>(null);
   const [mapError, setMapError] = useState(false);
   const [markerRadius, setMarkerRadius] = useState(0.34);
   const surface = useMemo(() => createTerrain(), []);
@@ -152,9 +152,6 @@ function Earth({
       : home;
     if (wrapper.current?.closest("[data-from=flat]")) g.pointOfView(view);
     else move(view);
-    setActive(focus.region);
-    const timer = window.setTimeout(() => setActive(null), 2400);
-    return () => clearTimeout(timer);
   }, [home, focus, ready, move]);
   useEffect(updateTiles, [size, updateTiles]);
 

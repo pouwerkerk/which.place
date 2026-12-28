@@ -1,6 +1,6 @@
 import { flagModes } from "../flags/modes";
 import GAME_MODES from "../maps/modes";
-import type { GameRegion } from "../../types";
+import type { Place } from "../../types";
 
 export const historyKey = "which.place.runs.v1";
 export const historyLimit = 200;
@@ -20,7 +20,7 @@ export type Run = {
 
 export function scoreRun(
   modeId: string,
-  regions: GameRegion[],
+  regions: Place[],
   guessed: Set<string>,
   assisted: Set<string>,
   elapsedMs: number | null,

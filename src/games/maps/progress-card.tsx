@@ -1,4 +1,12 @@
-import { Check, ChevronRight, Eye, ListCheck, MapPin, X } from "lucide-react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  ListCheck,
+  MapPin,
+  X,
+} from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AnswerToast } from "./guess-overlay";
 import ScrollFade from "../../components/scroll-fade";
@@ -17,6 +25,7 @@ type Props = {
   finished: boolean;
   onReveal: () => void;
   onFocus: (region: GameRegion) => void;
+  browse?: (direction: "west" | "east") => void;
   onRetry: () => void;
   toggleRegion?: (region: GameRegion) => void;
 };
@@ -32,6 +41,7 @@ export default function ProgressCard({
   finished,
   onReveal,
   onFocus,
+  browse,
   onRetry,
   toggleRegion,
 }: Props) {
@@ -51,35 +61,60 @@ export default function ProgressCard({
   }, [finished]);
   return (
     <section className="progress-card">
-      <button
-        className="progress-header"
-        aria-label="List"
-        aria-description={`${count} of ${total} found`}
-        aria-haspopup="dialog"
-        onClick={() => panel.current?.showModal()}
-      >
-        <span className="meter">
-          <svg viewBox="0 0 44 44" aria-hidden="true">
-            <circle cx="22" cy="22" r="20" />
-            <circle
-              cx="22"
-              cy="22"
-              r="20"
-              pathLength="1"
-              strokeDasharray="1"
-              strokeDashoffset={1 - count / (total || 1)}
-            />
-          </svg>
-          <ListCheck size={19} />
-        </span>
-        <span className="score">
-          <strong key={count}>{count}</strong>
-          <span className="slash">/</span>
-          {total}
-          <small>Found</small>
-        </span>
-        <ChevronRight size={16} />
-      </button>
+      <div className="progress-header">
+        <button
+          className="score-button"
+          aria-label="List"
+          aria-description={`${count} of ${total} found`}
+          aria-haspopup="dialog"
+          onClick={() => panel.current?.showModal()}
+        >
+          <span className="meter">
+            <svg viewBox="0 0 44 44" aria-hidden="true">
+              <circle cx="22" cy="22" r="20" />
+              <circle
+                cx="22"
+                cy="22"
+                r="20"
+                pathLength="1"
+                strokeDasharray="1"
+                strokeDashoffset={1 - count / (total || 1)}
+              />
+            </svg>
+            <ListCheck size={19} />
+          </span>
+          <span className="score">
+            <strong key={count}>{count}</strong>
+            <span className="slash">/</span>
+            {total}{" "}
+            <small>{browse ? remaining.length + " left" : "Found"}</small>
+          </span>
+          {!browse && <ChevronRight size={16} />}
+        </button>
+        {browse && (
+          <div
+            className="browse-places"
+            role="group"
+            aria-label={`${remaining.length} ${remaining.length === 1 ? "place" : "places"} left`}
+          >
+            {(["west", "east"] as const).map((direction) => {
+              const Icon = direction === "west" ? ChevronLeft : ChevronRight;
+              const label = `Find a missing place to the ${direction}`;
+              return (
+                <button
+                  key={direction}
+                  title={label}
+                  aria-label={label}
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => browse(direction)}
+                >
+                  <Icon size={20} />
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
       <dialog
         ref={panel}
         className="drawer"

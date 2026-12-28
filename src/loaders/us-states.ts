@@ -1,4 +1,5 @@
 import type { GameRegion } from "../types";
+import { regionBounds } from "./bounds";
 import STATE_ALIASES from "./state-aliases";
 import { regionsFromTopology } from "./topology";
 
@@ -13,6 +14,7 @@ export default async function loadUsStates(): Promise<GameRegion[]> {
       id,
       name,
       geometry: feature.geometry,
+      center: regionBounds(feature.geometry).center,
       optional: bonuses.has(id),
       aliases: STATE_ALIASES[name] ?? [],
     };

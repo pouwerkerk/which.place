@@ -32,6 +32,7 @@ function FlatMap({
   regions,
   onDrawn,
   focus,
+  active,
   guessed,
   assisted,
   onFocus,
@@ -50,7 +51,6 @@ function FlatMap({
         updateWhileAnimating: true,
       }),
   );
-  const [active, setActive] = useState<GameRegion | null>(null);
   const zoomTarget = useRef<number>();
 
   useEffect(() => {
@@ -108,8 +108,6 @@ function FlatMap({
   useEffect(() => {
     const instance = map.current!;
     frame(instance, mode, focus.region, !!instance.getView().getCenter());
-    setActive(focus.region);
-    const timer = window.setTimeout(() => setActive(null), 2400);
     // A touch keyboard changes only the viewport height. Keep the player's
     // location and zoom when they focus the answer field.
     let width = instance.getSize()?.[0];
@@ -118,10 +116,7 @@ function FlatMap({
       if (next && next !== width) frame(instance, mode, focus.region, false);
       width = next;
     });
-    return () => {
-      unByKey(resize);
-      clearTimeout(timer);
-    };
+    return () => unByKey(resize);
   }, [mode, focus]);
 
   useEffect(() => {

@@ -24,7 +24,8 @@ try {
   const { flatGeometry } = await server.ssrLoadModule(
     "/src/rendering/flat/geometry.ts",
   );
-  const { focusView, regionBounds } = await server.ssrLoadModule(
+  const { regionBounds } = await server.ssrLoadModule("/src/loaders/bounds.ts");
+  const { focusView } = await server.ssrLoadModule(
     "/src/rendering/globe/focus.ts",
   );
   const { visibleTiles, flatTiles } = await server.ssrLoadModule(
@@ -32,6 +33,48 @@ try {
   );
   const states = await modes[0].loadData();
   const countries = await modes[1].loadData();
+  const { adjacentRemaining, summarizeProgress } = await server.ssrLoadModule(
+    "/src/games/maps/progress.ts",
+  );
+  // Test real marker-only places, US state polygons and ties in the roster.
+  for (const mode of modes) {
+    const places = (mode === modes[0] ? states : countries).filter(
+      (r) => !r.optional && (!mode.continent || r.continent === mode.continent),
+    );
+    const meridian = mode === modes[1] ? 0 : mode.initialView.lng;
+    const next = (r, direction) =>
+      adjacentRemaining(places, r, direction, meridian);
+    let current = next(null, "east");
+    const seen = new Set();
+    for (let i = 0; i < places.length; i++) {
+      assert.ok(Number.isFinite(current.center.lng));
+      seen.add(current.id);
+      const east = next(current, "east");
+      assert.equal(next(east, "west"), current);
+      current = east;
+    }
+    assert.equal(seen.size, places.length, mode.slug);
+    assert.equal(current, next(null, "east"));
+    assert.equal(next(current, "west"), next(null, "west"));
+  }
+  const [malta, andorra, vatican] = ["Malta", "Andorra", "Vatican City"].map(
+    (name) => countries.find((place) => place.name === name),
+  );
+  const trio = [malta, andorra, vatican];
+  const east = (r, places = trio) => adjacentRemaining(places, r, "east", 15);
+  assert.equal(east(null), andorra);
+  assert.equal(east(andorra), vatican);
+  assert.equal(east(vatican), malta);
+  assert.equal(east(malta), andorra);
+  const { remaining } = summarizeProgress(
+    [...trio, countries.find((r) => r.optional)],
+    new Set([andorra.id]),
+    new Set([vatican.id]),
+  );
+  assert.equal(east(andorra, remaining), malta);
+  assert.equal(east(malta, remaining), malta);
+  assert.equal(east(malta, []), null);
+  assert.deepEqual(trio, [malta, andorra, vatican]);
   const { scoreRun, compareRun } = await server.ssrLoadModule(
     "/src/games/shared/run-history.ts",
   );
