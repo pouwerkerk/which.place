@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { zone } from "./expected-pages.mjs";
 
 // Read the terrain's actual transform after rendering. A changed screenshot
 // alone can't distinguish panning from accidentally zooming into a state.
@@ -24,6 +25,7 @@ function observeCamera(view) {
 
 export async function checkGestures(browser, url, view) {
   const page = await browser.newPage({
+    timezoneId: zone,
     hasTouch: true,
     viewport: { width: 1000, height: 700 },
     reducedMotion: "reduce",

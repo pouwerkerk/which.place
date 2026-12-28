@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { zone } from "./expected-pages.mjs";
 
 export async function checkHistory(browser, url) {
   const page = await browser.newPage({
+    timezoneId: zone,
     viewport: { width: 390, height: 844 },
     reducedMotion: "reduce",
   });

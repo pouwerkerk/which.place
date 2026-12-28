@@ -113,6 +113,8 @@ try {
   for (const path of options.pages.split(",")) {
     for (let sample = 1; sample <= Number(options.samples); sample++) {
       const context = await browser.newContext({
+        // The home page opens the US States map for this time zone.
+        timezoneId: "America/Chicago",
         viewport: {
           width: Number(options.width),
           height: Number(options.height),

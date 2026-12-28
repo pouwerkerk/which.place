@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { zone } from "./expected-pages.mjs";
 
 export async function checkMapKeyboard(browser, url) {
   const page = await browser.newPage({
+    timezoneId: zone,
     viewport: { width: 382, height: 580 },
     hasTouch: true,
     reducedMotion: "reduce",

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createServer } from "vite";
 import { EventDispatcher, PerspectiveCamera, Scene } from "three";
-import { moved, pages } from "./expected-pages.mjs";
+import { pages, zones } from "./expected-pages.mjs";
 
 const server = await createServer({
   server: { middlewareMode: true, hmr: false },
@@ -41,15 +41,35 @@ try {
     assert.equal(site.routeAt(path), route);
     assert.equal(site.routeAt(path.replace(/\/$/, "")), route);
   }
-  // One address each: the home page's game is not listed twice.
   assert.equal(new Set(site.routes.map(site.pathFor)).size, pages.length);
-  assert.deepEqual(
-    site.moved.map((page) => [page.from, site.pathFor(page.route)]),
-    moved.map((page) => [page.from, page.to]),
+  // The home page is a page of its own, whichever map it opens.
+  const index = site.home();
+  assert.equal(site.pathFor(index), "/");
+  assert.equal(site.routeAt("/"), index);
+  assert.ok(!site.routes.includes(index));
+  assert.equal(site.describe(index).heading, "Geography quizzes");
+  assert.notEqual(
+    site.describe(index).title,
+    site.describe({ game: "maps", mode: index.mode }).title,
   );
-  for (const { from, route } of site.moved)
-    assert.equal(site.routeAt(from), route);
-  for (const route of site.routes) {
+  // Every time zone has a map, and only zones without a place get the world.
+  const { localMap } = await server.ssrLoadModule("/src/local-map.ts");
+  const named = Object.fromEntries(
+    modes.map((mode) => [mode.slug, site.linkName({ game: "maps", mode })]),
+  );
+  for (const [zone, name] of zones) assert.equal(named[localMap(zone)], name);
+  const everywhere = Intl.supportedValuesOf("timeZone");
+  assert.ok(everywhere.length > 300);
+  for (const zone of everywhere) assert.ok(named[localMap(zone)], zone);
+  assert.deepEqual(
+    everywhere.filter(
+      (zone) =>
+        localMap(zone) === "world" && !/^(Antarctica|Etc)\/|^UTC$/.test(zone),
+    ),
+    ["Indian/Kerguelen"],
+  );
+  assert.equal(localMap(""), "world");
+  for (const route of [index, ...site.routes]) {
     const page = site.metadata(route, "https://which.place");
     const app = page.structured["@graph"][1];
     assert.equal(page.url, "https://which.place" + site.pathFor(route));

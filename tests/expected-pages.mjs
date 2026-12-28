@@ -22,11 +22,33 @@ export const flags = [
   ["us-states", "US state flags", 50],
   ["canada", "Flags of Canada", 13],
 ];
-// The US States map is the home page. Its own address redirects there.
-export const moved = [{ from: "/maps/us-states/", to: "/" }];
+// The home page opens one of the maps, chosen in the browser. The tests visit
+// from this time zone, where a first visit gets the US States map.
+export const zone = "America/Chicago";
+export const home = { path: "/", game: "maps", name: "US States", total: 50 };
+// What a first visit from elsewhere gets.
+export const zones = [
+  ["America/New_York", "US States"],
+  ["Pacific/Honolulu", "US States"],
+  ["America/Toronto", "North America"],
+  ["America/Mexico_City", "North America"],
+  ["America/Sao_Paulo", "South America"],
+  ["America/Argentina/Buenos_Aires", "South America"],
+  ["Europe/Amsterdam", "Europe"],
+  ["Atlantic/Reykjavik", "Europe"],
+  ["Africa/Lagos", "Africa"],
+  ["Indian/Mauritius", "Africa"],
+  ["Asia/Tokyo", "Asia"],
+  ["Asia/Kolkata", "Asia"],
+  ["Australia/Sydney", "Oceania"],
+  ["Pacific/Auckland", "Oceania"],
+  ["UTC", "World"],
+  ["Antarctica/Troll", "World"],
+];
+// The quizzes, each at its own address.
 export const pages = [
   ...maps.map(([slug, name, total]) => ({
-    path: slug === "us-states" ? "/" : `/maps/${slug}/`,
+    path: `/maps/${slug}/`,
     game: "maps",
     name,
     total,

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "astro";
 import { chromium } from "playwright";
-import { pages } from "./expected-pages.mjs";
+import { home, pages, zone } from "./expected-pages.mjs";
 import { resolveFile } from "./static-server.mjs";
 
 // Build with fake settings. Every request, including the site, stays in Playwright.
@@ -25,7 +25,10 @@ try {
     channel: process.env.BROWSER || "chrome",
     args: ["--enable-unsafe-swiftshader"],
   });
-  const page = await browser.newPage({ reducedMotion: "reduce" });
+  const page = await browser.newPage({
+    reducedMotion: "reduce",
+    timezoneId: zone,
+  });
   const userAgent = await page.evaluate(() => navigator.userAgent);
   page.setDefaultTimeout(8000);
   const events = [];
@@ -84,6 +87,8 @@ try {
       expected,
     );
     assert.deepEqual(errors, []);
+    // The time zone picks the home page's map and goes no further.
+    assert.ok(!JSON.stringify(events).includes(zone));
     for (const event of events) {
       assert.equal(event.api_key, token);
       assert.equal(event.distinct_id, "$posthog_cookieless");
@@ -94,7 +99,7 @@ try {
       if (event.event === "$pageview") {
         // Only the clean address of a real page, with the game it belongs to.
         const path = event.properties.$pathname;
-        const known = pages.find((p) => p.path === path);
+        const known = [home, ...pages].find((p) => p.path === path);
         assert.ok(known, path);
         assert.equal(
           event.properties.game,
@@ -149,8 +154,12 @@ try {
     end = "round_finished",
     retry = "retry_requested";
   const guess = page.locator("#guess:enabled");
+  // The home page's welcome repeats a few link names.
   const follow = (name) =>
-    page.getByRole("link", { name, exact: true }).click();
+    page
+      .getByRole("link", { name, exact: true })
+      .and(page.locator("a:not(.welcome a)"))
+      .click();
   const viewed = () =>
     events
       .filter((e) => e.event === "$pageview")
@@ -218,12 +227,12 @@ try {
   await page.evaluate(() =>
     localStorage.setItem("which.place.mapView", "flat"),
   );
-  // The moved address reports once, as the page it leads to.
+  // The US States map reports as its own page, not as the home page.
   await page.goto(origin + "/maps/us-states/");
   await guess.fill("Texas");
   await finish();
   await checkEvents("$pageview", "game_ready", start, end);
-  assert.deepEqual(viewed(), ["/"]);
+  assert.deepEqual(viewed(), ["/maps/us-states/"]);
   assert.equal(events[1].properties.controls_ms % 100, 0);
   assert.equal(events[2].properties.style, "flat");
   assert.equal(

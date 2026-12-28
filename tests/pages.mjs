@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { moved, pages, site } from "./expected-pages.mjs";
+import { home, pages, site } from "./expected-pages.mjs";
 
 const dist = resolve(process.argv[2] ?? "dist");
 const read = (file) => readFile(join(dist, file), "utf8");
@@ -19,7 +19,7 @@ const decode = (text) => text.replaceAll("&#39;", "'").replaceAll("&amp;", "&");
 const sitemap = await read("sitemap.xml");
 assert.deepEqual(
   [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]),
-  pages.map((page) => site + page.path),
+  [home, ...pages].map((page) => site + page.path),
 );
 assert.match(
   await read("robots.txt"),
@@ -28,7 +28,7 @@ assert.match(
 
 const titles = new Set();
 const descriptions = new Set();
-for (const page of pages) {
+for (const page of [home, ...pages]) {
   const html = await read(page.path + "index.html");
   const url = site + page.path;
   assert.match(html, /^<!DOCTYPE html><html lang="en">/, page.path);
@@ -39,7 +39,7 @@ for (const page of pages) {
   assert.ok(title.length <= 65, title);
   assert.ok(description.length >= 70 && description.length <= 160, description);
   // The home page names no count, and Canada's is 10 provinces and 3 territories.
-  if (!["/", "/flags/canada/"].includes(page.path))
+  if (![home.path, "/flags/canada/"].includes(page.path))
     assert.ok(description.includes(String(page.total)), description);
   titles.add(title);
   descriptions.add(description);
@@ -73,8 +73,12 @@ for (const page of pages) {
   const body = html.slice(html.indexOf("<body"));
   const headings = [...body.matchAll(/<h1[^>]*>([^<]+)<\/h1>/g)];
   assert.equal(headings.length, 1, page.path);
-  if (page.path !== "/")
-    assert.ok(title.startsWith(decode(headings[0][1])), title);
+  // The home page is the site's index, whichever map it goes on to open.
+  if (page === home) {
+    assert.equal(headings[0][1], "Geography quizzes");
+    assert.equal(app.name, "Which Place");
+    assert.ok(!/US States|50/.test(title + description), description);
+  } else assert.ok(title.startsWith(decode(headings[0][1])), title);
   assert.ok(
     body.includes(html.match(/<meta name="description" content="([^"]*)"/)[1]),
   );
@@ -82,10 +86,10 @@ for (const page of pages) {
   const links = new Set(
     [...body.matchAll(/<a\b[^>]* href="(\/[^"]*)"/g)].map((m) => m[1]),
   );
-  // Every page links to every page, each at its one address.
+  // Every page links to every quiz, and the flag pages lead home.
   for (const other of pages) assert.ok(links.has(other.path), other.path);
+  if (page.game === "flags") assert.ok(links.has(home.path), page.path);
   for (const link of links) await exists(link + "index.html");
-  for (const { from } of moved) assert.ok(!html.includes(from), page.path);
 
   // Each page names its own code and nothing from the other game.
   const preloads = [
@@ -113,8 +117,8 @@ for (const page of pages) {
     assert.ok(!preloads.some((file) => /flags|\.svg/.test(file)), page.path);
   }
 }
-assert.equal(titles.size, pages.length);
-assert.equal(descriptions.size, pages.length);
+assert.equal(titles.size, pages.length + 1);
+assert.equal(descriptions.size, pages.length + 1);
 assert.ok(titles.has("World Flags Quiz – Guess the Country | Which Place"));
 
 // The flag pages' code must not reach the globe except by a dynamic import.
@@ -154,33 +158,14 @@ assert.match(
   /<head>(?:(?!modulepreload).)*location\.hash === "#flags"\) location\.replace\(flags \+ location\.search\)/s,
 );
 
-// A page that moved says where to, with and without JavaScript, and is not
-// offered to search engines as a page of its own.
-for (const { from, to } of moved) {
-  const html = await read(from + "index.html");
-  assert.equal(attribute(html, 'link rel="canonical"', "href"), site + to);
-  assert.match(
-    html,
-    new RegExp(`<meta http-equiv="refresh" content="0; url=${to}">`),
-  );
-  assert.match(
-    html,
-    /location\.replace\(to \+ location\.search \+ location\.hash\)/,
-  );
-  assert.match(html, new RegExp(`<a href="${to}">`));
-  assert.ok(!html.includes("astro-island"), from);
-  assert.ok(!html.includes("og:url"), from);
-  assert.ok(!sitemap.includes(from), from);
-}
-
 const missing = await read("404.html");
 assert.match(missing, /<meta name="robots" content="noindex">/);
 assert.ok(!missing.includes('rel="canonical"'));
 assert.match(missing, /<h1[^>]*>Page not found<\/h1>/);
 assert.match(missing, /href="\/maps\/world\/"/);
-for (const { from } of moved) assert.ok(!missing.includes(from));
+assert.match(missing, /href="\/"/);
 assert.ok(!missing.includes("astro-island"));
 
 console.log(
-  `Checked ${pages.length} pages for metadata, structured data, static content, internal links and code separation (${Math.round(flagBytes / 1024)} kB of flag page code without a map renderer).`,
+  `Checked ${pages.length + 1} pages for metadata, structured data, static content, internal links and code separation (${Math.round(flagBytes / 1024)} kB of flag page code without a map renderer).`,
 );
