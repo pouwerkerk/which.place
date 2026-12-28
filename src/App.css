@@ -357,9 +357,9 @@ header dialog {
   background: var(--line);
 }
 .browse-places button {
-  width: 42px;
+  width: 36px;
   height: 42px;
-  border-radius: 50%;
+  border-radius: 22px;
   touch-action: manipulation;
 }
 .meter {
@@ -1225,7 +1225,7 @@ progress::-moz-progress-bar {
     margin-right: 2px;
   }
   .browse-places button {
-    width: 39px;
+    width: 33px;
     height: 39px;
   }
   .meter {
@@ -1376,9 +1376,6 @@ progress::-moz-progress-bar {
   .time {
     margin-right: 0;
     font-size: 15px;
-  }
-  .browse-places button {
-    width: 37px;
   }
   .place-actions button {
     padding: 0 9px;
