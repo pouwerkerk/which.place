@@ -337,6 +337,35 @@ export async function checkRoutes(browser, url) {
   await page.goto(origin + "/flags/asia");
   await at("/flags/asia/", "flags", "Flags of Asia");
 
+  // The footer keeps its four items on one line at every phone width.
+  for (const path of ["/", "/flags/world/"]) {
+    await page.goto(origin + path);
+    await page.locator(".site-footer").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    for (let width = 320; width <= 450; width++) {
+      await page.setViewportSize({ width, height: 800 });
+      const fits = await page.evaluate(() => {
+        const footer = document.querySelector(".site-footer");
+        const edge = footer.getBoundingClientRect();
+        const items = [...footer.children].map((item) =>
+          item.getBoundingClientRect(),
+        );
+        return (
+          document.documentElement.scrollWidth <= innerWidth &&
+          items.every(
+            (item, i) =>
+              item.height <= 34 &&
+              item.left >= edge.left - 0.5 &&
+              item.right <= edge.right + 0.5 &&
+              (!i || item.left >= items[i - 1].right + 3),
+          )
+        );
+      });
+      assert.ok(fits, `The footer does not fit at ${width}px on ${path}`);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+
   const missing = await page.goto(origin + "/maps/atlantis/");
   assert.equal(missing.status(), 404);
   assert.equal(await page.locator("h1").innerText(), "Page not found");

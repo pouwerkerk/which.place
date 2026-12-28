@@ -1350,8 +1350,17 @@ progress::-moz-progress-bar {
   }
 }
 
-@media (max-width: 410px) {
+/* The footer's four items stay on one line down to 320px. */
+@media (max-width: 440px) {
   .site-footer .footer-prefix {
     display: none;
+  }
+}
+@media (max-width: 350px) {
+  .site-footer {
+    gap: 4px;
+  }
+  .site-footer .repo-link {
+    padding: 0 9px;
   }
 }
