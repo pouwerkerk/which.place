@@ -50,43 +50,15 @@ npm run test:offline
 
 **Offline edition**: `scripts/offline.mjs` builds `src/offline.tsx` into one HTML file. It sets `routing.hash` so routes live in the URL fragment.
 
-**Game Modes**: Defined as a `GAME_MODES` array in `src/game-modes.ts`, each mode specifies:
-- `loadData()`: async function that imports TopoJSON and converts to GeoJSON via `topojson-client`
-- `aliasProvider()`: function to generate alternate acceptable spellings
-- `regionFilter()`: optional filter to subset data (used for continent modes)
-- `initialView`: camera position (lat/lng/altitude)
-- `optionalRegionIds`/`optionalRegionNames`: regions that count as bonus if guessed but aren't required
+### Game state
 
-**State Management**:
-- All state is React hooks (`useState`, `useEffect`, `useMemo`, `useCallback`)
-- Key state variables:
-  - `regions`: array of `GameRegion` objects with `id`, `name`, `feature` (GeoJSON), and `matchers` (normalized search strings)
-  - `guessedIds`: Set of region IDs that have been correctly guessed
-  - `isRunning`: whether the stopwatch is active
-  - `revealed`: whether "reveal missed regions" has been triggered
+See [State machines](docs/state-machines.md) for event sequences, owners and regression tests.
 
-**User Input Flow**:
-1. User types region name → `handleGuessChange()`
-2. Input is normalized (NFD Unicode, lowercase, alphanumeric only) via `normalizeName()`
-3. System checks if normalized input matches any `matchers` in `regions` array
-4. If match found and not already guessed, region is marked correct, added to `guessedIds`, and polygon altitude increases on globe
-
-**Aliases & Metadata**:
-- `COUNTRY_ALIASES` (line 86): hardcoded alternate names for specific countries (e.g., "UK" → "United Kingdom")
-- `STATE_ALIASES` (line 174): hardcoded state variations (e.g., "Washington DC" → "District of Columbia")
-- `COUNTRY_META_BY_ISO_N3` (line 103): Map built from `world-countries` npm package, keyed by ISO 3166-1 numeric code, used for continent/subregion tagging
-
-**Globe Interaction**:
-- Left-click polygon → focuses camera on that region (`focusRegion()` calculates bounding box and required altitude)
-- Right-click polygon → opens modal to reveal answer (adds to guessed list and focuses camera)
-- Ctrl/Cmd+Click → treated as right-click
-
-**Polygon Rendering**:
-- Color: gray if unguessed, green if guessed, yellow if temporarily highlighted
-- Altitude: 0.01 (base), 0.03 (guessed), 0.05 (highlighted)
-- Label: only shown for guessed regions
-
-**Debug Mode**: Add `?debug=true` to URL. Enables checkboxes in region lists to manually toggle guessed status (line 368, 641-657, 1014-1021).
+- `transitionRound` handles the shared clock and result. `useRound` handles scoring, history and analytics. Call finish with the updated progress or board.
+- `transitionProgress` handles map guesses, hints and reveals. `transitionTurn` handles flag answers, skips and advancement. Keep these functions pure.
+- `GAME_MODES` in `src/game-modes.ts` specifies the loader, optional continent, initial view and flat bounds. Loaders in `src/loaders/` supply aliases and optional places. Debug mode (`?debug=true`) lets you toggle places from the progress list.
+- `normalize` and `indexAnswers` in `src/utils/answers.ts` handle spelling and continuation. Exact map matches count immediately, including names that start longer names.
+- Map focus and rendering are independent of scoring. See `src/globe/focus.ts`, `src/globe/use-camera.ts` and `src/flat/camera.ts` for framing and camera motion.
 
 ## Data Loading Pattern
 
@@ -99,28 +71,9 @@ const collection = topoFeature(topology, topology.objects["countries"]);
 
 This keeps the initial bundle small. `src/atlas.d.ts` declares the type of each atlas so TypeScript does not infer it from megabytes of JSON.
 
-## Normalization & Matching
-
-All user input and region names are normalized via `normalizeName()` (line 322):
-1. NFD Unicode normalization (separates accents from base characters)
-2. Remove combining diacritical marks (`\u0300-\u036f`)
-3. Lowercase
-4. Strip non-alphanumeric characters
-
-This allows "Côte d'Ivoire" to match "cote divoire", "São Tomé" to match "sao tome", etc.
-
-## Camera & Focus Logic
-
-`focusRegion()` (line 659-763):
-- Computes bounding box of polygon coordinates
-- Uses haversine-based angular distance to find farthest point from centroid
-- Calculates required camera altitude to fit region within 80% of viewport (accounting for FOV)
-- Animates camera via `globeRef.current.pointOfView()`
-- Temporarily highlights region by adding entry to `highlightMap` with expiry timestamp
-
 ## Styling
 
-All styles are in `src/App.css` and `src/index.css`. The layout uses CSS flexbox with fixed overlays positioned on top of the globe container. The globe itself uses a ResizeObserver to respond to container size changes.
+Shared styles are in `src/App.css` and `src/index.css`. The layout uses CSS flexbox with fixed overlays positioned on top of the globe container. The globe itself uses a ResizeObserver to respond to container size changes.
 
 ## TypeScript Configuration
 

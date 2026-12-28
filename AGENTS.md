@@ -1,6 +1,7 @@
 # Which Place
 
 See [CLAUDE.md](CLAUDE.md) for project guidance and development commands.
+See [State machines](docs/state-machines.md) for transition owners, invariants and tests.
 
 ## Visual changes
 

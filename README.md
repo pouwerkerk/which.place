@@ -94,6 +94,8 @@ Run `npm run test:analytics` to exercise a configured production build with a fa
 
 ## Development
 
+The [state machine guide](docs/state-machines.md) maps gameplay, navigation, storage and rendering transitions to their source files and tests.
+
 Use Node 24 or newer. Run these commands from the project directory.
 
 ```sh
