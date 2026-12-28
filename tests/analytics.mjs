@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { build } from "astro";
 import { chromium } from "playwright";
-import { build } from "vite";
+import { pages } from "./expected-pages.mjs";
+import { resolveFile } from "./static-server.mjs";
 
 // Build with fake settings. Every request, including the site, stays in Playwright.
 const origin = "https://quiz.example";
@@ -18,7 +20,7 @@ Object.assign(process.env, {
 const outDir = await mkdtemp(join(tmpdir(), "which-place-analytics-"));
 let browser;
 try {
-  await build({ build: { outDir }, logLevel: "error" });
+  await build({ outDir, logLevel: "error" });
   browser = await chromium.launch({
     channel: process.env.BROWSER || "chrome",
     args: ["--enable-unsafe-swiftshader"],
@@ -30,12 +32,14 @@ try {
   const errors = [];
   let blocked = false;
   page.on("pageerror", (err) => errors.push(err.message));
-  await page.route("**/*", (route) => {
+  await page.route("**/*", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if ([origin, fork].includes(url.origin)) {
-      const file = url.pathname === "/" ? "index.html" : url.pathname;
-      return route.fulfill({ path: join(outDir, file) });
+      const found = await resolveFile(outDir, url.pathname);
+      return found?.file
+        ? route.fulfill({ path: found.file })
+        : route.fulfill({ status: 404 });
     }
     if (url.href !== endpoint || request.method() !== "POST") {
       errors.push(request.url());
@@ -88,8 +92,14 @@ try {
       assert.equal(event.properties.$host, new URL(origin).host);
       assert.equal(event.properties.$raw_user_agent, userAgent);
       if (event.event === "$pageview") {
-        const path = event.properties.game === "flags" ? "/#flags" : "/";
-        assert.equal(event.properties.$pathname, path);
+        // Only the clean address of a real page, with the game it belongs to.
+        const path = event.properties.$pathname;
+        const known = pages.find((p) => p.path === path);
+        assert.ok(known, path);
+        assert.equal(
+          event.properties.game,
+          known.game === "flags" ? "flags" : "map",
+        );
         assert.equal(event.properties.$current_url, origin + path);
         for (const key of ["region", "kind", "style", "total", "found"])
           assert.ok(!(key in event.properties));
@@ -139,10 +149,17 @@ try {
     end = "round_finished",
     retry = "retry_requested";
   const guess = page.locator("#guess:enabled");
+  const follow = (name) =>
+    page.getByRole("link", { name, exact: true }).click();
+  const viewed = () =>
+    events
+      .filter((e) => e.event === "$pageview")
+      .map((e) => e.properties.$pathname);
   await page.goto(origin);
   await guess.waitFor();
   await checkEvents("$pageview", "game_ready");
   assert.equal(events[0].properties.game, "map");
+  assert.deepEqual(viewed(), ["/"]);
   assert.deepEqual(
     await page.evaluate(() =>
       Object.keys(localStorage).filter((key) =>
@@ -152,6 +169,31 @@ try {
     [],
   );
   assert.deepEqual(await page.context().cookies(), []);
+
+  // Each address is one view: choosing a map, Back and Forward report the
+  // new page, and changing a setting in the query string reports nothing.
+  events.length = 0;
+  await click("Choose game");
+  await follow("Africa");
+  await page.waitForURL(origin + "/maps/africa/");
+  await guess.waitFor();
+  await click("Choose game");
+  await click("Practice");
+  await follow("Africa");
+  await page.waitForURL(origin + "/maps/africa/?mode=practice");
+  await guess.waitFor();
+  await page.goBack();
+  await page.waitForURL(origin + "/?mode=practice");
+  await guess.waitFor();
+  await page.goForward();
+  await page.waitForURL(origin + "/maps/africa/?mode=practice");
+  await guess.waitFor();
+  await checkEvents("$pageview", "$pageview", "$pageview");
+  assert.deepEqual(viewed(), ["/maps/africa/", "/", "/maps/africa/"]);
+  assert.ok(!JSON.stringify(events).includes("practice"));
+  await page.goto(origin);
+  await guess.waitFor();
+  await page.waitForLoadState("networkidle");
   events.length = 0;
   await guess.fill("Ohio");
   await click("Pause");
@@ -176,10 +218,11 @@ try {
   await page.evaluate(() =>
     localStorage.setItem("which.place.mapView", "flat"),
   );
-  await page.reload();
+  await page.goto(origin + "/maps/us-states/");
   await guess.fill("Texas");
   await finish();
   await checkEvents("$pageview", "game_ready", start, end);
+  assert.deepEqual(viewed(), ["/maps/us-states/"]);
   assert.equal(events[1].properties.controls_ms % 100, 0);
   assert.equal(events[2].properties.style, "flat");
   assert.equal(
@@ -190,13 +233,16 @@ try {
   events.length = 0;
   await page.goto(origin + "/?private=never-send#flags");
   await page.locator(".flag-grid").waitFor();
+  // The old flags link redirects before the home page reports anything.
   await checkEvents("$pageview", "game_ready");
   assert.equal(events[0].properties.game, "flags");
+  assert.deepEqual(viewed(), ["/flags/world/"]);
+  assert.equal(page.url(), origin + "/flags/world/?private=never-send");
   assert.ok(!JSON.stringify(events).includes("never-send"));
   events.length = 0;
   await click("Choose flag set");
   await click("Practice");
-  await page.getByRole("button", { name: /^Canada/ }).click();
+  await page.getByRole("link", { name: /^Canada/ }).click();
   await click("Type");
   await click("Round options");
   await click("Auto-advance");
@@ -214,7 +260,9 @@ try {
   blocked = true;
   await wrong();
   await page.locator(".flag-review").waitFor();
-  await checkEvents(start, end, retry, start, end);
+  await checkEvents("$pageview", start, end, retry, start, end);
+  assert.deepEqual(viewed(), ["/flags/canada/"]);
+  events.shift();
   const run = await latestRun();
   assert.equal(run.kind, "retry");
   assert.equal(run.revealed, 1);
@@ -246,14 +294,15 @@ try {
   await toggle();
   assert.equal(await preference(), null);
   await page.reload();
-  await click("Maps");
+  await follow("Maps");
   await guess.waitFor();
-  await click("Flags");
+  await follow("Flags");
   await checkEvents("$pageview", "game_ready", "$pageview", "$pageview");
   assert.deepEqual(
     events.map((e) => e.properties.game),
     ["flags", "flags", "map", "flags"],
   );
+  assert.deepEqual(viewed(), ["/flags/canada/", "/", "/flags/world/"]);
   events.length = 0;
   await page.addInitScript(() => {
     const params = new URLSearchParams(location.search);
@@ -297,7 +346,7 @@ try {
     await checkEvents();
   }
   console.log(
-    "Verified automatic views, rounds, retries, payloads, opt-out, privacy signals and origin checks.",
+    "Verified page views for each address, rounds, retries, payloads, opt-out, privacy signals and origin checks.",
   );
 } finally {
   await browser?.close();

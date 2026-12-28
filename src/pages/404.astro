@@ -1,0 +1,22 @@
+---
+import Intro from "../components/intro.astro";
+import Page from "../layouts/page.astro";
+import { siteName } from "../site";
+
+const description = "That address isn’t on the map. Pick a quiz to keep playing.";
+---
+
+<Page title={"Page not found | " + siteName} description={description}>
+  <Intro heading="Page not found" description={description} still>
+    <p><a class="home" href="/">Back to {siteName}</a></p>
+  </Intro>
+</Page>
+
+<style>
+  .home {
+    color: var(--mint);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+</style>

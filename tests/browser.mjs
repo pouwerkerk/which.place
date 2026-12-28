@@ -2,15 +2,15 @@ import { chromium } from "playwright";
 import { checkFlags } from "./flags.mjs";
 import { checkHistory } from "./history.mjs";
 import { checkGestures } from "./gestures.mjs";
-import { preview } from "vite";
+import { checkRoutes } from "./routes.mjs";
+import { serve } from "./static-server.mjs";
 import assert from "node:assert/strict";
+import { resolve } from "node:path";
 
-const server = await preview({
-  preview: { host: "127.0.0.1", port: 0, open: false },
-});
+const server = await serve(resolve("dist"));
 let browser;
 try {
-  const url = server.resolvedUrls.local[0];
+  const url = server.url + "/";
   browser = await chromium.launch({
     channel: process.env.BROWSER || "chrome",
     args: ["--enable-unsafe-swiftshader"],
@@ -31,11 +31,13 @@ try {
     if (!r.ok() || !r.url().startsWith(url)) errors.push(r.url());
   });
   const button = (name) => page.getByRole("button", { name, exact: true });
+  // Each game in the picker is a link to its own page.
+  const game = (name) => page.getByRole("link", { name, exact: true });
   const guess = page.locator("#guess");
   const status = page.locator(".guess-overlay p");
   const select = async (id) => {
     await button("Choose game").click();
-    await button(id).click();
+    await game(id).click();
     if (await button("Change game").isVisible())
       await button("Change game").click();
     await page.waitForSelector("#guess:enabled");
@@ -115,7 +117,7 @@ try {
   assert.ok(await guess.isDisabled());
   await button("Resume").click();
   await button("Choose game").click();
-  await button("World").click();
+  await game("World").click();
   await button("Cancel").click();
   assert.match(await page.locator(".score").textContent(), /2\/50/);
   await button("Round options").click();
@@ -123,7 +125,7 @@ try {
   await button("Reset round").click();
   await button("Choose game").click();
   await button("Practice").click();
-  await button("US States").click();
+  await game("US States").click();
   await button("Locate a missing place").waitFor();
   await page.mouse.move(640, 372, { steps: 4 });
   await page.waitForTimeout(250);
@@ -161,7 +163,7 @@ try {
   const atlasGate = new Promise((resolve) => {
     releaseAtlas = resolve;
   });
-  const atlasUrl = "**/countries-50m-*.js";
+  const atlasUrl = "**/countries-50m*.js";
   const requestedAtlas = page.waitForRequest(atlasUrl);
   await page.route(
     atlasUrl,
@@ -172,7 +174,7 @@ try {
     { times: 1 },
   );
   await button("Choose game").click();
-  await button("Africa").click();
+  await game("Africa").click();
   try {
     await requestedAtlas;
     await button("Loading map").waitFor();
@@ -303,8 +305,17 @@ try {
     performance.getEntriesByType("resource").map((r) => r.name),
   );
   assert.ok(resources.some((url) => url.endsWith("/terrain/atlas.webp")));
-  assert.ok(!resources.some((url) => /\/earth-.*\.js/.test(url)));
-  await select("Oceania");
+  assert.ok(!resources.some((url) => /\/earth[.-].*\.js/.test(url)));
+  // The address brought back the same game and settings.
+  assert.equal(
+    await button("Choose game").getAttribute("aria-description"),
+    "World, Practice",
+  );
+  await button("Choose game").click();
+  await button("Timed").click();
+  await game("Oceania").click();
+  await page.waitForSelector("#guess:enabled");
+  await page.locator(".mode-switch:not(:disabled)").waitFor();
   await guess.fill("Fiji");
   assert.match(await status.innerText(), /Fiji/);
   await button("List").click();
@@ -434,7 +445,7 @@ try {
   const fallbackButton = (name) =>
     fallback.getByRole("button", { name, exact: true });
   await fallbackButton("Choose game").click();
-  await fallbackButton("World").click();
+  await fallback.getByRole("link", { name: "World", exact: true }).click();
   await fallbackButton("Change game").click();
   await fallback.getByRole("alert").waitFor();
   assert.equal(await fallback.locator(".map-loader").count(), 0);
@@ -448,13 +459,14 @@ try {
   await fallback.locator(".flat-map canvas").first().waitFor();
   await fallback.fill("#guess", "Arizona");
   assert.match(await fallback.locator(".score").textContent(), /1\/50/);
+  await checkRoutes(browser, url);
   await checkFlags(browser, url);
   await checkHistory(browser, url);
   for (const view of ["globe", "flat"]) await checkGestures(browser, url, view);
   console.log(
-    "Checked flag games, run history, touch and scroll gestures, flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
+    "Checked routes, flag games, run history, touch and scroll gestures, flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
   );
 } finally {
   await browser?.close();
-  server.httpServer.close();
+  await server.close();
 }

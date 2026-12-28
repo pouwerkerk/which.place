@@ -1,10 +1,9 @@
 import { ChevronDown, ChevronRight, History, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { flagModes } from "../flags/modes";
-import GAME_MODES from "../game-modes";
+import GAME_MODES, { mapName } from "../game-modes";
 import { compareRun, historyLimit, type Run } from "../utils/run-history";
 import { formatTime } from "./timer-card";
-import { mapName } from "./top-overlay";
 
 const games = [
   ...GAME_MODES.map((m) => ({ id: m.id, label: mapName(m) })),

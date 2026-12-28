@@ -9,8 +9,10 @@ function continent(
   altitude: number,
   flatBounds: GameMode["flatBounds"],
 ): GameMode {
+  const slug = name.toLowerCase().replace(" ", "-");
   return {
-    id: "continent-" + name.toLowerCase().replace(" ", "-"),
+    id: "continent-" + slug,
+    slug,
     label: name + " · Countries",
     continent: name,
     initialView: { lat, lng, altitude },
@@ -23,6 +25,7 @@ function continent(
 const GAME_MODES: GameMode[] = [
   {
     id: "usa-states",
+    slug: "us-states",
     flatBounds: [-125, 24, -66, 50],
     label: "USA · 50 States",
     initialView: { lat: 38, lng: -96, altitude: 2.08 },
@@ -31,6 +34,7 @@ const GAME_MODES: GameMode[] = [
   },
   {
     id: "world-countries",
+    slug: "world",
     flatBounds: [-180, -55, 180, 76],
     label: "World · Countries",
     initialView: { lat: 10, lng: 15, altitude: 2.08 },
@@ -45,5 +49,8 @@ const GAME_MODES: GameMode[] = [
   // Keep the Pacific islands together across the date line.
   continent("Oceania", -20, 153, 1.65, [110, -48, 204, 12]),
 ];
+
+export const mapName = (mode: GameMode) =>
+  mode.continent ?? (mode.revealNoun === "states" ? "US States" : "World");
 
 export default GAME_MODES;

@@ -11,7 +11,7 @@ declare const __COUNTRIES__: (Pick<
 
 export default async function loadWorldCountries(): Promise<GameRegion[]> {
   const { default: atlas } =
-    await import("world-atlas/countries-50m.json?json");
+    await import("world-atlas/countries-50m.json");
   const features = regionsFromTopology(atlas, "countries");
   const byId = new Map<string, (typeof features)[number]>();
   for (const feature of features) {

@@ -21,6 +21,8 @@ export async function checkFlags(browser, url) {
   page.on("pageerror", (e) => errors.push(e.message));
   const button = (name) => page.getByRole("button", { name, exact: true });
   const click = (name) => button(name).click();
+  const follow = (name) =>
+    page.getByRole("link", { name, exact: true }).click();
   const scores = () =>
     page.evaluate(() =>
       JSON.parse(localStorage.getItem("which.place.runs.v1")),
@@ -55,7 +57,7 @@ export async function checkFlags(browser, url) {
     await click("Choose flag set");
     if (practice) await click("Practice");
     await page
-      .locator(".picker .maps button")
+      .locator(".picker .maps a")
       .filter({ hasText: name })
       .click();
   };
@@ -150,7 +152,7 @@ export async function checkFlags(browser, url) {
   await click("Skip");
   await countdown.waitFor();
   await button("Skip").waitFor();
-  await click("Maps");
+  await follow("Maps");
   await click("Cancel");
   assert.equal(await progress.getAttribute("aria-valuenow"), "2");
   await click("Round options");
@@ -188,10 +190,10 @@ export async function checkFlags(browser, url) {
   assert.deepEqual(await segments(), []);
   assert.equal(await button("Skip").count(), 0);
   await answerIndex();
-  await click("Maps");
+  await follow("Maps");
   await page.locator("#guess:enabled").waitFor({ timeout: 15000 });
   await page.fill("#guess", "Ohio");
-  await click("Flags");
+  await follow("Flags");
   await click("Change game");
   await page.setViewportSize({ width: 390, height: 844 });
   await choose("Canada", true);
@@ -260,7 +262,10 @@ export async function checkFlags(browser, url) {
   await page.evaluate(() =>
     localStorage.setItem("which.place.flags.autoAdvance", "4"),
   );
-  await page.reload();
+  // A reload would return to Canada in Type, which the address now records.
+  assert.equal(new URL(page.url()).pathname, "/flags/canada/");
+  assert.equal(new URL(page.url()).search, "?style=type");
+  await page.goto(url + "flags/world/");
   await openDelays();
   assert.equal(await delay("Correct answer").inputValue(), "4");
   assert.equal(await delay("Wrong answer").inputValue(), "3");

@@ -8,23 +8,21 @@ import {
   Map,
   Timer,
 } from "lucide-react";
-import GAME_MODES from "../game-modes";
+import GAME_MODES, { mapName } from "../game-modes";
+import { flagRoutes, followInPage, home, href, mapRoutes } from "../site";
 import type { GameMode } from "../types";
-
-export const mapName = (mode: GameMode) =>
-  mode.continent ?? (mode.revealNoun === "states" ? "US States" : "World");
 
 export function Brand({
   flags,
   switchGame,
 }: {
   flags: boolean;
-  switchGame: () => void;
+  switchGame?: () => void;
 }) {
   const Icon = flags ? Earth : Flag;
   return (
     <>
-      <h1 aria-label="which.place">
+      <div className="brand" role="img" aria-label="which.place">
         <svg
           viewBox="0 0 40 40"
           aria-hidden="true"
@@ -47,11 +45,15 @@ export function Brand({
           />
         </svg>
         which<span>.</span>place
-      </h1>
-      <button className="game-link" onClick={switchGame}>
+      </div>
+      <a
+        className="button game-link"
+        href={href(flags ? home : flagRoutes[0])}
+        onClick={switchGame && ((event) => followInPage(event, switchGame))}
+      >
         <Icon size={16} />
         {flags ? "Maps" : "Flags"}
-      </button>
+      </a>
     </>
   );
 }
@@ -129,14 +131,19 @@ export default function TopOverlay({
                 : "Start the clock with your first answer."}
           </p>
           <div className="maps">
-            {GAME_MODES.map((item) => (
-              <button
+            {GAME_MODES.map((item, i) => (
+              <a
                 key={item.id}
-                onClick={() => {
-                  setOpen(false);
-                  if (item !== mode || draft !== practice) change(item, draft);
-                }}
-                aria-current={item === mode}
+                className="button"
+                href={href(mapRoutes[i])}
+                onClick={(event) =>
+                  followInPage(event, () => {
+                    setOpen(false);
+                    if (item !== mode || draft !== practice)
+                      change(item, draft);
+                  })
+                }
+                aria-current={item === mode ? "page" : undefined}
               >
                 {item.revealNoun === "states" ? (
                   <Map size={18} />
@@ -145,7 +152,7 @@ export default function TopOverlay({
                 )}
                 {mapName(item)}
                 {item === mode && <Check size={17} />}
-              </button>
+              </a>
             ))}
           </div>
         </div>

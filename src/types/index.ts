@@ -15,6 +15,7 @@ export type GameRegion = {
 
 export type GameMode = {
   id: string;
+  slug: string;
   label: string;
   initialView: View;
   flatBounds: [west: number, south: number, east: number, north: number];

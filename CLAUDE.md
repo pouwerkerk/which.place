@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-which.place is an interactive geography memory game rendered on a 3D globe using React and WebGL. Players race against a timer to name regions (US states, world countries, or countries by continent) by typing their names into an input field.
+which.place is a geography memory game with map quizzes on a 3D globe or flat map and flag quizzes. Players name regions (US states, world countries, or countries by continent) or identify flags, timed or in practice.
 
 ## Development Commands
 
@@ -12,32 +12,45 @@ which.place is an interactive geography memory game rendered on a 3D globe using
 # Install dependencies
 npm install
 
-# Start development server (Vite will print local URL)
+# Start the Astro development server
 npm run dev
 
-# Build for production (runs TypeScript compiler + Vite build)
+# Type-check (astro check) and build the static site into dist
 npm run build
 
-# Preview production build locally
+# Serve the production build locally
 npm run preview
+
+# Tests: data, built HTML, browser, analytics, offline file
+npm test
+npm run test:browser      # builds, then runs tests/pages.mjs and tests/browser.mjs
+npm run test:analytics
+npm run test:offline
 ```
 
 ## Architecture
 
 ### Core Technologies
-- **React 18** with TypeScript in strict mode
-- **Vite** for bundling and dev server
-- **react-globe.gl** (Three.js wrapper) for 3D globe rendering
-- **TopoJSON** data format for compact geographic boundaries
-- **world-atlas** and **us-atlas** for map data
+- **Astro** with static output generates one HTML page per game
+- **React 18** with TypeScript in strict mode for the games, mounted as `client:only` islands
+- **Vite** (through Astro) for bundling; `vite.config.ts` serves only the offline build and data tests
+- **Tailwind CSS** through `@tailwindcss/vite`
+- **react-globe.gl** (Three.js wrapper) for the globe and **OpenLayers** for the flat map
+- **TopoJSON** data from **world-atlas** and **us-atlas**
 
 ### Application Structure
 
-**Single-Page Application**: All game logic lives in `src/App.tsx` (~1150 lines). There are no separate components—the entire UI, state management, and globe interactions are in one file.
+**Pages**: `src/pages/` holds `index.astro`, `maps/[slug].astro`, `flags/[slug].astro`, `404.astro`, `sitemap.xml.ts` and `robots.txt.ts`. `src/layouts/page.astro` writes the metadata and `src/components/intro.astro` the static content shown before the game starts. Routes, titles and descriptions come from `src/site.ts`, which reads `src/game-modes.ts` and `src/flags/modes.ts`. Add a game there, not in the pages.
 
-**Entry Point**: `src/main.tsx` renders `<App />` into `#root` in `index.html`.
+**Slugs and ids**: each mode and flag scope has an `id` and a `slug`. The slug is the public address. The id is saved in players' run history in localStorage and must never change.
 
-**Game Modes**: Defined as a `GAME_MODES` array in App.tsx (line 224), each mode specifies:
+**Routing**: `src/shell.tsx` is the root React component on every game page. It owns the address bar (`pushState` between games, `replaceState` for the `mode`, `style` and `view` query settings), the page title, page-view analytics, and hands Back/Forward requests to the game as `pending` so a round in progress can confirm first. `src/maps-page.tsx` and `src/flags-page.tsx` are the two islands: each imports its own game and lazy-loads the other. Keep it that way so flag pages never download Three.js and map pages never download flags; `tests/pages.mjs` checks this.
+
+**Games**: the map game is `src/map-game.tsx`, the flag game `src/flags/flags.tsx`. Both read `window` and `localStorage` freely because they never render on the server. Code imported by `.astro` files (`src/site.ts`, `src/components/top-overlay.tsx`) must not touch `window` at module scope.
+
+**Offline edition**: `scripts/offline.mjs` builds `src/offline.tsx` into one HTML file. It sets `routing.hash` so routes live in the URL fragment.
+
+**Game Modes**: Defined as a `GAME_MODES` array in `src/game-modes.ts`, each mode specifies:
 - `loadData()`: async function that imports TopoJSON and converts to GeoJSON via `topojson-client`
 - `aliasProvider()`: function to generate alternate acceptable spellings
 - `regionFilter()`: optional filter to subset data (used for continent modes)
@@ -79,12 +92,12 @@ npm run preview
 
 TopoJSON files are imported dynamically:
 ```typescript
-const topoModule = await import("world-atlas/countries-110m.json?json");
+const topoModule = await import("world-atlas/countries-50m.json");
 const topology = topoModule.default as Topology;
 const collection = topoFeature(topology, topology.objects["countries"]);
 ```
 
-This keeps the initial bundle small. The `?json` suffix tells Vite to handle the import correctly.
+This keeps the initial bundle small. `src/atlas.d.ts` declares the type of each atlas so TypeScript does not infer it from megabytes of JSON.
 
 ## Normalization & Matching
 

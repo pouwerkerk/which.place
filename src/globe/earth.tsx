@@ -1,6 +1,6 @@
 import MapControls from "../components/map-controls";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Globe, { GlobeMethods } from "react-globe.gl";
+import Globe, { type GlobeMethods } from "react-globe.gl";
 import type { PerspectiveCamera } from "three";
 import type { GameRegion, MapProps } from "../types";
 import { afterPaint } from "../utils/after-paint";
