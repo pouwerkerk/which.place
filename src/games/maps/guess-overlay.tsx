@@ -15,6 +15,7 @@ export function AnswerToast({ name }: { name: string }) {
 
 type Props = {
   regions: GameRegion[];
+  collected: GameRegion[];
   all: GameRegion[];
   disabled: boolean;
   loading: boolean;
@@ -26,6 +27,7 @@ type Props = {
 
 export default function GuessOverlay({
   regions,
+  collected,
   all,
   disabled,
   loading,
@@ -44,7 +46,7 @@ export default function GuessOverlay({
   const notice = field.status === "rejected" ? field.notice : "";
   const input = useRef<HTMLInputElement>(null);
   const answers = useMemo(() => indexAnswers(regions), [regions]);
-  // The field clears on every match. Remember only a possible continuation
+  // The field clears on each new match. Remember only a possible continuation
   // so typing "ia" after "Niger" still works, even after the toast expires.
   const previous = useRef<Continuation>(fresh);
 
@@ -94,7 +96,12 @@ export default function GuessOverlay({
       return;
     }
 
-    const { prefix, target, clear } = answers.match(key, previous.current);
+    // Explicit submission still reports a duplicate, even for a prefix.
+    const { prefix, target, clear } = answers.match(
+      key,
+      previous.current,
+      submit ? undefined : collected,
+    );
     previous.current = submit ? fresh : prefix;
     if (submit && !clear) {
       const other = indexAnswers(all).names.get(key);

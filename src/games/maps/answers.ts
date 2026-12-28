@@ -21,7 +21,11 @@ export function indexAnswers(regions: GameRegion[]) {
     }
   }
 
-  function match(key: string, previous: Continuation = fresh) {
+  function match(
+    key: string,
+    previous: Continuation = fresh,
+    collected: readonly GameRegion[] = [],
+  ) {
     const extended = previous.kind === "fresh" ? key : previous.key + key;
     const continuing =
       previous.kind !== "fresh" &&
@@ -34,6 +38,15 @@ export function indexAnswers(regions: GameRegion[]) {
         prefix: prefixes.has(extended) ? previous : fresh,
         clear: false,
       };
+
+    // Score UK immediately. Once it's known, keep the next "Uk" in
+    // the field if it can still become an unanswered place like Ukraine.
+    if (prefixes.has(candidate) && collected.includes(target)) {
+      for (const [name, place] of names) {
+        if (name.startsWith(candidate) && !collected.includes(place))
+          return { prefix: previous, clear: false };
+      }
+    }
 
     let prefix: Continuation = fresh;
     if (prefixes.has(candidate))

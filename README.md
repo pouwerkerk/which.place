@@ -38,7 +38,7 @@ Select **Flags** beside the logo or open `/flags/world/`. Choose World, a contin
 
 ## Maps
 
-- Matching ignores case, accents and punctuation. Exact matches count immediately. Type `Niger` to score it, then continue with `ia` to score Nigeria too. The confirmation shows the map’s spelling, even when you use an alias.
+- Matching ignores case, accents and punctuation. Exact matches count immediately. Type `UK` to score the United Kingdom. You can then type `Ukraine` in full or just finish with `raine`. Type `Niger` to score it, then continue with `ia` to score Nigeria too. The confirmation shows the map’s spelling, even when you use an alias.
 - Open the game picker at the top, choose Timed or Practice, then select a map.
 - Open the three-dot menu and choose **Globe**, **Flat map** or **List** under **Map view**. Switching views keeps the current round, clock, selected place and any text in the answer field. The browser remembers the view when local storage is available.
 - **List** gives each place an alphabetical slot. Type answers in any order. The list scrolls to each new answer and highlights it. Select a blank for clues or use the score arrows to browse the remaining places. Canada’s 10 provinces and 3 territories have a list-only quiz.

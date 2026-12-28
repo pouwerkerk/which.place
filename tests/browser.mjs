@@ -233,6 +233,18 @@ try {
   await guess.fill("France");
   await guess.press("Enter");
   assert.match(await status.innerText(), /outside/);
+  await select("Europe");
+  await guess.pressSequentially("UK");
+  assert.equal(await guess.inputValue(), "");
+  assert.equal(await toast.innerText(), "United Kingdom");
+  assert.equal(await score.textContent(), "1");
+  await guess.pressSequentially("Uk");
+  assert.equal(await guess.inputValue(), "Uk");
+  assert.equal(await score.textContent(), "1");
+  await guess.pressSequentially("raine");
+  assert.equal(await guess.inputValue(), "");
+  assert.equal(await toast.innerText(), "Ukraine");
+  assert.equal(await score.textContent(), "2");
   await select("World");
   await guess.pressSequentially("US");
   assert.equal(await toast.innerText(), "United States");

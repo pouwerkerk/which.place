@@ -348,7 +348,23 @@ try {
       country.name,
     );
   }
-  const { names } = indexAnswers(countries);
+  const { names, match } = indexAnswers(countries);
+  const kingdom = names.get("uk");
+  const ukraine = names.get("ukraine");
+  const first = match("uk");
+  assert.equal(first.target.name, "United Kingdom");
+  assert.equal(first.clear, true);
+  assert.equal(match("raine", first.prefix, [kingdom]).target, ukraine);
+  const repeated = match("uk", first.prefix, [kingdom]);
+  assert.equal(repeated.clear, false);
+  assert.equal(repeated.target, undefined);
+  assert.equal(match("ukraine", repeated.prefix, [kingdom]).target, ukraine);
+  // Normal duplicate feedback resumes once both places are known.
+  assert.equal(match("uk", undefined, [kingdom, ukraine]).target, kingdom);
+  assert.equal(
+    indexAnswers([kingdom]).match("uk", undefined, [kingdom]).target,
+    kingdom,
+  );
   assert.equal(names.get("comoros").id, "174");
   assert.equal(names.get("kosovo").continent, "Europe");
   assert.ok(names.get("tuvalu").marker);
