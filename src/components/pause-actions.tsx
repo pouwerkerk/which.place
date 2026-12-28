@@ -13,7 +13,7 @@ export default function PauseActions({ giveUp, resume }: Props) {
         Give up
       </button>
       <button className="primary" aria-label="Resume round" onClick={resume}>
-        <Play size={16} />
+        <Play size={16} fill="currentColor" aria-hidden="true" />
         <span>
           Resume<span> round</span>
         </span>
