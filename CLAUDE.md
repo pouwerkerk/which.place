@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-which.place is a geography memory game with map quizzes on a 3D globe or flat map and flag quizzes. Players name regions (US states, world countries, or countries by continent) or identify flags, timed or in practice.
+Which Place is a geography memory game. Players name places on a globe, a flat map or an alphabetical list, or identify flags. Canada’s provinces and territories use the list and flag quizzes. See [Contributing](CONTRIBUTING.md) for setup and verification.
 
 ## Development Commands
 
@@ -41,7 +41,7 @@ When updating SVGO, check whether the overrides can be removed and rerun
 ### Core Technologies
 - **Astro** with static output generates one HTML page per game
 - **React 19** with TypeScript in strict mode for the games, mounted as `client:only` islands
-- **Vite** (through Astro) for bundling; `vite.config.ts` serves only the offline build and data tests
+- **Vite** for bundling. Astro imports the shared game data and plugins from `vite.config.ts`. The offline build and data tests use its default export.
 - **Tailwind CSS** through `@tailwindcss/vite`
 - **react-globe.gl** (Three.js wrapper) for the globe and **OpenLayers** for the flat map
 - **TopoJSON** data from **world-atlas** and **us-atlas**
