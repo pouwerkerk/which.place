@@ -1,6 +1,7 @@
 // Open the single-file edition from disk. Run `npm run offline` first.
 import assert from "node:assert/strict";
 import { checkCredits } from "./credits.ts";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
@@ -42,6 +43,11 @@ try {
   const fragment = () => new URL(page.url()).hash;
 
   await page.goto(file);
+  assert.equal(
+    await page.locator('link[rel="icon"]').getAttribute("href"),
+    "data:image/svg+xml;base64," +
+      (await readFile("public/favicon.svg", "base64")),
+  );
   await guess.waitFor();
   await checkCredits(page);
   await guess.fill("Texas");

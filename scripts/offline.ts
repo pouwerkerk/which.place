@@ -40,6 +40,7 @@ for (const file of files.sort()) {
 
 const escapeText = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+const icon = await readFile("public/favicon.svg", "base64");
 const license = escapeText(await readFile("LICENSE", "utf8"));
 const notices = escapeText(await thirdPartyNotices(output));
 await mkdir("dist", { recursive: true });
@@ -50,6 +51,7 @@ await writeFile(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0,interactive-widget=resizes-content">
 <title>which.place</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,${icon}">
 <style>${css}</style>
 </head>
 <body><div id="root"></div>
