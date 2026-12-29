@@ -4,6 +4,7 @@ import type { metadata } from "../src/navigation/site.ts";
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import sharp from "sharp";
 import { home, pages, site } from "./expected-pages.ts";
 
 const dist = resolve(process.argv[2] ?? "dist");
@@ -34,10 +35,35 @@ assert.match(
   /^Sitemap: https:\/\/which\.place\/sitemap\.xml$/m,
 );
 
+function checkIcons(html: string) {
+  assert.match(html, /<link rel="icon"[^>]*href="\/favicon\.svg"/);
+  assert.match(html, /<link rel="icon"[^>]*href="\/favicon\.ico"/);
+  assert.equal(
+    attribute(html, 'link rel="apple-touch-icon"', "href"),
+    "/apple-touch-icon.png",
+  );
+}
+await exists("favicon.svg");
+const touch = await sharp(join(dist, "apple-touch-icon.png")).metadata();
+assert.deepEqual([touch.width, touch.height, touch.hasAlpha], [180, 180, false]);
+
+// Check that each ICO directory entry points to a PNG of the advertised size.
+const ico = await readFile(join(dist, "favicon.ico"));
+assert.deepEqual([...ico.subarray(0, 6)], [0, 0, 1, 0, 3, 0]);
+for (const [i, size] of [16, 32, 48].entries()) {
+  const entry = 6 + i * 16;
+  const length = ico.readUInt32LE(entry + 8);
+  const start = ico.readUInt32LE(entry + 12);
+  const image = await sharp(ico.subarray(start, start + length)).metadata();
+  assert.deepEqual([ico[entry], ico[entry + 1]], [size, size]);
+  assert.deepEqual([image.format, image.width, image.height], ["png", size, size]);
+}
+
 const titles = new Set<string>();
 const descriptions = new Set<string>();
 for (const page of [home, ...pages]) {
   const html = await read(page.path + "index.html");
+  checkIcons(html);
   const url = site + page.path;
   assert.match(html, /^<!DOCTYPE html><html lang="en">/, page.path);
 
@@ -171,6 +197,7 @@ assert.match(
 );
 
 const missing = await read("404.html");
+checkIcons(missing);
 assert.match(missing, /<meta name="robots" content="noindex">/);
 assert.ok(!missing.includes('rel="canonical"'));
 assert.match(missing, /<h1[^>]*>Page not found<\/h1>/);
