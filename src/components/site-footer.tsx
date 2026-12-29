@@ -16,6 +16,8 @@ export default function SiteFooter({
   const privacy = useRef<HTMLDialogElement>(null);
   const about = useRef<HTMLDialogElement>(null);
   const page = describe(route);
+  const retention =
+    "Reports expire after one month. PostHog deletes them in monthly batches.";
   const hostingNotice = location.hostname === "which.place" && (
     <p>
       GitHub Pages logs your IP address for security even when reports are off.
@@ -129,8 +131,7 @@ export default function SiteFooter({
                   each day.
                 </p>
                 <p>
-                  Once a month, PostHog deletes reports older than one month.
-                  Some may stay up to about a month longer.
+                  {retention} Backups can last longer.
                 </p>
                 {hostingNotice}
               </div>
@@ -147,10 +148,11 @@ export default function SiteFooter({
                 </p>
                 <p>
                   <strong>How long we keep it</strong> PostHog processes reports
-                  for which.place in the US and links them with an ID that
-                  changes daily. Our retention period is one month. PostHog
-                  deletes older reports once a month, so some may stay up to
-                  about a month longer.
+                  in the US and links them with an ID that changes daily.
+                </p>
+                <p>
+                  {retention} Some reports can stay for about two more months.
+                  Backup copies can last about two weeks after deletion.
                 </p>
                 {hostingNotice}
                 {localData}

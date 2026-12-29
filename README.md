@@ -64,6 +64,8 @@ Development, debug mode, the standalone offline build and other origins hide the
 
 The switch controls reports from the game to PostHog. [GitHub Pages logs visitors’ IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) when it serves which.place. The game cannot turn off that logging. If you change hosts or add a proxy, review the hosting notice in `src/components/site-footer.tsx` before changing DNS.
 
+The which.place PostHog project uses a one-month retention period. [PostHog deletes expired reports in monthly batches](https://posthog.com/docs/privacy/data-storage#when-expired-events-are-deleted). Some reports can remain for about two extra months, and event backups can last about two weeks after deletion. If you change the retention setting, update the Privacy dialog and its checks in `tests/analytics.mjs`.
+
 ### Configure a deployment
 
 1. In a dedicated PostHog project, open **Settings → Project → Web analytics**, enable [cookieless tracking](https://posthog.com/tutorials/cookieless-tracking) and save. This setting affects all apps in the project. Without it, PostHog [drops these events](https://posthog.com/docs/data/ingestion-warnings) even if they appear in the live stream. Review access and retention before enabling analytics.
