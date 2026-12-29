@@ -64,7 +64,7 @@ export async function checkFlags(browser: Browser, url: string) {
       .evaluateAll((items) =>
         items.map((item) => getComputedStyle(item).backgroundColor),
       );
-  const mint = "rgb(145, 245, 213)";
+  const green = "rgb(132, 237, 170)";
   const red = "rgb(255, 151, 139)";
   const choose = async (name: string, practice = false) => {
     await click("Choose flag set");
@@ -144,7 +144,7 @@ export async function checkFlags(browser: Browser, url: string) {
   assert.notEqual(await prompt.textContent(), deferred);
   assert.equal(await page.locator(".flag-grid :disabled").count(), 0);
   assert.equal(await progress.getAttribute("aria-valuenow"), "1");
-  assert.deepEqual(await segments(), [mint]);
+  assert.deepEqual(await segments(), [green]);
   assert.equal(
     await page.locator(".flag-stats [aria-label='1 in a row']").count(),
     1,
@@ -157,7 +157,7 @@ export async function checkFlags(browser: Browser, url: string) {
   await click("Resume round");
   await choices.nth(((await answerIndex()) + 1) % 6).click();
   await page.locator(".flag-grid .wrong").waitFor();
-  assert.deepEqual(await segments(), [mint, red]);
+  assert.deepEqual(await segments(), [green, red]);
   assert.equal(
     await progress.getAttribute("aria-valuetext"),
     "2 of 13 attempted, 1 correct, 1 wrong",
@@ -181,7 +181,7 @@ export async function checkFlags(browser: Browser, url: string) {
   await click("Give up");
   await click("Finish");
   await page.locator(".flag-end").waitFor();
-  assert.deepEqual(await segments(), [mint, red]);
+  assert.deepEqual(await segments(), [green, red]);
   await page.getByRole("list", { name: "Review answers" }).waitFor();
   await checkFade(page, ".flag-review");
   const [first] = await scores();
@@ -247,7 +247,7 @@ export async function checkFlags(browser: Browser, url: string) {
   }
   await page.locator(".flag-end").waitFor();
   assert.equal(await page.locator(".flag-review li").count(), 13);
-  assert.deepEqual(await segments(), [red, ...Array(12).fill(mint)]);
+  assert.deepEqual(await segments(), [red, ...Array(12).fill(green)]);
   const [second] = await scores();
   assert.equal(second.modeId, "flags-CA-type");
   assert.equal(second.found, 12);

@@ -144,7 +144,7 @@ export default function FlagQuestion({
       )}
       <div className="flag-footer" data-instant={!feedback && instant}>
         {notice && <FlagToast notice={notice} match={match} />}
-        <span role="status" className={answer?.kind === "correct" ? "hit" : ""}>
+        <span role="status" data-kind={feedback?.kind}>
           {skipping && "Saved for later"}
           {answer && (
             <>

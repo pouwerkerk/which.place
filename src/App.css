@@ -39,7 +39,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 32px;
-  color: var(--mint);
+  color: var(--accent);
   font-weight: 700;
   border-radius: 16px;
 }
@@ -108,7 +108,7 @@ button:hover:enabled,
   background-color: #a6d2ff18;
 }
 :focus-visible {
-  outline: 2px solid var(--mint);
+  outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
 svg {
@@ -119,7 +119,8 @@ svg {
 .zoom-controls,
 .place-actions,
 .progress-header {
-  background: #102137cc;
+  /* Keep yellow icons legible even over bright terrain on hover. */
+  background: #102137d6;
   border: 1px solid var(--line);
   box-shadow:
     inset 0 1px #ffffff05,
@@ -138,11 +139,11 @@ svg {
   font-weight: 750;
 }
 .primary {
-  background: var(--mint);
-  color: #062220;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 .primary:hover:enabled {
-  background: #b9ffe6;
+  background: color-mix(in srgb, var(--accent) 73%, white);
 }
 .secondary {
   background: #c4e4ff13;
@@ -244,7 +245,7 @@ svg {
   margin: 0 4px;
 }
 .zoom-controls button:hover svg {
-  color: var(--mint);
+  color: var(--accent);
 }
 /* Navigation and transport */
 header {
@@ -297,7 +298,7 @@ header dialog {
   font-weight: 550;
 }
 .mode-switch svg:first-child {
-  color: var(--mint);
+  color: var(--accent);
 }
 .mode-switch[aria-expanded="true"] svg:last-child {
   transform: rotate(180deg);
@@ -339,7 +340,7 @@ header dialog {
 .browse-places {
   display: flex;
   align-self: stretch;
-  color: var(--mint);
+  color: var(--accent);
 }
 .browse-places::before {
   content: "";
@@ -387,7 +388,7 @@ header dialog {
   stroke-width: 3;
 }
 .meter circle + circle {
-  stroke: var(--mint);
+  stroke: var(--accent);
   stroke-linecap: round;
   transition: stroke-dashoffset 0.54s var(--ease);
 }
@@ -451,8 +452,8 @@ header dialog {
 .guess-overlay form:focus-within {
   box-shadow:
     0 9px 32px #01091366,
-    0 0 0 4px #95ffe32e,
-    0 0 0 1px #95ffe3;
+    0 0 0 4px color-mix(in srgb, var(--accent) 19%, transparent),
+    0 0 0 1px var(--accent);
 }
 form > svg {
   color: #526473;
@@ -465,7 +466,6 @@ form > svg {
   letter-spacing: -0.02em;
   height: 100%;
   outline: none;
-  caret-color: #027d68;
 }
 #guess::placeholder {
   color: #647382;
@@ -476,11 +476,11 @@ form button {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #103d39;
-  color: #c7ffec;
+  background: var(--on-accent);
+  color: var(--accent);
 }
 form button:hover:enabled {
-  background: #146252;
+  background: #253c53;
 }
 form button svg {
   transition: transform 0.25s var(--ease);
@@ -489,7 +489,7 @@ form button:hover svg {
   transform: translateX(2px);
 }
 form button:focus-visible {
-  outline-color: #103d39;
+  outline-color: var(--on-accent);
 }
 .guess-overlay form[aria-busy="true"] button {
   opacity: 1;
@@ -524,9 +524,9 @@ form button:focus-visible {
   vertical-align: top;
   align-items: center;
   gap: 6px;
-  color: var(--mint);
-  background: #102e37;
-  border: 1px solid #91f5d540;
+  color: var(--correct);
+  background: #102d2a;
+  border: 1px solid color-mix(in srgb, var(--correct) 25%, transparent);
   border-radius: 999px;
   padding: 3px 11px;
   line-height: 1.2;
@@ -553,10 +553,10 @@ form button:focus-visible {
   vertical-align: middle;
 }
 .found {
-  color: var(--mint);
+  color: var(--correct);
 }
 .revealed {
-  color: #d5bafa;
+  color: var(--revealed);
 }
 .place-actions {
   display: inline-flex;
@@ -572,7 +572,7 @@ form button:focus-visible {
   font-size: 13px;
 }
 .place-actions svg {
-  color: var(--mint);
+  color: var(--accent);
 }
 .recap {
   container-type: inline-size;
@@ -736,17 +736,17 @@ summary.button {
   min-height: 44px;
   padding: 8px 12px;
   background-color: #a6d2ff10;
-  color: var(--mint);
+  color: var(--accent);
   font-weight: 700;
 }
 :where(details[open]) > summary.button {
-  background-color: #86f1d21a;
+  background-color: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 summary.button:hover {
-  background-color: #86f1d226;
+  background-color: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 summary.button:active {
-  background-color: #86f1d23d;
+  background-color: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 summary.button::-webkit-details-marker {
   display: none;
@@ -756,7 +756,7 @@ details[open] > summary.button > svg {
 }
 .privacy .panel p strong {
   display: block;
-  color: var(--mint);
+  color: var(--accent);
 }
 .privacy .panel p:last-child {
   margin-bottom: 0;
@@ -768,7 +768,7 @@ details[open] > summary.button > svg {
   margin-top: 0;
 }
 .byline a {
-  color: var(--mint);
+  color: var(--accent);
   font-weight: 650;
 }
 dialog.about {
@@ -803,7 +803,7 @@ dialog.about {
   display: block;
   padding: 6px 0;
   font-weight: 650;
-  color: var(--mint);
+  color: var(--accent);
 }
 .quiz-links a:hover {
   text-decoration: underline;
@@ -820,7 +820,7 @@ dialog.about {
 }
 .credits a,
 .credit-files button {
-  color: var(--mint);
+  color: var(--accent);
   font-weight: 650;
 }
 .credits a:hover,
@@ -900,8 +900,8 @@ dialog.about {
   gap: 14px;
 }
 .maps a[aria-current] {
-  color: var(--mint);
-  background: #86f1d210;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
 }
 .maps a svg:last-child:not(:first-child),
 .region-toggle svg:last-child {
@@ -939,7 +939,7 @@ dialog.about {
   transform: translateX(100%);
 }
 .segments button[aria-pressed="true"] {
-  color: var(--mint);
+  color: var(--accent);
 }
 .options {
   margin-right: var(--edge);
@@ -987,7 +987,7 @@ dialog.about {
 }
 .confirm > svg {
   margin-bottom: 18px;
-  color: var(--mint);
+  color: var(--accent);
 }
 .modal-actions {
   display: flex;
@@ -1018,7 +1018,7 @@ dialog.about {
 }
 .drawer-score span {
   font-variant-numeric: tabular-nums;
-  color: var(--mint);
+  color: var(--accent);
   font-size: 15px;
 }
 .drawer p {
@@ -1060,16 +1060,16 @@ progress::-webkit-progress-bar {
   background: #34485a;
 }
 progress::-webkit-progress-value {
-  background: var(--mint);
+  background: var(--accent);
 }
 progress::-moz-progress-bar {
-  background: var(--mint);
+  background: var(--accent);
 }
 .run-comparison {
   width: 100%;
   padding: 11px 13px;
-  background: #83efd810;
-  color: var(--mint);
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  color: var(--accent);
   text-align: left;
   gap: 12px;
   margin-bottom: 14px;
@@ -1116,7 +1116,7 @@ progress::-moz-progress-bar {
   width: 100%;
   appearance: none;
   background: #07132299;
-  color: var(--mint);
+  color: var(--accent);
   padding: 11px 28px 11px 12px;
   font-size: 13px;
   font-weight: 700;
@@ -1140,7 +1140,7 @@ progress::-moz-progress-bar {
 }
 .history-empty svg,
 .run-info strong {
-  color: var(--mint);
+  color: var(--accent);
 }
 .runs {
   min-height: 100px;
@@ -1180,7 +1180,7 @@ progress::-moz-progress-bar {
 }
 .runs details[open] svg {
   transform: rotate(180deg);
-  color: var(--mint);
+  color: var(--accent);
 }
 .run-info {
   display: grid;
@@ -1566,7 +1566,7 @@ progress::-moz-progress-bar {
   gap: 4px 16px;
 }
 .welcome a {
-  color: var(--mint);
+  color: var(--accent);
   font-weight: 600;
 }
 .welcome a:hover {
@@ -1617,9 +1617,12 @@ progress::-moz-progress-bar {
   margin-left: 20px;
   gap: 7px;
   padding: 10px 14px;
-  color: var(--mint);
-  background: #91f5d510;
+  color: var(--accent);
+  background: #102137de;
   border-radius: 24px;
+}
+.game-link:any-link:hover {
+  background: #1b344c;
 }
 @media (max-width: 990px) {
   .game-link {

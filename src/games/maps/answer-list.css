@@ -44,7 +44,7 @@
   display: flex;
   align-items: center;
   gap: 7px;
-  color: var(--mint);
+  color: var(--accent);
   font-size: 13px;
   font-weight: 750;
   white-space: nowrap;
@@ -124,15 +124,11 @@
   margin-left: auto;
   flex-shrink: 0;
 }
-.answer-rows .found,
 .answer-rows small {
-  color: var(--mint);
-}
-.answer-rows .revealed {
-  color: #d5bafa;
+  color: var(--accent);
 }
 .answer-rows .missed {
-  color: #ff9884;
+  color: var(--incorrect);
 }
 @media (min-width: 1101px) and (pointer: fine) {
   .answer-rows button {
@@ -146,11 +142,11 @@
 }
 .answer-rows [data-selected] button {
   background: #c1e4ff12;
-  box-shadow: inset 3px 0 var(--mint);
+  box-shadow: inset 3px 0 var(--accent);
 }
 .answer-rows [data-new] button {
-  background: #91f5d525;
-  color: var(--mint);
+  background: color-mix(in srgb, var(--correct) 14%, transparent);
+  color: var(--correct);
 }
 @media (max-width: 680px) {
   .app[data-view="list"] > .bottom {
