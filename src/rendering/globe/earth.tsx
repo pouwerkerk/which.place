@@ -2,6 +2,7 @@ import MapControls from "../map-controls";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Globe, { type GlobeMethods } from "react-globe.gl";
 import type { PerspectiveCamera } from "three";
+import { regionColors } from "../region-colors";
 import type { GameRegion, MapProps } from "../../types";
 import { afterPaint } from "../after-paint";
 import { mapGestures } from "../map-gestures";
@@ -170,9 +171,9 @@ function Earth({
 
   function color(item: object) {
     const region = item as GameRegion;
-    if (region === active) return "rgba(255,204,69,0.82)";
-    if (assisted.has(region.id)) return "rgba(194,146,232,0.85)";
-    if (guessed.has(region.id)) return "rgba(9,161,124,0.88)";
+    if (region === active) return regionColors.active;
+    if (assisted.has(region.id)) return regionColors.revealed;
+    if (guessed.has(region.id)) return regionColors.found;
     return "rgba(255,248,203,0.035)";
   }
 

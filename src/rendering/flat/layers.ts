@@ -5,6 +5,7 @@ import MultiPolygon from "ol/geom/MultiPolygon";
 import { fromLonLat } from "ol/proj";
 import { Circle, Fill, Stroke, Style, Text } from "ol/style";
 import { flatGeometry } from "./geometry";
+import { regionColors } from "../region-colors";
 import type { GameRegion } from "../../types";
 
 const format = new GeoJSON({ featureProjection: "EPSG:3857" });
@@ -49,9 +50,9 @@ function gameStyle(color: string, edge: string, zIndex: number, small = false) {
 
 const blank = gameStyle("#fff8cb09", "#fffbe5e3", 0);
 const distant = gameStyle("#fff8cb09", "#fffbe5e3", 0, true);
-const found = gameStyle("#09a17ce0", "#fffbe5", 1);
-const revealed = gameStyle("#c292e8d9", "#fffbe5", 2);
-const highlight = gameStyle("#ffcc45d1", "#fffbe5", 3);
+const found = gameStyle(regionColors.found, "#fffbe5", 1);
+const revealed = gameStyle(regionColors.revealed, "#fffbe5", 2);
+const highlight = gameStyle(regionColors.active, "#fffbe5", 3);
 
 export function gameStyles(
   guessed: Set<string>,

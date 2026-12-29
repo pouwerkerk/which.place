@@ -82,12 +82,12 @@
   padding-left: 20px;
 }
 .flag-stats svg {
-  color: var(--mint);
+  color: var(--correct);
   margin-right: 2px;
 }
 .flag-stats span + span svg {
-  color: #ffbb68;
-  fill: #ffad4726;
+  color: var(--accent);
+  fill: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 .flag-progress {
   display: grid;
@@ -98,10 +98,10 @@
   background: #283f54;
 }
 .flag-progress .right {
-  background: var(--mint);
+  background: var(--correct);
 }
 .flag-progress .wrong {
-  background: #ff978b;
+  background: var(--incorrect);
 }
 .flag-prompt {
   text-align: center;
@@ -113,7 +113,7 @@
   justify-content: center;
   align-items: center;
   text-transform: uppercase;
-  color: var(--mint);
+  color: var(--accent);
   font-size: 12px;
   letter-spacing: 0.2em;
   font-weight: 800;
@@ -123,7 +123,11 @@
   content: "";
   width: 36px;
   height: 1px;
-  background: linear-gradient(to right, transparent, #91f5d584);
+  background: linear-gradient(
+    to right,
+    transparent,
+    color-mix(in srgb, var(--accent) 52%, transparent)
+  );
 }
 .flag-label::after {
   transform: rotate(180deg);
@@ -222,10 +226,10 @@
 @media (hover: hover) {
   .flag-grid button:enabled:hover {
     transform: translateY(-3px);
-    border-color: var(--mint);
+    border-color: var(--accent);
     box-shadow:
       0 6px 22px #02091155,
-      inset 0 0 26px #8cfde113;
+      inset 0 0 26px color-mix(in srgb, var(--accent) 8%, transparent);
   }
 }
 .flag-grid button:disabled {
@@ -233,14 +237,14 @@
 }
 .flag-grid :is(.right, .wrong):disabled {
   opacity: 1;
-  color: var(--mint);
+  color: var(--correct);
   border-color: currentColor;
   box-shadow:
     inset 0 0 0 1px currentColor,
-    inset 0 0 55px #68ecd51c;
+    inset 0 0 55px color-mix(in srgb, currentColor 11%, transparent);
 }
 .flag-grid .wrong:disabled {
-  color: #ff978b;
+  color: var(--incorrect);
 }
 .advance-setting {
   display: grid;
@@ -262,7 +266,7 @@
 .advance-setting select {
   appearance: none;
   background: #07132299;
-  color: var(--mint);
+  color: var(--accent);
   padding: 10px 32px 10px 12px;
   border-radius: 12px;
   font-size: 13px;
@@ -274,7 +278,7 @@
   top: 50%;
   translate: 0 -50%;
   pointer-events: none;
-  color: var(--mint);
+  color: var(--accent);
 }
 /* Reserve a feedback slot so the next Skip stays put during rapid play. */
 .flag-footer[data-instant="true"] {
@@ -293,18 +297,18 @@
   align-items: center;
   gap: 10px;
   border-radius: 16px;
-  color: var(--mint);
-  border: 1px solid #91f5d540;
+  color: var(--correct);
+  border: 1px solid color-mix(in srgb, var(--correct) 25%, transparent);
   box-shadow: 0 6px 20px #02091340;
-  background: #102e37;
+  background: #102d2a;
   font-size: 14px;
   font-weight: 700;
   animation: ack 0.22s var(--ease);
 }
 .flag-toast[data-kind="wrong"] {
   background: #322734;
-  border-color: #ffb48052;
-  color: #ffc198;
+  border-color: color-mix(in srgb, var(--incorrect) 32%, transparent);
+  color: var(--incorrect);
 }
 .flag-toast[data-kind="skip"] {
   background: #132b41;
@@ -367,10 +371,13 @@
 .flag-footer span {
   font-size: 15px;
   font-weight: 700;
-  color: #ffca8f;
+  color: var(--incorrect);
 }
-.flag-footer .hit {
-  color: var(--mint);
+.flag-footer span[data-kind="skip"] {
+  color: var(--muted);
+}
+.flag-footer span[data-kind="correct"] {
+  color: var(--correct);
 }
 .flag-footer button {
   flex: none;
@@ -386,9 +393,10 @@
   border-radius: 50%;
   background: conic-gradient(
     currentColor calc(var(--left) * 1turn),
-    #06222029 0
+    color-mix(in srgb, var(--on-accent) 16%, transparent) 0
   );
-  box-shadow: inset 0 0 0 1px #06222033;
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--on-accent) 20%, transparent);
 }
 .flag-footer .skip {
   height: 44px;
@@ -414,7 +422,7 @@
   border: 1px solid #accbe348;
 }
 .flag-form:focus-within {
-  border-color: var(--mint);
+  border-color: var(--accent);
 }
 .flag-form input {
   flex: 1;
@@ -463,10 +471,10 @@
 .flag-review svg,
 .flag-review small {
   margin-left: auto;
-  color: var(--mint);
+  color: var(--correct);
 }
 .flag-review svg[aria-label="Missed"] {
-  color: #ffa193;
+  color: var(--incorrect);
 }
 .flag-review small {
   color: var(--muted);
@@ -614,9 +622,9 @@
   white-space: nowrap;
 }
 .flag-toolbar .hard-toggle[aria-pressed="true"] {
-  color: #ffcd85;
-  border-color: #ffbb68aa;
-  background: #ffbb681a;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 @media (max-width: 620px) {
   .flag-toolbar .hard-toggle {

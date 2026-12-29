@@ -35,7 +35,7 @@ export default function AnalyticsSetting() {
         Usage analytics
         <input
           type="checkbox"
-          className="size-4 accent-[var(--mint)]"
+          className="size-4 accent-[var(--accent)]"
           aria-describedby={message ? `${info} ${info}-status` : info}
           disabled={!!sharingBlockedBy || preference === "unreadable"}
           checked={preference === "on"}

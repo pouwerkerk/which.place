@@ -24,7 +24,12 @@
     sans-serif;
   background: #060e1a;
   color: #f5f7f8;
-  --mint: #91f5d5;
+  /* Yellow sampled from the PLACE row of the split-flap logo. */
+  --accent: #fcc300;
+  --on-accent: #0b192b;
+  --correct: #84edaa;
+  --incorrect: #ff978b;
+  --revealed: #d5bafa;
   --muted: #aabdd1;
   --line: #c1e4ff26;
   --ease: cubic-bezier(0.18, 0.82, 0.22, 1);
