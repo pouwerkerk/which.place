@@ -28,11 +28,16 @@ npm run test:analytics
 npm run test:offline
 ```
 
+Astro loads SVGO as an ES module. The npm overrides for SVGO 4.1.0 pin its
+CSS selector dependencies to patched major versions outside its declared ranges.
+When updating SVGO, check whether the overrides can be removed and rerun
+`npm audit`, the browser tests and the offline tests.
+
 ## Architecture
 
 ### Core Technologies
 - **Astro** with static output generates one HTML page per game
-- **React 18** with TypeScript in strict mode for the games, mounted as `client:only` islands
+- **React 19** with TypeScript in strict mode for the games, mounted as `client:only` islands
 - **Vite** (through Astro) for bundling; `vite.config.ts` serves only the offline build and data tests
 - **Tailwind CSS** through `@tailwindcss/vite`
 - **react-globe.gl** (Three.js wrapper) for the globe and **OpenLayers** for the flat map

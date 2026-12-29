@@ -1,4 +1,4 @@
-// Reviewed against Hata 1.37.0. Each stroke follows a line of type in a
+// Reviewed against Hata 1.40.0. Each stroke follows a line of type in a
 // 400-unit-wide flag at its native aspect ratio. Each entry gives the width, path,
 // background and lettering colors. Empty lists use the original design.
 const ring = (x, y, r) =>

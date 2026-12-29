@@ -56,7 +56,7 @@ export function AdvanceCountdown({
 }: {
   advanceMs: number;
   advance: () => void;
-  timeLeft: React.MutableRefObject<number>;
+  timeLeft: React.RefObject<number>;
 }) {
   const [remaining, setRemaining] = useState(() => timeLeft.current);
 

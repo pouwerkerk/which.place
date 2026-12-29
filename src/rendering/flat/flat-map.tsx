@@ -39,8 +39,8 @@ function FlatMap({
   onReveal,
 }: MapProps) {
   const container = useRef<HTMLDivElement>(null);
-  const map = useRef<Map>();
-  const terrain = useRef<ReturnType<typeof surface>>();
+  const map = useRef<Map>(undefined);
+  const terrain = useRef<ReturnType<typeof surface>>(undefined);
   const [error, setError] = useState(false);
   const [places] = useState(
     () =>
@@ -51,7 +51,7 @@ function FlatMap({
         updateWhileAnimating: true,
       }),
   );
-  const zoomTarget = useRef<number>();
+  const zoomTarget = useRef<number>(undefined);
 
   useEffect(() => {
     const instance = new Map({
