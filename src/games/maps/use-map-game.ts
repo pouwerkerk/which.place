@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRoundAnalytics } from "../../analytics/analytics";
 import { useRound } from "../shared/use-round";
-import { afterPaint } from "../../rendering/after-paint";
 import type { GameProps } from "../../navigation/shell";
 import { flagRoutes, readSettings, type MapRoute } from "../../navigation/site";
 import { useGameDialog } from "../../navigation/use-game-dialog";
@@ -12,11 +11,8 @@ import {
   transitionProgress,
   summarizeProgress,
 } from "./progress";
+import { useMapSelection, type Selection } from "./use-map-selection";
 import { useMapView } from "./use-map-view";
-
-type Selection = { mode: GameMode; practice: boolean };
-type Load =
-  { status: "idle" } | { status: "loading" | "failed"; selection: Selection };
 
 type Confirmation =
   | { action: "finish" | "reset" }
@@ -27,19 +23,12 @@ export type MapGameProps = GameProps & { route: MapRoute };
 export function useMapGame(props: MapGameProps) {
   const { route, navigate, share, history, debug } = props;
   const [shared] = useState(readSettings);
-  const [mode, setMode] = useState(route.mode);
-  const [load, setLoad] = useState<Load>({
-    status: "loading",
-    selection: { mode, practice: shared.practice },
-  });
-  const requested = load.status === "loading" ? load.selection : null;
-  const failed = load.status === "failed" ? load.selection : null;
-  const [all, setAll] = useState<GameRegion[]>([]);
+  const map = useMapSelection(props, shared.practice, reset);
+  const { mode, practice, all, regions: gameRegions } = map;
   const [subset, setSubset] = useState<GameRegion[] | null>(null);
   const [progress, setProgress] = useState(initialProgress);
   const { guessed, assisted, focus, feedback } = progress;
   const success = feedback.kind === "correct";
-  const [practice, setPractice] = useState(shared.practice);
   const [round, setRound] = useState(0);
 
   useEffect(() => {
@@ -52,11 +41,6 @@ export function useMapGame(props: MapGameProps) {
     return () => window.clearTimeout(timer);
   }, [success, feedback]);
 
-  const gameRegions = useMemo(
-    () =>
-      mode.continent ? all.filter((r) => mode.continent === r.continent) : all,
-    [all, mode],
-  );
   const regions = subset ?? gameRegions;
   const summary = useMemo(
     () => summarizeProgress(regions, guessed, assisted),
@@ -69,7 +53,7 @@ export function useMapGame(props: MapGameProps) {
     mode.listOnly,
   );
   const { view } = renderer;
-  const loading = !!requested || drawingRegions;
+  const loading = map.loading || drawingRegions;
   const analytics = useRoundAnalytics(
     round,
     {
@@ -114,45 +98,14 @@ export function useMapGame(props: MapGameProps) {
     },
     pause,
   );
-  const reset = useCallback(
-    (retry: GameRegion[] | null = null) => {
-      setSubset(retry);
-      setProgress(initialProgress());
-      close();
-      resetPhase();
-      setRound((n) => n + 1);
-    },
-    [resetPhase, close],
-  );
 
-  useEffect(() => {
-    if (!requested) return;
-    let cancelled = false;
-    const cancel = afterPaint(async () => {
-      try {
-        // Continent modes share the same atlas and polygon identities.
-        const data =
-          all.length && requested.mode.loadData === mode.loadData
-            ? all
-            : (await requested.mode.loadData()).sort((a, b) =>
-                a.name.localeCompare(b.name),
-              );
-        if (cancelled) return;
-        setAll(data);
-        setMode(requested.mode);
-        setPractice(requested.practice);
-        reset();
-        setLoad({ status: "idle" });
-      } catch {
-        if (cancelled) return;
-        setLoad({ status: "failed", selection: requested });
-      }
-    });
-    return () => {
-      cancelled = true;
-      cancel();
-    };
-  }, [requested, reset, all, mode]);
+  function reset(retry: GameRegion[] | null = null) {
+    setSubset(retry);
+    setProgress(initialProgress());
+    close();
+    resetPhase();
+    setRound((n) => n + 1);
+  }
 
   function finish(final = progress, completed = false) {
     finishRound({
@@ -196,22 +149,12 @@ export function useMapGame(props: MapGameProps) {
   function switchTo(next: Selection | "flags") {
     if (next === "flags") return navigate(flagRoutes[0]);
     pause();
-    setLoad({ status: "loading", selection: next });
+    map.select(next);
   }
   function choose(next: Selection | "flags") {
     if (active) ask({ action: "switch", next });
     else switchTo(next);
   }
-  // The address follows the map once it has loaded.
-  useEffect(() => {
-    if (mode !== route.mode) navigate({ game: "maps", mode });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
-  useEffect(() => {
-    if (route.mode !== (requested?.mode ?? mode))
-      setLoad({ status: "loading", selection: { mode: route.mode, practice } });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route.mode]);
   useEffect(
     () =>
       share({
@@ -232,7 +175,7 @@ export function useMapGame(props: MapGameProps) {
   }
   function retryMissed() {
     analytics.retry();
-    setPractice(true);
+    map.startPractice();
     reset(summary.missed);
   }
   function toggleRegion(region: GameRegion) {
@@ -250,21 +193,12 @@ export function useMapGame(props: MapGameProps) {
     phase,
     toggleClock,
     resultRun,
-    selected: requested?.mode ?? mode,
+    selected: map.selected,
     change: (mode: GameMode, practice: boolean) => choose({ mode, practice }),
     chooseFlags: () => choose("flags"),
     requestReset: () => (active ? ask({ action: "reset" }) : reset()),
     requestFinish,
-    failure:
-      failed && !loading
-        ? {
-            label: failed.mode.label,
-            retry: () => setLoad({ status: "loading", selection: failed }),
-            dismiss: regions.length
-              ? () => setLoad({ status: "idle" })
-              : undefined,
-          }
-        : null,
+    failure: loading ? null : map.failure,
     stage: {
       ...renderer,
       mode,
