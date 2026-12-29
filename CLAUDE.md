@@ -28,6 +28,11 @@ npm run test:analytics
 npm run test:offline
 ```
 
+Astro loads SVGO as an ES module. The npm overrides for SVGO 4.1.0 pin its
+CSS selector dependencies to patched major versions outside its declared ranges.
+When updating SVGO, check whether the overrides can be removed and rerun
+`npm audit`, the browser tests and the offline tests.
+
 ## Architecture
 
 ### Core Technologies
