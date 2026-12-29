@@ -349,6 +349,11 @@ header dialog {
   height: 22px;
   align-self: center;
   background: var(--line);
+  transition: opacity 0.2s;
+}
+.score-button:is(:hover, :focus-visible) + .browse-places::before,
+.browse-places:has(> button:first-child:is(:hover, :focus-visible))::before {
+  opacity: 0;
 }
 .browse-places button {
   box-sizing: content-box;
