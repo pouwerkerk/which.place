@@ -1,7 +1,16 @@
+import { boundsOf } from "./bounds.ts";
+import type { Browser } from "playwright";
 import assert from "node:assert/strict";
-import { zone } from "./expected-pages.mjs";
+import { zone } from "./expected-pages.ts";
 
-export async function checkMapKeyboard(browser, url) {
+declare global {
+  interface Window {
+    preventedPan?: boolean;
+    layerOffsets: number[];
+  }
+}
+
+export async function checkMapKeyboard(browser: Browser, url: string) {
   const page = await browser.newPage({
     timezoneId: zone,
     viewport: { width: 382, height: 580 },
@@ -9,7 +18,8 @@ export async function checkMapKeyboard(browser, url) {
     reducedMotion: "reduce",
   });
   page.setDefaultTimeout(12000);
-  const button = (name) => page.getByRole("button", { name, exact: true });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
   const input = page.locator("#guess:enabled");
   const compact = page.locator("main[data-typing]");
   const policy = () =>
@@ -18,11 +28,11 @@ export async function checkMapKeyboard(browser, url) {
     await page.goto(url + "?view=" + view);
     await input.waitFor();
     assert.ok(await input.evaluate((el) => el !== document.activeElement));
-    assert.match(await policy(), /resizes-visual/);
+    assert.match((await policy())!, /resizes-visual/);
     assert.equal(await input.getAttribute("autocapitalize"), "none");
     assert.doesNotMatch(
-      (await input.getAttribute("placeholder")) +
-        (await input.getAttribute("aria-label")),
+      ((await input.getAttribute("placeholder")) ?? "") +
+        ((await input.getAttribute("aria-label")) ?? ""),
       /name|state|country/i,
     );
     // Safari pans to the old field position on native focus after a tap.
@@ -38,8 +48,8 @@ export async function checkMapKeyboard(browser, url) {
       await page.locator(".ol-viewport canvas").waitFor();
       await page.evaluate(() => {
         // Check the first layout after each change, before the next map draw.
-        const terrain = document.querySelector(".terrain");
-        const borders = document.querySelector(".ol-viewport canvas");
+        const terrain = document.querySelector(".terrain")!;
+        const borders = document.querySelector(".ol-viewport canvas")!;
         window.layerOffsets = [];
         new ResizeObserver(() => {
           const a = terrain.getBoundingClientRect();
@@ -47,7 +57,7 @@ export async function checkMapKeyboard(browser, url) {
           window.layerOffsets.push(
             Math.max(Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom)),
           );
-        }).observe(document.querySelector(".flat-map"));
+        }).observe(document.querySelector(".flat-map")!);
       });
     }
     await input.tap();
@@ -58,21 +68,21 @@ export async function checkMapKeyboard(browser, url) {
         height: { value: 270, configurable: true },
         offsetTop: { value: 200, configurable: true },
       });
-      visualViewport.dispatchEvent(new Event("resize"));
+      visualViewport!.dispatchEvent(new Event("resize"));
     });
     await compact.waitFor();
-    assert.equal((await compact.boundingBox()).y, 200);
-    assert.equal((await compact.boundingBox()).height, 270);
+    assert.equal((await boundsOf(compact)).y, 200);
+    assert.equal((await boundsOf(compact)).height, 270);
     assert.ok(await button("Choose game").isHidden());
     assert.ok(await page.locator(".site-footer").isHidden());
     assert.ok(await button("List").isVisible());
     assert.ok(await button("Round options").isVisible());
     const map = page.locator(view === "flat" ? ".flat-map" : ".globe-wrapper");
-    const bounds = await input.boundingBox();
-    const list = await button("List").boundingBox();
+    const bounds = await boundsOf(input);
+    const list = await boundsOf(button("List"));
     assert.ok(bounds.y > list.y + list.height);
     assert.ok(bounds.y + bounds.height < 200 + 270 / 2);
-    const area = await map.boundingBox();
+    const area = await boundsOf(map);
     assert.ok(area.y + area.height / 2 > bounds.y + bounds.height);
     assert.ok(area.y + area.height >= 470);
     // Browse without dismissing the keyboard, scoring or starting the clock.
@@ -101,7 +111,7 @@ export async function checkMapKeyboard(browser, url) {
     assert.equal(await input.inputValue(), "Ne");
     const toast = page.locator(".guess-overlay .answer-toast");
     assert.equal(await toast.innerText(), "Washington");
-    const confirmation = await toast.boundingBox();
+    const confirmation = await boundsOf(toast);
     assert.ok(confirmation.y + confirmation.height <= 470);
 
     // Change only the visual height while the same field stays focused.
@@ -111,13 +121,13 @@ export async function checkMapKeyboard(browser, url) {
           value,
           configurable: true,
         });
-        visualViewport.dispatchEvent(new Event("resize"));
+        visualViewport!.dispatchEvent(new Event("resize"));
       }, height);
       await page.waitForFunction(
-        (h) => document.querySelector("main").offsetHeight === h,
+        (h) => document.querySelector("main")!.offsetHeight === h,
         height,
       );
-      const field = await input.boundingBox();
+      const field = await boundsOf(input);
       const middle = 200 + height / 2;
       assert.ok(
         height < 360 ? field.y + field.height < middle : field.y > middle,
@@ -127,9 +137,9 @@ export async function checkMapKeyboard(browser, url) {
       assert.equal(await input.inputValue(), "Ne");
     }
     await page.evaluate(() => {
-      delete visualViewport.height;
-      delete visualViewport.offsetTop;
-      visualViewport.dispatchEvent(new Event("resize"));
+      Reflect.deleteProperty(visualViewport!, "height");
+      Reflect.deleteProperty(visualViewport!, "offsetTop");
+      visualViewport!.dispatchEvent(new Event("resize"));
     });
     await compact.waitFor({ state: "hidden" });
     assert.ok(await page.locator(".site-footer").isVisible());
@@ -138,7 +148,7 @@ export async function checkMapKeyboard(browser, url) {
     // Browsers that resize the layout viewport with the keyboard.
     await page.setViewportSize({ width: 382, height: 310 });
     await compact.waitFor();
-    assert.ok((await input.boundingBox()).y < 100);
+    assert.ok((await boundsOf(input)).y < 100);
     await button("Round options").tap();
     await compact.waitFor({ state: "hidden" });
     await page.setViewportSize({ width: 382, height: 580 });
@@ -162,13 +172,13 @@ export async function checkMapKeyboard(browser, url) {
   await page.setViewportSize({ width: 382, height: 311 });
   await compact.waitFor();
   const locate = button("Locate a missing place");
-  const action = await locate.boundingBox();
-  const score = await button("List").boundingBox();
+  const action = await boundsOf(locate);
+  const score = await boundsOf(button("List"));
   assert.ok(action.x > score.x + score.width);
   assert.ok(
-    action.x + action.width < (await button("Round options").boundingBox()).x,
+    action.x + action.width < (await boundsOf(button("Round options"))).x,
   );
-  assert.ok(action.y + action.height < (await input.boundingBox()).y);
+  assert.ok(action.y + action.height < (await boundsOf(input)).y);
   await locate.tap();
   await button("First letter").tap();
   await compact.waitFor();
@@ -177,6 +187,6 @@ export async function checkMapKeyboard(browser, url) {
   await page.setViewportSize({ width: 382, height: 580 });
   await button("Play flags").tap();
   await page.locator(".flag-grid").waitFor();
-  assert.match(await policy(), /resizes-content/);
+  assert.match((await policy())!, /resizes-content/);
   await page.close();
 }

@@ -1,3 +1,4 @@
+import type { Rolldown } from "vite";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -5,7 +6,10 @@ const noticeFile = /^(licen[cs]e|notice|copyrightnotice)(\.(txt|md))?$/i;
 
 // The game data, fonts and generated styles can be inlined without leaving
 // a JavaScript module in the final chunks. Include their packages explicitly.
-export async function thirdPartyNotices(chunks, extra = []) {
+export async function thirdPartyNotices(
+  chunks: Iterable<Rolldown.OutputChunk | Rolldown.OutputAsset>,
+  extra: string[] = [],
+) {
   const dirs = new Set([
     ...extra,
     "node_modules/@fontsource-variable/fraunces",

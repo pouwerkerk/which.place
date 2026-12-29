@@ -1,21 +1,21 @@
-import { checkFade, waitForFade } from "./scroll-fade.mjs";
+import { savedRuns, historyKey as key } from "./saved-runs.ts";
+import type { Browser } from "playwright";
+import { checkFade, waitForFade } from "./scroll-fade.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { zone } from "./expected-pages.mjs";
+import { zone } from "./expected-pages.ts";
 
-export async function checkHistory(browser, url) {
+export async function checkHistory(browser: Browser, url: string) {
   const page = await browser.newPage({
     timezoneId: zone,
     viewport: { width: 390, height: 844 },
     reducedMotion: "reduce",
   });
   page.setDefaultTimeout(10000);
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const key = "which.place.runs.v1";
-  const saved = () =>
-    page.evaluate((key) => JSON.parse(localStorage.getItem(key)), key);
-  const click = (name) =>
+  const saved = () => savedRuns(page);
+  const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   const guess = page.locator("#guess");
   const finish = async () => {
@@ -42,7 +42,10 @@ export async function checkHistory(browser, url) {
   await click("Give up");
   await click("Cancel");
   assert.ok(await guess.isDisabled());
-  assert.equal(await saved(), null);
+  assert.equal(
+    await page.evaluate((key) => localStorage.getItem(key), key),
+    null,
+  );
   await click("Give up");
   await click("Finish");
   await page.locator(".drawer[open]").waitFor();
@@ -50,7 +53,12 @@ export async function checkHistory(browser, url) {
   await click("Collected");
   await waitForFade(page, ".places", false);
   const [first] = await saved();
-  assert.ok(first.id && first.finishedAt && first.elapsedMs > 0);
+  assert.ok(
+    first.id &&
+      first.finishedAt &&
+      first.elapsedMs !== null &&
+      first.elapsedMs > 0,
+  );
   assert.equal(first.kind, "timed");
   assert.equal(first.found, 1);
   assert.equal(first.bonus, 1);
@@ -84,7 +92,8 @@ export async function checkHistory(browser, url) {
 
   // Complete a timed game without pressing Enter, ending on a shared prefix.
   await page.reload();
-  const atlas = JSON.parse(
+  type State = { id: string; properties: { name: string } };
+  const atlas: { objects: { states: { geometries: State[] } } } = JSON.parse(
     await readFile("node_modules/us-atlas/states-10m.json", "utf8"),
   );
   for (const { id, properties } of atlas.objects.states.geometries) {
@@ -112,12 +121,15 @@ export async function checkHistory(browser, url) {
   assert.deepEqual(await saved(), all);
   await click("Clear history");
   await click("Clear all");
-  assert.equal(await saved(), null);
+  assert.equal(
+    await page.evaluate((key) => localStorage.getItem(key), key),
+    null,
+  );
   assert.equal(
     await page.evaluate(() => localStorage.getItem("which.place.mapView")),
     "flat",
   );
-  assert.match(await page.locator(".score").textContent(), /1\/50/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /1\/50/);
 
   // Mix damaged and duplicate records into a full history.
   await page.evaluate(
@@ -148,7 +160,7 @@ export async function checkHistory(browser, url) {
   await finish();
   const capped = await saved();
   assert.equal(capped.length, 200);
-  assert.equal(capped.at(-1).id, "198");
+  assert.equal(capped.at(-1)?.id, "198");
   assert.equal(new Set(capped.map((r) => r.id)).size, 200);
 
   await page.evaluate((key) => localStorage.setItem(key, "{"), key);

@@ -10,12 +10,15 @@ which.place is a geography memory game with map quizzes on a 3D globe or flat ma
 
 ```bash
 # Install dependencies
-npm install
+npm ci
 
 # Start the Astro development server
 npm run dev
 
-# Type-check (astro check) and build the static site into dist
+# Check tests with TypeScript and the site and scripts with Astro
+npm run check
+
+# Run the checks and build the static site into dist
 npm run build
 
 # Serve the production build locally
@@ -23,7 +26,7 @@ npm run preview
 
 # Tests: data, built HTML, browser, analytics, offline file
 npm test
-npm run test:browser      # builds, then runs tests/pages.mjs and tests/browser.mjs
+npm run test:browser      # builds, then runs tests/pages.ts and tests/browser.ts
 npm run test:analytics
 npm run test:offline
 ```
@@ -50,17 +53,17 @@ When updating SVGO, check whether the overrides can be removed and rerun
 | Games | `src/games/maps/map-game.tsx` and `src/games/flags/flag-game.tsx` compose the screens. The adjacent `use-map-game.ts` and `use-flag-game.ts` hooks coordinate actions and effects. |
 | Shared play | `src/games/shared/` holds the round lifecycle, answer normalization, scoring and run history. `src/components/` holds reusable UI. |
 | Navigation | `src/navigation/shell.tsx` owns browser history, metadata updates and page views. `use-game-dialog.ts` coordinates confirmations for both games. |
-| Rendering | `src/rendering/map-stage.tsx` switches between `globe/` and `flat/`. Keep renderer entry paths in sync with `scripts/preload.mjs`. |
+| Rendering | `src/rendering/map-stage.tsx` switches between `globe/` and `flat/`. Keep renderer entry paths in sync with `scripts/preload.ts`. |
 | Analytics | `src/analytics/` owns event capture, privacy signals and the sharing control. Check changes with `npm run test:analytics`. |
 
 ### Pages and routing
 
 - Astro generates the home page, map and flag routes, 404 page, sitemap and robots file from `src/pages/`. Add games in `src/games/maps/modes.ts` or `src/games/flags/modes.ts`. The slug is the public address. Keep IDs stable because saved runs use them.
 - `metadata()` in `src/navigation/site.ts` supplies titles, descriptions, canonicals, sharing tags and JSON-LD for both `src/layouts/page.astro` and client navigation. Everything imported by Astro at build time must be safe to load without `window`.
-- The home route uses the last map played, then the time zone fallback in `src/navigation/local-map.ts`. Keep home metadata about the site. The welcome disappears when play begins. Browser tests use `zone` in `tests/expected-pages.mjs` to open US States.
+- The home route uses the last map played, then the time zone fallback in `src/navigation/local-map.ts`. Keep home metadata about the site. The welcome disappears when play begins. Browser tests use `zone` in `tests/expected-pages.ts` to open US States.
 - `src/components/intro.astro` shows static content before React mounts. The footer’s About panel keeps the page description and game links in the DOM during play.
-- `src/maps-page.tsx` and `src/flags-page.tsx` each import their own game and lazy-load the other. `tests/pages.mjs` checks that flag pages skip map renderers and map pages skip flag assets.
-- The shell uses `pushState` for new games and `replaceState` for settings. Back, Forward and About links go through the active game before the shell commits a route. `scripts/offline.mjs` bundles `src/offline.tsx` as a single HTML file with hash routing.
+- `src/maps-page.tsx` and `src/flags-page.tsx` each import their own game and lazy-load the other. `tests/pages.ts` checks that flag pages skip map renderers and map pages skip flag assets.
+- The shell uses `pushState` for new games and `replaceState` for settings. Back, Forward and About links go through the active game before the shell commits a route. `scripts/offline.ts` bundles `src/offline.tsx` as a single HTML file with hash routing.
 
 ### Game state
 

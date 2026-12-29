@@ -1,10 +1,10 @@
 // Open the single-file edition from disk. Run `npm run offline` first.
 import assert from "node:assert/strict";
-import { checkCredits } from "./credits.mjs";
+import { checkCredits } from "./credits.ts";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
-import { zone } from "./expected-pages.mjs";
+import { zone } from "./expected-pages.ts";
 
 const file = pathToFileURL(resolve("dist/Which Place.html")).href;
 const browser = await chromium.launch({
@@ -17,23 +17,24 @@ try {
     timezoneId: zone,
   });
   page.setDefaultTimeout(15000);
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   // Everything is in the file. Nothing may be fetched, least of all analytics.
-  const requests = [];
+  const requests: string[] = [];
   page.on("request", (r) => {
     if (!/^(data|blob):/.test(r.url()) && r.url() !== file)
       requests.push(r.url());
   });
   // The home page's welcome repeats a few link names.
-  const link = (name) =>
+  const link = (name: string) =>
     page
       .getByRole("link", { name, exact: true })
       .and(page.locator("a:not(.welcome a)"));
-  const button = (name) => page.getByRole("button", { name, exact: true });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
   const guess = page.locator("#guess:enabled");
   const flags = page.locator(".flag-grid button:enabled");
-  const shown = (name) =>
+  const shown = (name: string) =>
     page
       .locator(".mode-switch strong")
       .getByText(name, { exact: true })
@@ -44,7 +45,7 @@ try {
   await guess.waitFor();
   await checkCredits(page);
   await guess.fill("Texas");
-  assert.match(await page.locator(".score").textContent(), /1\/50/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /1\/50/);
   await button("Round options").click();
   await button("Reset").click();
   await button("Reset round").click();
@@ -82,7 +83,9 @@ try {
   assert.equal(await button("Hard").getAttribute("aria-pressed"), "true");
   await page
     .locator(".flag-grid img")
-    .evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
+    .evaluateAll((images) =>
+      Promise.all(images.map((img) => (img as HTMLImageElement).decode())),
+    );
   await button("Round options").click();
   assert.equal(
     await page.getByRole("checkbox", { name: "Usage analytics" }).count(),

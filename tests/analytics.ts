@@ -1,11 +1,12 @@
+import { savedRuns } from "./saved-runs.ts";
 import assert from "node:assert/strict";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { build } from "astro";
 import { chromium } from "playwright";
-import { home, pages, zone } from "./expected-pages.mjs";
-import { resolveFile } from "./static-server.mjs";
+import { home, pages, zone } from "./expected-pages.ts";
+import { resolveFile } from "./static-server.ts";
 
 // Build with fake settings. Every request, including the site, stays in Playwright.
 const origin = "https://which.place";
@@ -32,8 +33,14 @@ try {
   const page = await context.newPage();
   const userAgent = await page.evaluate(() => navigator.userAgent);
   page.setDefaultTimeout(8000);
-  const events = [];
-  const errors = [];
+  const events: {
+    api_key: string;
+    distinct_id: string;
+    event: string;
+    timestamp: string;
+    properties: Record<string, unknown> & { $pathname?: string };
+  }[] = [];
+  const errors: string[] = [];
   let blocked = false;
   page.on("pageerror", (err) => errors.push(err.message));
   await context.route("**/*", async (route) => {
@@ -59,7 +66,7 @@ try {
     });
   });
 
-  const click = (name) =>
+  const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   const sharing = page.getByRole("checkbox", { name: "Usage analytics" });
   const openPrivacy = async () => {
@@ -105,7 +112,7 @@ try {
     await click("Finish & show answers");
     await click("Finish");
   };
-  const checkEvents = async (...expected) => {
+  const checkEvents = async (...expected: string[]) => {
     await page.waitForLoadState("networkidle");
     assert.deepEqual(
       events.map((e) => e.event),
@@ -171,16 +178,13 @@ try {
       );
     }
   };
-  const latestRun = () =>
-    page.evaluate(
-      () => JSON.parse(localStorage.getItem("which.place.runs.v1"))[0],
-    );
+  const latestRun = async () => (await savedRuns(page))[0];
   const start = "round_started",
     end = "round_finished",
     retry = "retry_requested";
   const guess = page.locator("#guess:enabled");
   // The home page's welcome repeats a few link names.
-  const follow = (name) =>
+  const follow = (name: string) =>
     page
       .getByRole("link", { name, exact: true })
       .and(page.locator("a:not(.welcome a)"))
@@ -268,11 +272,15 @@ try {
   await finish();
   await checkEvents("$pageview", "game_ready", start, end);
   assert.deepEqual(viewed(), ["/maps/us-states/"]);
-  assert.equal(events[1].properties.controls_ms % 100, 0);
+  const controls = events[1].properties.controls_ms;
+  assert.ok(typeof controls === "number");
+  assert.equal(controls % 100, 0);
   assert.equal(events[2].properties.style, "flat");
+  const { elapsedMs } = await latestRun();
+  assert.ok(elapsedMs !== null);
   assert.equal(
     events[3].properties.elapsed_ms,
-    Math.round((await latestRun()).elapsedMs / 1000) * 1000,
+    Math.round(elapsedMs / 1000) * 1000,
   );
 
   events.length = 0;

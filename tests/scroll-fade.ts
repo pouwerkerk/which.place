@@ -1,5 +1,10 @@
+import type { Page } from "playwright";
 // Wait for ResizeObserver and scroll handlers, including after a dialog opens.
-export async function waitForFade(page, selector, visible) {
+export async function waitForFade(
+  page: Page,
+  selector: string,
+  visible: boolean,
+) {
   await page.waitForFunction(
     ({ selector, visible }) => {
       const list = document.querySelector(selector);
@@ -13,7 +18,7 @@ export async function waitForFade(page, selector, visible) {
   );
 }
 
-export async function checkFade(page, selector) {
+export async function checkFade(page: Page, selector: string) {
   const list = page.locator(selector);
   await waitForFade(page, selector, true);
   await list.evaluate((el) => (el.scrollTop = el.scrollHeight));

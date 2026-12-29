@@ -1,0 +1,4 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["../src/atlas.d.ts", "**/*.ts"]
+}

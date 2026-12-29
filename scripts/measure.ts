@@ -1,15 +1,15 @@
 // Measure page loads of a built site in Chrome, cold and warm.
 //
-//   node scripts/measure.mjs --dir dist --pages /,/flags/world/ --out after.csv
-//   node scripts/measure.mjs --url https://which.place --pages /
+//   node scripts/measure.ts --dir dist --pages /,/flags/world/ --out after.csv
+//   node scripts/measure.ts --url https://which.place --pages /
 //
 // Each sample opens a new browser context, loads the page with an empty cache
 // (cold), then loads it again in a second tab of the same context (warm).
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { chromium } from "playwright";
-import { serve } from "../tests/static-server.mjs";
+import { chromium, type BrowserContext } from "playwright";
+import { serve } from "../tests/static-server.ts";
 
 const { values: options } = parseArgs({
   options: {
@@ -32,14 +32,31 @@ const browser = await chromium.launch({
   args: ["--enable-unsafe-swiftshader"],
 });
 
+type Vitals = { lcp: number; cls: number; fcp: number; playable: number };
+declare global {
+  interface Window {
+    vitals: Vitals;
+  }
+}
 function observe() {
-  window.vitals = { lcp: 0, cls: 0, fcp: 0, playable: 0 };
+  const vitals: Vitals = (window.vitals = {
+    lcp: 0,
+    cls: 0,
+    fcp: 0,
+    playable: 0,
+  });
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) vitals.lcp = entry.startTime;
   }).observe({ type: "largest-contentful-paint", buffered: true });
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries())
-      if (!entry.hadRecentInput) vitals.cls += entry.value;
+      if (
+        "hadRecentInput" in entry &&
+        !entry.hadRecentInput &&
+        "value" in entry &&
+        typeof entry.value === "number"
+      )
+        vitals.cls += entry.value;
   }).observe({ type: "layout-shift", buffered: true });
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries())
@@ -53,7 +70,7 @@ function observe() {
   })();
 }
 
-async function load(context, path) {
+async function load(context: BrowserContext, path: string) {
   const page = await context.newPage();
   const client = await context.newCDPSession(page);
   await client.send("Network.enable");
@@ -66,7 +83,7 @@ async function load(context, path) {
     });
     await client.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   }
-  const kinds = new Map();
+  const kinds = new Map<string, string>();
   const bytes = { js: 0, total: 0, requests: 0, cached: 0 };
   client.on("Network.responseReceived", ({ requestId, type, response }) => {
     kinds.set(requestId, type);
@@ -77,19 +94,23 @@ async function load(context, path) {
     bytes.total += encodedDataLength;
     if (kinds.get(requestId) === "Script") bytes.js += encodedDataLength;
   });
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(observe);
   await page.goto(origin + path, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => vitals.playable > 0, null, {
+  await page.waitForFunction(() => window.vitals.playable > 0, null, {
     timeout: 60_000,
   });
   // Transfer totals when the game accepts input, then for the whole page.
   const atPlayable = { ...bytes };
   await page.waitForLoadState("networkidle", { timeout: 60_000 });
   const vitals = await page.evaluate(() => ({
-    ...vitals,
-    ttfb: performance.getEntriesByType("navigation")[0].responseStart,
+    ...window.vitals,
+    ttfb: (
+      performance.getEntriesByType(
+        "navigation",
+      )[0] as PerformanceNavigationTiming
+    ).responseStart,
   }));
   await page.close();
   return {
@@ -108,7 +129,8 @@ async function load(context, path) {
   };
 }
 
-const rows = [];
+type Metrics = Awaited<ReturnType<typeof load>>;
+const rows: (Metrics & { page: string; sample: number; cache: string })[] = [];
 try {
   for (const path of options.pages.split(",")) {
     for (let sample = 1; sample <= Number(options.samples); sample++) {
@@ -135,7 +157,7 @@ try {
   await server?.close();
 }
 
-const columns = Object.keys(rows[0]);
+const columns = Object.keys(rows[0]) as (keyof (typeof rows)[number])[];
 const csv = [
   columns.join(","),
   ...rows.map((row) =>
@@ -148,7 +170,7 @@ const csv = [
 ].join("\n");
 if (options.out) await writeFile(options.out, csv + "\n");
 
-const median = (values) => {
+const median = (values: number[]) => {
   const sorted = values.slice().sort((a, b) => a - b);
   const middle = sorted.length >> 1;
   return sorted.length % 2
@@ -158,9 +180,16 @@ const median = (values) => {
 for (const path of options.pages.split(","))
   for (const cache of ["cold", "warm"]) {
     const group = rows.filter((r) => r.page === path && r.cache === cache);
-    const summary = { page: path, cache, samples: group.length };
-    for (const column of columns.slice(3))
+    const summary: Record<string, string | number> = {
+      page: path,
+      cache,
+      samples: group.length,
+    };
+    for (const column of columns) {
+      if (column === "page" || column === "cache" || column === "sample")
+        continue;
       summary[column] =
         Math.round(median(group.map((r) => r[column])) * 1000) / 1000;
+    }
     console.log(JSON.stringify(summary));
   }

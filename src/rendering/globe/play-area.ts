@@ -109,7 +109,8 @@ export function playArea(regions: GameRegion[]) {
   });
   if (!targets.length) return null;
   const pixels = distances(grid);
-  const distance = ({ lng, lat }: View) => pixels[cell(lng, lat)] / 10;
+  const distance = ({ lng, lat }: Pick<View, "lng" | "lat">) =>
+    pixels[cell(lng, lat)] / 10;
   const margin = ({ altitude }: View) => clamp(altitude * 10, 2, 15);
 
   function rebound(view: View, edge?: View): View | null {

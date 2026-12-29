@@ -1,16 +1,16 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";
-import { lettering } from "./state-lettering.mjs";
+import { lettering, type Stroke } from "./state-lettering.ts";
 
 // Use explicit pixel sizes. Some of the source SVG viewBoxes are 36,000
 // units across, and rendering at the intrinsic size would exhaust memory.
-export async function raster(code, width) {
+export async function raster(code: string, width: number) {
   const svg = await readFile(
     `node_modules/@johnmorrisdotca/hata/dist/svg/${code.toLowerCase()}.svg`,
     "utf8",
   );
   const [, , w, h] = svg
-    .match(/viewBox="([^"]+)"/)[1]
+    .match(/viewBox="([^"]+)"/)![1]
     .split(/\s+/)
     .map(Number);
   const height = Math.round((width * h) / w);
@@ -23,14 +23,14 @@ export async function raster(code, width) {
 
 // Use a single opaque midpoint color for each line, including curved seals.
 // A translucent overlay would leave the original letters readable.
-export function midpoint(background, ink) {
+export function midpoint(background: number, ink: number) {
   const channels = [16, 8, 0].map((shift) =>
     Math.round((((background >> shift) & 255) + ((ink >> shift) & 255)) / 2),
   );
   return `rgb(${channels.join(",")})`;
 }
 
-export async function obscure(code, strokes) {
+export async function obscure(code: string, strokes: Stroke[]) {
   const image = await raster(code, 1200);
   const { width, height } = await image.metadata();
   const paths = strokes.map(
@@ -48,8 +48,8 @@ export async function obscure(code, strokes) {
 
 // A small color grid retains stripe order, unlike a single average color.
 // Only the nearest codes travel to the browser.
-async function neighbors(codes) {
-  const grids = new Map();
+async function neighbors(codes: string[]) {
+  const grids = new Map<string, Buffer>();
   for (const code of codes) {
     const flag = await raster(code, 96);
     grids.set(
@@ -59,13 +59,13 @@ async function neighbors(codes) {
   }
   return Object.fromEntries(
     codes.map((code) => {
-      const target = grids.get(code);
+      const target = grids.get(code)!;
       const distances = codes
         .filter((other) => other !== code)
         .map((other) => ({
           other,
           distance: grids
-            .get(other)
+            .get(other)!
             .reduce((sum, value, i) => sum + Math.abs(value - target[i]), 0),
         }));
       distances.sort((a, b) => a.distance - b.distance);
@@ -76,7 +76,7 @@ async function neighbors(codes) {
 
 // Shared by Astro, the offline Vite build and the data tests. The web
 // build emits separate assets and the offline build inlines the same files.
-export async function prepareHardFlags(countries, states) {
+export async function prepareHardFlags(countries: string[], states: string[]) {
   const directory = ".cache/hard-flags";
   await mkdir(directory, { recursive: true });
   const masked = [];

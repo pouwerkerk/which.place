@@ -1,7 +1,8 @@
+import type { Page } from "playwright";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-export async function checkCredits(page) {
+export async function checkCredits(page: Page) {
   await page.getByRole("button", { name: "About", exact: true }).click();
   const about = page.locator("dialog.about");
   const creator = about.getByRole("link", { name: "Pieter Ouwerkerk" });
@@ -13,11 +14,11 @@ export async function checkCredits(page) {
     name: "Open Database License 1.0",
   });
   await summary.waitFor();
-  assert.equal(await credits.evaluate((el) => el.open), false);
+  assert.equal(await credits.evaluate((el) => el.hasAttribute("open")), false);
   await summary.click();
   await license.waitFor();
 
-  async function save(name, filename) {
+  async function save(name: string, filename: string) {
     const pending = page.waitForEvent("download");
     await credits.getByText(name, { exact: true }).click();
     const download = await pending;
@@ -25,11 +26,11 @@ export async function checkCredits(page) {
     return readFile(await download.path(), "utf8");
   }
 
-  const countries = JSON.parse(
+  const countries: { cca2: string; ccn3: string }[] = JSON.parse(
     await save("Country data (JSON)", "countries.json"),
   );
   assert.equal(countries.length, 249);
-  assert.equal(countries.find((c) => c.cca2 === "XK").ccn3, "XK");
+  assert.equal(countries.find((c) => c.cca2 === "XK")?.ccn3, "XK");
   assert.equal(
     countries.some((c) => c.cca2 === "AQ"),
     false,
@@ -44,7 +45,7 @@ export async function checkCredits(page) {
   );
   await summary.press("Space");
   await license.waitFor({ state: "hidden" });
-  assert.equal(await credits.evaluate((el) => el.open), false);
+  assert.equal(await credits.evaluate((el) => el.hasAttribute("open")), false);
   await page.keyboard.press("Escape");
   await credits.waitFor({ state: "hidden" });
 }
