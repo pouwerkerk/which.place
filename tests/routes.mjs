@@ -183,13 +183,15 @@ export async function checkRoutes(browser, url) {
   await link("Europe").click();
   await at("/maps/europe/?mode=practice", "maps", "Europe");
 
-  // Back and Forward change the game without a reload.
+  // Back and Forward reuse existing entries without reloading the game.
+  const mapEntries = await page.evaluate(() => history.length);
   await page.goBack();
   await at("/maps/africa/?mode=practice", "maps", "Africa");
   await page.goBack();
   await at("/?mode=practice", "maps", "US States");
   await page.goForward();
   await at("/maps/africa/?mode=practice", "maps", "Africa");
+  assert.equal(await page.evaluate(() => history.length), mapEntries);
 
   // Leaving a round in progress asks first, whichever way the player leaves.
   await guess.fill("Kenya");

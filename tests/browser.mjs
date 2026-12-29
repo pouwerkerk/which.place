@@ -1,3 +1,4 @@
+import { checkMapSelection } from "./map-selection.mjs";
 import { checkAnswerList } from "./answer-list.mjs";
 import { chromium } from "playwright";
 import { checkFlags } from "./flags.mjs";
@@ -564,6 +565,7 @@ try {
   assert.match(await fallback.locator(".score").textContent(), /1\/50/);
   await checkAnswerList(browser, url);
   await checkMapKeyboard(browser, url);
+  await checkMapSelection(browser);
   await checkRoutes(browser, url);
   await checkFlags(browser, url);
   await checkHistory(browser, url);
