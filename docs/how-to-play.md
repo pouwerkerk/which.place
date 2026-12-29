@@ -1,0 +1,56 @@
+# How to play Which Place
+
+Pick a quiz and choose **Timed** for a stopwatch or **Practice** to play without a clock. Switch games from the top menu. If you have a round in progress, the game asks before leaving it.
+
+| Region | Name the places | Identify the flags |
+| --- | --- | --- |
+| World | [Map](https://which.place/maps/world/) | [Flags](https://which.place/flags/world/) |
+| Africa | [Map](https://which.place/maps/africa/) | [Flags](https://which.place/flags/africa/) |
+| Asia | [Map](https://which.place/maps/asia/) | [Flags](https://which.place/flags/asia/) |
+| Europe | [Map](https://which.place/maps/europe/) | [Flags](https://which.place/flags/europe/) |
+| North America | [Map](https://which.place/maps/north-america/) | [Flags](https://which.place/flags/north-america/) |
+| South America | [Map](https://which.place/maps/south-america/) | [Flags](https://which.place/flags/south-america/) |
+| Oceania | [Map](https://which.place/maps/oceania/) | [Flags](https://which.place/flags/oceania/) |
+| US states | [Map](https://which.place/maps/us-states/) | [Flags](https://which.place/flags/us-states/) |
+| Canada | [List](https://which.place/maps/canada/) | [Flags](https://which.place/flags/canada/) |
+
+## Maps and lists
+
+Type places in any order. Exact matches count immediately. You can skip accents, punctuation and capitalization. The check mark shows the spelling the game uses.
+
+If a place name starts with another answer, keep typing. For example, typing `Niger` scores Niger. Add `ia` to score Nigeria too. After `UK` scores the United Kingdom, you can type either `raine` or `Ukraine`.
+
+- Open **Round options → Map view** to switch between **Globe**, **Flat map** and **List** without losing progress. Canada uses the list only.
+- Drag to move the map. Pinch, scroll the mouse wheel or use the zoom buttons for detail. The crosshair restores the starting view.
+- In **List**, each answer appears in its alphabetical slot. The list scrolls to your latest answer.
+- Use the arrows beside the score to browse missing places. Select a place or a blank slot for a clue. **First letter** fills an empty answer field. Right-click or Ctrl/Cmd-click a place to go straight to the reveal dialog.
+- Open the score ring to revisit answers. Reveals and bonuses count separately. For example, you can finish US States without naming Washington, DC.
+
+## Flags
+
+**Match** gives you a place name. Pick one of six flags or press 1–6. **Type** shows you a flag. Type the name and press Enter or tap the arrow. US and Canadian quizzes also accept postal abbreviations.
+
+- Correct answers extend your streak. A wrong answer shows the correct flag or name and resets the streak.
+- **Skip** moves a flag to the end without changing your score, attempts or streak. On the last flag, answer or choose **Finish round**.
+- **Round options → Auto-advance** lets you choose what happens after correct answers, mistakes and skips. The default is immediate for correct answers and skips, with three seconds to review mistakes. Tap the countdown or press Enter to advance early.
+- **Hard** hides lettering and dates on US state flags. In World Match it groups similar flags. Retries keep the difficulty.
+
+## Results and retries
+
+Finish the round to review your answers. You can practice missed places without a clock. Flags you never attempted stay out of retries.
+
+**Round options → Run history** compares your score with your previous run and personal best. For perfect timed runs, compare finish times. The game keeps separate records for different flag styles and difficulties.
+
+Your browser stores up to 200 finished runs. Leaving early, resetting or using debug mode skips the history entry. If storage is unavailable, results last only in the current tab. Clearing history keeps your current round and map view.
+
+## Share a quiz
+
+Copy the address bar to share the quiz and settings. Your guesses and scores stay out of the link.
+
+| Setting | Example |
+| --- | --- |
+| Untimed | [Practice Europe](https://which.place/maps/europe/?mode=practice) |
+| Map view for this visit | [Flat map](https://which.place/maps/world/?view=flat) or [alphabetical list](https://which.place/maps/world/?view=list) |
+| Flag style and difficulty | [Type US state names on Hard](https://which.place/flags/us-states/?style=type&difficulty=hard) |
+
+The [home page](https://which.place/) opens the last map in your saved history. Otherwise, it uses your browser’s time zone to pick US States, a continent or World. Use a quiz link above to start in a specific region.
