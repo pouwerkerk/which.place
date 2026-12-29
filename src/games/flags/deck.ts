@@ -3,11 +3,15 @@ import { countryRoster } from "../../loaders/world-countries";
 import type { Place } from "../../types";
 import { lookalikes, masked } from "./hard";
 import type { Scope } from "./modes";
+import oman from "./om.svg?url";
 
 declare const __FLAG_ASPECTS__: Record<string, number>;
 declare const __SUBDIVISIONS__: { id: string; name: string }[];
 const images = import.meta.glob<string>(
-  "/node_modules/@johnmorrisdotca/hata/dist/svg/{??,us-??,ca-??}.svg",
+  [
+    "/node_modules/@johnmorrisdotca/hata/dist/svg/{??,us-??,ca-??}.svg",
+    "!/node_modules/@johnmorrisdotca/hata/dist/svg/om.svg",
+  ],
   { eager: true, query: "?url", import: "default" },
 );
 
@@ -15,9 +19,11 @@ export type Card = Place & { image: string; aspect: number };
 
 function card(id: string, name: string, aliases: string[]): Card {
   const image =
-    images[
-      `/node_modules/@johnmorrisdotca/hata/dist/svg/${id.toLowerCase()}.svg`
-    ];
+    id === "OM"
+      ? oman
+      : images[
+          `/node_modules/@johnmorrisdotca/hata/dist/svg/${id.toLowerCase()}.svg`
+        ];
   return {
     id,
     name,

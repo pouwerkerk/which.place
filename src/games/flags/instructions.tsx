@@ -24,7 +24,15 @@ export default function FlagInstructions() {
         to review your answers and retry missed flags.
       </p>
       <p>
-        Flag artwork from{" "}
+        We drew Oman’s flag using the{" "}
+        <a
+          href="https://www.mjla.gov.om/modules/decrees/download.php?file=1493#page=3"
+          target="_blank"
+          rel="noreferrer"
+        >
+          official specifications
+        </a>
+        . Other flags come from{" "}
         <a
           href="https://github.com/johnmorrisdotca/hata"
           target="_blank"
@@ -32,23 +40,7 @@ export default function FlagInstructions() {
         >
           Hata
         </a>{" "}
-        via Wikimedia Commons.{" "}
-        <a
-          href="https://commons.wikimedia.org/wiki/File:Flag_of_Oman.svg"
-          target="_blank"
-          rel="noreferrer"
-        >
-          Oman
-        </a>{" "}
-        ·{" "}
-        <a
-          href="https://www.oman.om/en/home-footer-level/faq/open-government-licence-oman"
-          target="_blank"
-          rel="noreferrer"
-        >
-          OGL-Om 1.0
-        </a>
-        .
+        and Wikimedia Commons.
       </p>
     </>
   );

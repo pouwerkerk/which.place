@@ -67,7 +67,8 @@ export default function Credits() {
       </p>
       <p>
         Maps and imagery from US Atlas, World Atlas, Natural Earth and NASA.
-        Flag artwork from Hata and Wikimedia Commons.
+        We drew Oman’s flag for Which Place. Other flags come from Hata and
+        Wikimedia Commons.
       </p>
       <div className="credit-files">
         {files.map(({ name, file, templateId }) => {

@@ -38,7 +38,7 @@ const flagCodes = [
   ...subdivisions.map((s) => s.id),
 ];
 const flagAspects = Object.fromEntries(
-  flagCodes.map((id) => [id, flagAspect(id)]),
+  flagCodes.map((id) => [id, id === "OM" ? 7 / 4 : flagAspect(id)]),
 );
 
 // Astro asks for the Vite configuration several times during one build.

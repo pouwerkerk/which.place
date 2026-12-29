@@ -192,6 +192,10 @@ async function checkData() {
     for (const card of pool) {
       assert.equal(names.get(normalize(card.name)), card);
       assert.ok(card.aspect > 0, card.name);
+      if (card.id === "OM") {
+        assert.equal(card.aspect, 7 / 4);
+        assert.equal(card.image, "/src/games/flags/om.svg");
+      }
       // Vite inlines the smallest flags as data URIs.
       const code = card.id.toLowerCase();
       assert.ok(

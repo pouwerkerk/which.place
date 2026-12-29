@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 3500 2000" data-flag="om">
+  <!-- Royal Decree 99/2026, Annex 1. One unit represents one millimetre. -->
+  <path fill="#c2283a" d="M0 0H3500V2000H0Z"/>
+  <path fill="white" d="M1166.67 0H3500V666.67H1166.67Z"/>
+  <path fill="#2b6448" d="M1166.67 1333.33H3500V2000H1166.67Z"/>
+
+  <!-- The white emblem is centred on the hoist, 106.7 mm below the top edge. -->
+  <g transform="translate(583.33 106.7)" fill="white" stroke="#c2283a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <defs>
+      <!-- One sword, from its wrapped grip to the engraved tip of the scabbard. -->
+      <g id="sword">
+        <path d="M-204 3L-200 0L-187 6L-169 38L-181 45L-203 16Z" stroke="none"/>
+        <path d="M-199 12L-182 41M-189 7L-172 38M-201 15L-189 8M-181 44L-167 36M-179 48L-165 40" fill="none"/>
+        <path d="M-184 45L-170 36L-72 170L-118 199Z" stroke="none"/>
+        <path d="M-177 56L-160 46M-169 72L-150 60M-161 89L-140 75M-152 108L-127 92M-145 126L-115 107M-136 146L-103 125M-127 166L-90 142M-120 184L-79 158
+                 M-161 49L-167 79M-150 62L-158 99M-138 77L-148 122M-127 93L-138 141M-113 109L-124 166M-102 126L-110 184M-90 143L-97 178" fill="none" stroke-width="2.5"/>
+        <path d="M-118 197L-75 167L-27 241L-73 267Z" stroke="none"/>
+        <path d="M-115 200L-73 173M-75 259L-33 233M-88 193L-68 184L-45 220L-63 233L-78 242L-103 204Z" fill="none"/>
+        <path d="M-89 207L-77 199L-61 222L-74 230ZM-83 209L-75 224L-68 220L-79 206Z" fill="#c2283a" stroke="none"/>
+        <path d="M-76 258Q65 412 214 509L185 531Q61 441 -69 294Z" stroke="none"/>
+        <path d="M40 402Q104 466 185 523M40 381Q118 450 204 509" fill="none" stroke-width="2.5"/>
+        <path d="M48 399c10 0 0 14 13 12s2 17 15 13s4 19 17 14s4 19 17 14s5 18 18 14s5 17 18 14s5 17 18 14s6 17 19 14s4 11 10 10" fill="none"/>
+        <path d="M181 520L214 504Q238 523 261 538C277 552 259 565 241 558Q208 547 181 520Z" stroke="none"/>
+        <path d="M199 521L214 514L256 544Q265 553 248 552Q221 543 199 521Z" fill="none"/>
+        <path d="M216 523L221 531L228 531L232 539L240 539L244 545" fill="none"/>
+      </g>
+      <g id="belt">
+        <rect x="90" y="235" width="89" height="63" rx="6"/>
+        <path d="M91 249H179M91 284H179M96 242H174M96 291H174" fill="none" stroke-dasharray="2 5"/>
+        <path d="M91 249H179M91 284H179" fill="none"/>
+        <path d="M116 267l8-5 3-6 8 4 8-4 3 6 8 5-8 5-3 6-8-4-8 4-3-6Z"/>
+        <circle cx="135" cy="267" r="4" fill="#c2283a"/>
+        <rect x="57" y="256" width="45" height="21"/>
+        <rect x="65" y="246" width="15" height="41" rx="7"/>
+        <path d="M27 250H69V282H27Z"/>
+        <path d="M84 262H101M84 270H101M44 258H66M44 274H66" fill="none"/>
+        <circle cx="27" cy="271" r="23"/>
+        <circle cx="27" cy="271" r="17" fill="#c2283a"/>
+        <path d="M12 255Q20 266 43 263M10 272Q22 280 44 273M15 283Q25 288 39 282" fill="none" stroke="white"/>
+      </g>
+    </defs>
+    <use xlink:href="#sword"/>
+    <use xlink:href="#sword" transform="scale(-1 1)"/>
+    <!-- Khanjar grip, curved sheath and belt. -->
+    <path d="M-34 162Q-12 144 -12 123V84Q-14 58 -32 66Q-38 52 -17 38L-8 36Q0 20 8 36L17 38Q38 52 32 66Q14 58 12 84V123Q12 144 34 162V272H-34Z"/>
+    <path d="M-22 43H22M-20 44L-16 69M20 44L16 69M-11 83Q0 78 11 83M-11 91Q0 86 11 91M-11 110Q0 106 11 110M-12 119Q0 115 12 119" fill="none"/>
+    <circle cy="58" r="10"/>
+    <circle cy="58" r="5" fill="#c2283a"/>
+    <circle cy="100" r="5"/>
+    <circle cy="134" r="8"/>
+    <path d="M-10 94Q0 90 10 94M-10 106Q0 102 10 106M-10 124H10M-34 200H34M-34 209H34M-34 234H34" fill="none" stroke-width="2"/>
+    <circle cy="161" r="12"/>
+    <circle cy="161" r="6" fill="#c2283a"/>
+    <circle cx="-22" cy="164" r="4"/>
+    <circle cx="22" cy="164" r="4"/>
+    <path d="M-34 178H34M-34 197H34M-34 212H34M-34 231H34M-34 242H34" fill="none"/>
+    <path d="M-29 188q5-9 10 0t10 0t10 0t10 0t10 0t9 0M-29 222q5-9 10 0t10 0t10 0t10 0t10 0" fill="none"/>
+    <path d="M-34 252H34L35 316Q32 368 -22 381Q-69 392 -139 352L-146 336L-135 325Q-80 328 -34 317Z"/>
+    <path d="M-34 316L-10 328M35 299Q-3 328 -56 341L-60 324M-53 323L-57 382M-81 326L-85 373M-116 326L-123 361M-129 327L-135 354M-11 330L-11 378" fill="none"/>
+    <path d="M-137 330L-128 339L-142 345M-138 332L-135 346L-127 347M-105 342L-106 349M-98 344L-99 353M-72 344L-73 357M-65 343L-66 355M-34 260H34M-34 268H34M-34 276H34M-34 284H34" fill="none" stroke-width="2"/>
+    <use xlink:href="#belt"/>
+    <use xlink:href="#belt" transform="scale(-1 1)"/>
+  </g>
+</svg>
