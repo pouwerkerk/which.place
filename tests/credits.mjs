@@ -3,7 +3,11 @@ import { readFile } from "node:fs/promises";
 
 export async function checkCredits(page) {
   await page.getByRole("button", { name: "About", exact: true }).click();
-  const credits = page.locator("dialog.about details");
+  const about = page.locator("dialog.about");
+  const creator = about.getByRole("link", { name: "Pieter Ouwerkerk" });
+  assert.equal(await creator.getAttribute("href"), "https://pieter.is");
+  assert.equal(await creator.getAttribute("target"), "_blank");
+  const credits = about.locator("details");
   const summary = credits.locator("summary", { hasText: "Credits" });
   const license = credits.getByRole("link", {
     name: "Open Database License 1.0",

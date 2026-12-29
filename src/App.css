@@ -30,6 +30,9 @@
   font-size: 13px;
   font-weight: 550;
 }
+.footer-credit .copyright {
+  display: none;
+}
 .site-footer a,
 .site-footer .footer-link {
   pointer-events: auto;
@@ -45,6 +48,7 @@
   color: inherit;
   padding: 0 4px;
 }
+.byline a:hover,
 .site-footer a:hover,
 .site-footer button:hover:enabled {
   color: white;
@@ -757,6 +761,16 @@ details[open] > summary.button > svg {
 .privacy .panel p:last-child {
   margin-bottom: 0;
 }
+.about .quiz-description {
+  margin-bottom: 8px;
+}
+.about .byline {
+  margin-top: 0;
+}
+.byline a {
+  color: var(--mint);
+  font-weight: 650;
+}
 dialog.about {
   width: min(660px, calc(100vw - 32px));
 }
@@ -1246,6 +1260,15 @@ progress::-moz-progress-bar {
     gap: 8px;
     font-size: 12px;
   }
+  .footer-credit {
+    margin-right: auto;
+  }
+  .footer-credit .made-by {
+    display: none;
+  }
+  .footer-credit .copyright {
+    display: inline;
+  }
   .app {
     --top: max(16px, env(safe-area-inset-top));
     --bottom: calc(var(--footer-height) + 36px);
@@ -1647,11 +1670,6 @@ progress::-moz-progress-bar {
 }
 
 /* The footer's four items stay on one line down to 320px. */
-@media (max-width: 440px) {
-  .site-footer .footer-prefix {
-    display: none;
-  }
-}
 @media (max-width: 350px) {
   .site-footer {
     gap: 4px;

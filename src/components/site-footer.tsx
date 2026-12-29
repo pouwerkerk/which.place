@@ -1,11 +1,17 @@
 import { useRef } from "react";
 import ScrollFade from "./scroll-fade";
 import { ChevronDown, X } from "lucide-react";
-import { describe, type Route } from "../navigation/site";
+import { describe, siteName, type Route } from "../navigation/site";
 import { analyticsAvailable } from "../analytics/analytics";
 import AnalyticsSetting from "../analytics/analytics-setting";
 import Credits from "./credits";
 import QuizLinks from "./quiz-links";
+
+const creator = (
+  <a href="https://pieter.is" target="_blank" rel="noopener noreferrer">
+    Pieter Ouwerkerk
+  </a>
+);
 
 export default function SiteFooter({
   route,
@@ -34,11 +40,11 @@ export default function SiteFooter({
   return (
     <>
       <footer className="site-footer">
-        <span>
-          <span className="footer-prefix">Made by </span>
-          <a href="https://pieter.is" target="_blank" rel="noopener noreferrer">
-            Pieter Ouwerkerk
-          </a>
+        <span className="footer-credit">
+          <span className="made-by">Made by {creator}</span>
+          <span className="copyright">
+            © {new Date().getFullYear()} {siteName}
+          </span>
         </span>
         <button
           className="footer-link"
@@ -85,7 +91,8 @@ export default function SiteFooter({
             </button>
           </div>
           <ScrollFade>
-            <p>{page.description}</p>
+            <p className="quiz-description">{page.description}</p>
+            <p className="byline">Created by {creator}</p>
             <QuizLinks
               current={route}
               follow={(next) => {
