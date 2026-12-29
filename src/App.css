@@ -30,8 +30,11 @@
   font-size: 13px;
   font-weight: 550;
 }
+.footer-credit .copyright {
+  display: none;
+}
 .site-footer a,
-.site-footer .privacy-link {
+.site-footer .footer-link {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -40,28 +43,17 @@
   font-weight: 700;
   border-radius: 16px;
 }
-.site-footer .privacy-link {
+.site-footer .footer-link {
   font-size: inherit;
   color: inherit;
   padding: 0 4px;
 }
-.site-footer .repo-link {
-  margin-left: auto;
-  gap: 5px;
-  padding: 0 11px;
-  color: #d5e4f2;
-  background: #10263b;
-  border: 1px solid var(--line);
-}
+.byline a:hover,
 .site-footer a:hover,
-.site-footer .privacy-link:hover {
+.site-footer button:hover:enabled {
   color: white;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.site-footer .repo-link:hover {
-  background: #1b344c;
-  text-decoration: none;
 }
 .app::before {
   content: "";
@@ -737,7 +729,7 @@ dialog.privacy {
 .privacy-summary:has(+ details[open]) {
   display: none;
 }
-.privacy summary {
+summary.button {
   margin-top: 16px;
   display: flex;
   justify-content: space-between;
@@ -747,19 +739,19 @@ dialog.privacy {
   color: var(--mint);
   font-weight: 700;
 }
-.privacy :where(details[open]) summary {
+:where(details[open]) > summary.button {
   background-color: #86f1d21a;
 }
-.privacy summary:hover {
+summary.button:hover {
   background-color: #86f1d226;
 }
-.privacy summary:active {
+summary.button:active {
   background-color: #86f1d23d;
 }
-.privacy summary::-webkit-details-marker {
+summary.button::-webkit-details-marker {
   display: none;
 }
-.privacy details[open] svg {
+details[open] > summary.button > svg {
   transform: rotate(180deg);
 }
 .privacy .panel p strong {
@@ -768,6 +760,16 @@ dialog.privacy {
 }
 .privacy .panel p:last-child {
   margin-bottom: 0;
+}
+.about .quiz-description {
+  margin-bottom: 8px;
+}
+.about .byline {
+  margin-top: 0;
+}
+.byline a {
+  color: var(--mint);
+  font-weight: 650;
 }
 dialog.about {
   width: min(660px, calc(100vw - 32px));
@@ -809,6 +811,46 @@ dialog.about {
 }
 .quiz-links a[aria-current] {
   color: inherit;
+}
+.credits {
+  container-type: inline-size;
+}
+.credits p {
+  margin: 8px 0;
+}
+.credits a,
+.credit-files button {
+  color: var(--mint);
+  font-weight: 650;
+}
+.credits a:hover,
+.credit-files button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.credit-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.credit-files :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 14px;
+}
+@container (width < 460px) {
+  .credit-files {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.credits summary:focus-visible {
+  outline-offset: -3px;
+}
+.credits :is(a, button):focus-visible {
+  outline-offset: 1px;
 }
 .picker,
 .options {
@@ -1218,6 +1260,15 @@ progress::-moz-progress-bar {
     gap: 8px;
     font-size: 12px;
   }
+  .footer-credit {
+    margin-right: auto;
+  }
+  .footer-credit .made-by {
+    display: none;
+  }
+  .footer-credit .copyright {
+    display: inline;
+  }
   .app {
     --top: max(16px, env(safe-area-inset-top));
     --bottom: calc(var(--footer-height) + 36px);
@@ -1619,17 +1670,9 @@ progress::-moz-progress-bar {
 }
 
 /* The footer's four items stay on one line down to 320px. */
-@media (max-width: 440px) {
-  .site-footer .footer-prefix {
-    display: none;
-  }
-}
 @media (max-width: 350px) {
   .site-footer {
     gap: 4px;
-  }
-  .site-footer .repo-link {
-    padding: 0 9px;
   }
 }
 

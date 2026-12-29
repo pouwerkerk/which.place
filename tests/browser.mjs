@@ -303,15 +303,18 @@ try {
   await page.keyboard.press("Escape");
   await dialog.waitFor({ state: "hidden" });
   assert.ok(await privacy.evaluate((el) => document.activeElement === el));
-  for (const [name, href] of [
-    ["Pieter Ouwerkerk", "https://pieter.is"],
-    ["View on GitHub", "https://github.com/pouwerkerk/which.place"],
-  ]) {
-    const link = footer.getByRole("link", { name });
-    assert.equal(await link.getAttribute("href"), href);
-    assert.equal(await link.getAttribute("target"), "_blank");
-    await link.click({ trial: true });
-  }
+  assert.match(await footer.innerText(), /© \d{4} Which Place/);
+  assert.doesNotMatch(await footer.innerText(), /Pieter Ouwerkerk/);
+  const github = footer.getByRole("link", { name: "GitHub" });
+  assert.equal(
+    await github.getAttribute("href"),
+    "https://github.com/pouwerkerk/which.place",
+  );
+  assert.equal(await github.getAttribute("target"), "_blank");
+  await github.click({ trial: true });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  assert.match(await footer.innerText(), /Made by Pieter Ouwerkerk/);
+  assert.doesNotMatch(await footer.innerText(), /©/);
   await page.setViewportSize({ width: 390, height: 844 });
   await button("List").click();
   await page.locator(".region-toggle").first().click();

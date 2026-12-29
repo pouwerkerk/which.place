@@ -1,5 +1,6 @@
 // Open the single-file edition from disk. Run `npm run offline` first.
 import assert from "node:assert/strict";
+import { checkCredits } from "./credits.mjs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
@@ -41,6 +42,7 @@ try {
 
   await page.goto(file);
   await guess.waitFor();
+  await checkCredits(page);
   await guess.fill("Texas");
   assert.match(await page.locator(".score").textContent(), /1\/50/);
   await button("Round options").click();

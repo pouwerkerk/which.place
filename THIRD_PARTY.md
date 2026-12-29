@@ -19,16 +19,19 @@ its own terms. Credits do not imply endorsement.
   Keep `cca2`, `ccn3`, `name.common`, `name.official`, `region`, `subregion`,
   `area`, `latlng` and `unMember`. The game groups American countries in the
   South America subregion separately from the remainder of the Americas.
-  Flag artwork comes from a separate source.
+  The adapted dataset is also available under ODbL 1.0. In either edition,
+  open **About → Credits → Country data (JSON)** for the exact roster. The
+  web build also serves it at `/countries.json`. Flag artwork comes from a
+  separate source.
 
 ## Terrain and sky
 
 - Tom Patterson, Nathaniel Vaughn Kelso and the other contributors to
   [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/) supply
-  public-domain map data. The overview and preview use Incarta's conversion of
-  [Natural Earth I at 1:50m](https://www.naturalearthdata.com/downloads/50m-raster-data/50m-natural-earth-1/).
-  The detail tiles are cropped, resampled and color-adjusted from
+  public-domain map data. All terrain comes from
   [Natural Earth I at 1:10m](https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-1/).
+  We crop, resample and color-adjust the detail tiles, then combine the
+  tiles to make the overview and preview.
 - The sky texture combines processed grayscale versions of NASA Earth
   Observatory's [2016 Black Marble night lights](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/)
   and the [Blue Marble cloud composite](https://science.nasa.gov/earth/earth-observatory/the-blue-marble-true-color-global-imagery-at-1km-resolution/)
@@ -43,7 +46,8 @@ have individual terms and some national symbols have separate usage restrictions
 The installed package's [manifest](https://unpkg.com/@johnmorrisdotca/hata@1.40.0/dist/manifest.json)
 and [notices](https://unpkg.com/@johnmorrisdotca/hata@1.40.0/NOTICE.md) identify
 the source, artist and terms for each drawing. The game adds texture and shadows
-with CSS.
+with CSS. US Hard mode also generates WebP copies with lettering covered
+by solid colors. The original SVGs remain unchanged.
 
 - [Oman, via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Oman.svg).
   The file history credits the contributors. Hata identifies a vectorization
