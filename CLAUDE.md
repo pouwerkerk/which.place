@@ -32,7 +32,7 @@ npm run test:offline
 
 ### Core Technologies
 - **Astro** with static output generates one HTML page per game
-- **React 18** with TypeScript in strict mode for the games, mounted as `client:only` islands
+- **React 19** with TypeScript in strict mode for the games, mounted as `client:only` islands
 - **Vite** (through Astro) for bundling; `vite.config.ts` serves only the offline build and data tests
 - **Tailwind CSS** through `@tailwindcss/vite`
 - **react-globe.gl** (Three.js wrapper) for the globe and **OpenLayers** for the flat map

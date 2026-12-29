@@ -40,8 +40,8 @@ its own terms. Credits do not imply endorsement.
 John Morris's [Hata](https://github.com/johnmorrisdotca/hata) supplies the flag
 SVGs and subdivision names. Its MIT license covers the library. The drawings
 have individual terms and some national symbols have separate usage restrictions.
-The installed package's [manifest](https://unpkg.com/@johnmorrisdotca/hata@1.37.0/dist/manifest.json)
-and [notices](https://unpkg.com/@johnmorrisdotca/hata@1.37.0/NOTICE.md) identify
+The installed package's [manifest](https://unpkg.com/@johnmorrisdotca/hata@1.40.0/dist/manifest.json)
+and [notices](https://unpkg.com/@johnmorrisdotca/hata@1.40.0/NOTICE.md) identify
 the source, artist and terms for each drawing. The game adds texture and shadows
 with CSS.
 

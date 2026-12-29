@@ -29,14 +29,14 @@ function Earth({
   onFocus,
   onReveal,
 }: MapProps) {
-  const globe = useRef<GlobeMethods>();
+  const globe = useRef<GlobeMethods>(undefined);
   const [entering] = useState(() => !projection.bend);
   const wrapper = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [mapError, setMapError] = useState(false);
   const [markerRadius, setMarkerRadius] = useState(0.34);
   const surface = useMemo(() => createTerrain(), []);
-  const terrain = useRef<ReturnType<typeof attachTerrain>>();
+  const terrain = useRef<ReturnType<typeof attachTerrain>>(undefined);
   const polygons = useMemo(() => regions.filter((r) => r.geometry), [regions]);
   const markers = useMemo(() => regions.filter((r) => r.marker), [regions]);
 
