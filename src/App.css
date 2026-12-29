@@ -127,7 +127,7 @@ svg {
     0 4px 16px #0208111a;
   backdrop-filter: blur(22px) saturate(125%);
 }
-.glass:hover:enabled,
+.glass:hover:is(:enabled, :any-link),
 .score-button:hover {
   background: #1b344cde;
 }
@@ -244,7 +244,8 @@ svg {
   background: var(--line);
   margin: 0 4px;
 }
-.zoom-controls button:hover svg {
+.zoom-controls button:hover svg,
+.game-link:hover {
   color: var(--accent);
 }
 /* Navigation and transport */
@@ -348,6 +349,11 @@ header dialog {
   height: 22px;
   align-self: center;
   background: var(--line);
+  transition: opacity 0.2s;
+}
+.score-button:is(:hover, :focus-visible) + .browse-places::before,
+.browse-places:has(> button:first-child:is(:hover, :focus-visible))::before {
+  opacity: 0;
 }
 .browse-places button {
   box-sizing: content-box;
@@ -1616,18 +1622,13 @@ progress::-moz-progress-bar {
 .game-link {
   margin-left: 20px;
   gap: 7px;
-  padding: 10px 14px;
-  color: var(--accent);
-  background: #102137de;
+  padding: 9px 13px;
   border-radius: 24px;
-}
-.game-link:any-link:hover {
-  background: #1b344c;
 }
 @media (max-width: 990px) {
   .game-link {
     margin-left: 10px;
-    padding: 9px 11px;
+    padding: 8px 10px;
   }
 }
 @media (max-width: 990px) and (min-width: 851px), (max-width: 680px) {
@@ -1658,6 +1659,12 @@ progress::-moz-progress-bar {
     text-overflow: ellipsis;
   }
 }
+/* Keep the Flags header offsets in the shared styles so the intro matches. */
+@media (max-width: 620px) and (max-height: 750px) {
+  .game-link[data-on-flags] {
+    top: 45px;
+  }
+}
 @media (max-height: 570px) and (max-width: 559px) {
   .game-link {
     top: 45px;
@@ -1669,6 +1676,9 @@ progress::-moz-progress-bar {
     top: 48px;
     left: 0;
     margin: 0;
+  }
+  .game-link[data-on-flags] {
+    top: 58px;
   }
 }
 

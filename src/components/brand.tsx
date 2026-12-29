@@ -21,7 +21,8 @@ export function Brand({
         draggable={false}
       />
       <a
-        className="button game-link"
+        className="button glass game-link"
+        data-on-flags={flags || undefined}
         href={href(flags ? home() : flagRoutes[0])}
         onClick={switchGame && ((event) => followInPage(event, switchGame))}
       >
