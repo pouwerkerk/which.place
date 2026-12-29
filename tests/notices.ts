@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 // Check the actual files produced by npm run build and npm run offline.
 const web = await readFile("dist/third-party-notices.txt", "utf8");
 const offline = await readFile("dist/Which Place.html", "utf8");
-function templateText(id) {
+function templateText(id: string) {
   const match = offline.match(
     new RegExp(`<template id="${id}">([\\s\\S]*?)</template>`),
   );

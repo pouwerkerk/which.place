@@ -1,7 +1,9 @@
+type Quiz = [slug: string, name: string, total: number];
+
 // The public pages, written out independently of the game definitions so a
 // renamed slug or a missing page fails the tests.
 // Each entry is [slug, name shown in the picker, places to name].
-export const maps = [
+export const maps: Quiz[] = [
   ["us-states", "US States", 50],
   ["world", "World", 194],
   ["africa", "Africa", 54],
@@ -12,7 +14,7 @@ export const maps = [
   ["oceania", "Oceania", 14],
   ["canada", "Canada", 13],
 ];
-export const flags = [
+export const flags: Quiz[] = [
   ["world", "World flags", 194],
   ["africa", "Flags of Africa", 54],
   ["asia", "Flags of Asia", 46],
@@ -28,7 +30,7 @@ export const flags = [
 export const zone = "America/Chicago";
 export const home = { path: "/", game: "maps", name: "US States", total: 50 };
 // What a first visit from elsewhere gets.
-export const zones = [
+export const zones: [string, string][] = [
   ["America/New_York", "US States"],
   ["Pacific/Honolulu", "US States"],
   ["America/Toronto", "North America"],

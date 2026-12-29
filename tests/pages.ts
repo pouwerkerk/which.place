@@ -1,20 +1,28 @@
 // Check the files of a finished build, the way a crawler without JavaScript
 // reads them. Run `npm run build` first.
+import type { metadata } from "../src/navigation/site.ts";
 import assert from "node:assert/strict";
 import { access, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { home, pages, site } from "./expected-pages.mjs";
+import { home, pages, site } from "./expected-pages.ts";
 
 const dist = resolve(process.argv[2] ?? "dist");
-const read = (file) => readFile(join(dist, file), "utf8");
-const exists = (file) => access(join(dist, file));
-const attribute = (html, tag, name) =>
-  html.match(new RegExp(`<${tag}[^>]*\\s${name}="([^"]*)"`))?.[1];
-const meta = (html, key) =>
-  html.match(
+const read = (file: string) => readFile(join(dist, file), "utf8");
+const exists = (file: string) => access(join(dist, file));
+function capture(html: string, pattern: RegExp) {
+  const match = html.match(pattern);
+  assert.ok(match, `Missing HTML matching ${pattern}`);
+  return match[1];
+}
+const attribute = (html: string, tag: string, name: string) =>
+  capture(html, new RegExp(`<${tag}[^>]*\\s${name}="([^"]*)"`));
+const meta = (html: string, key: string) =>
+  capture(
+    html,
     new RegExp(`<meta (?:name|property)="${key}" content="([^"]*)"`),
-  )?.[1];
-const decode = (text) => text.replaceAll("&#39;", "'").replaceAll("&amp;", "&");
+  );
+const decode = (text: string) =>
+  text.replaceAll("&#39;", "'").replaceAll("&amp;", "&");
 
 const sitemap = await read("sitemap.xml");
 assert.deepEqual(
@@ -26,14 +34,14 @@ assert.match(
   /^Sitemap: https:\/\/which\.place\/sitemap\.xml$/m,
 );
 
-const titles = new Set();
-const descriptions = new Set();
+const titles = new Set<string>();
+const descriptions = new Set<string>();
 for (const page of [home, ...pages]) {
   const html = await read(page.path + "index.html");
   const url = site + page.path;
   assert.match(html, /^<!DOCTYPE html><html lang="en">/, page.path);
 
-  const title = decode(html.match(/<title>([^<]+)<\/title>/)[1]);
+  const title = decode(capture(html, /<title>([^<]+)<\/title>/));
   const description = decode(meta(html, "description"));
   assert.ok(title.includes("Which Place"), title);
   assert.ok(title.length <= 65, title);
@@ -57,15 +65,17 @@ for (const page of [home, ...pages]) {
   await exists(new URL(image).pathname);
   assert.ok(!html.includes('name="robots"'), page.path);
 
-  const data = JSON.parse(
-    html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1],
+  const data: ReturnType<typeof metadata>["structured"] = JSON.parse(
+    capture(html, /<script type="application\/ld\+json">(.+?)<\/script>/),
   );
   const app = data["@graph"].find((item) => item["@type"] === "WebApplication");
+  assert.ok(app && "description" in app);
   assert.equal(app.url, url);
   assert.equal(app.description, description);
   assert.equal(app.image, image);
   assert.equal(app.applicationCategory, "GameApplication");
   const website = data["@graph"].find((item) => item["@type"] === "WebSite");
+  assert.ok(website && "@id" in website);
   assert.equal(website.url, site + "/");
   assert.equal(app.isPartOf["@id"], website["@id"]);
 
@@ -79,9 +89,7 @@ for (const page of [home, ...pages]) {
     assert.equal(app.name, "Which Place");
     assert.ok(!/US States|50/.test(title + description), description);
   } else assert.ok(title.startsWith(decode(headings[0][1])), title);
-  assert.ok(
-    body.includes(html.match(/<meta name="description" content="([^"]*)"/)[1]),
-  );
+  assert.ok(body.includes(meta(html, "description")));
   assert.match(body, /<noscript>/);
   const links = new Set(
     [...body.matchAll(/<a\b[^>]* href="(\/[^"]*)"/g)].map((m) => m[1]),
@@ -126,7 +134,7 @@ assert.equal(descriptions.size, pages.length + 1);
 assert.ok(titles.has("World Flags Quiz – Guess the Country | Which Place"));
 
 // The flag pages' code must not reach the globe except by a dynamic import.
-async function staticImports(file, seen = new Set()) {
+async function staticImports(file: string, seen = new Set<string>()) {
   if (seen.has(file)) return seen;
   seen.add(file);
   const code = await read(file);

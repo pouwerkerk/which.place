@@ -24,7 +24,10 @@ export function markerRadiusDegrees(
 
 // Native WebGL strokes stay one device pixel wide. Batch all region rings into
 // one screen-space line mesh with the same curvature as the playable polygons.
-export function attachBorders(globe: GlobeMethods, regions: GameRegion[]) {
+export function attachBorders(
+  globe: Pick<GlobeMethods, "camera" | "scene" | "controls" | "getGlobeRadius">,
+  regions: GameRegion[],
+) {
   const coordinates = regions.flatMap(({ geometry }) => {
     if (!geometry) return [];
     return geometry.type === "Polygon"

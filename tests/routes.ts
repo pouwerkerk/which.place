@@ -1,29 +1,38 @@
+import type { metadata } from "../src/navigation/site.ts";
+declare global {
+  interface Window {
+    stayed?: boolean;
+  }
+}
+import type { Browser } from "playwright";
 import assert from "node:assert/strict";
-import { checkCredits } from "./credits.mjs";
-import { home, pages, site, zone } from "./expected-pages.mjs";
+import { checkCredits } from "./credits.ts";
+import { home, pages, site, zone } from "./expected-pages.ts";
 
 // Everything a document's head says about its page. Given HTML, read that
 // instead of the live document.
-function headOf(html) {
+function headOf(html = "") {
   const doc = html
     ? new DOMParser().parseFromString(html, "text/html")
     : document;
-  const tags = {};
-  for (const tag of doc.head.querySelectorAll("meta[name], meta[property]"))
-    tags[tag.getAttribute("name") ?? tag.getAttribute("property")] =
+  const tags: Record<string, string> = {};
+  for (const tag of doc.head.querySelectorAll<HTMLMetaElement>(
+    "meta[name], meta[property]",
+  ))
+    tags[tag.getAttribute("name") ?? tag.getAttribute("property")!] =
       tag.content;
   return {
     title: doc.title,
-    canonical: doc.querySelector('link[rel="canonical"]').getAttribute("href"),
+    canonical: doc.querySelector('link[rel="canonical"]')!.getAttribute("href"),
     tags,
     structured: JSON.parse(
-      doc.querySelector('script[type="application/ld+json"]').textContent,
-    ),
+      doc.querySelector('script[type="application/ld+json"]')!.textContent!,
+    ) as ReturnType<typeof metadata>["structured"],
   };
 }
 
 // Open every page directly, then move between them the way a player would.
-export async function checkRoutes(browser, url) {
+export async function checkRoutes(browser: Browser, url: string) {
   const origin = url.replace(/\/$/, "");
   const context = await browser.newContext({
     timezoneId: zone,
@@ -32,14 +41,15 @@ export async function checkRoutes(browser, url) {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const requests = [];
+  const requests: string[] = [];
   page.on("request", (r) => requests.push(new URL(r.url()).pathname));
-  const button = (name) => page.getByRole("button", { name, exact: true });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
   // The home page's welcome repeats a few of these names.
   const welcome = page.locator(".welcome");
-  const link = (name) =>
+  const link = (name: string) =>
     page
       .getByRole("link", { name, exact: true })
       .and(page.locator("a:not(.welcome a)"));
@@ -51,9 +61,9 @@ export async function checkRoutes(browser, url) {
   const canonical = () =>
     page.locator('link[rel="canonical"]').getAttribute("href");
   const shown = () => page.locator(".mode-switch strong").innerText();
-  const ready = (game) =>
+  const ready = (game: string) =>
     (game === "flags" ? flagChoices.first() : guess).waitFor();
-  const at = async (path, game, name) => {
+  const at = async (path: string, game: string, name: string) => {
     await page.waitForURL(origin + path);
     // A map loads after the address changes.
     await page
@@ -71,8 +81,8 @@ export async function checkRoutes(browser, url) {
 
   // What the About panel holds, open or not.
   const about = page.locator("dialog.about");
-  const described = async (path) => {
-    const head = await page.evaluate(headOf);
+  const described = async (path: string) => {
+    const head = await page.evaluate(headOf, "");
     assert.deepEqual(head, heads.get(path), path);
     assert.equal(head.canonical, site + path, path);
     assert.equal(head.tags["og:url"], site + path, path);
@@ -104,12 +114,12 @@ export async function checkRoutes(browser, url) {
     assert.equal(await welcome.count(), path === home.path ? 1 : 0, path);
   };
 
-  const titles = new Set();
-  const heads = new Map();
+  const titles = new Set<string>();
+  const heads = new Map<string, ReturnType<typeof headOf>>();
   for (const { path, game, name, total } of [home, ...pages]) {
     requests.length = 0;
     const response = await page.goto(origin + path);
-    assert.equal(response.status(), 200, path);
+    assert.equal(response?.status(), 200, path);
     await ready(game);
     assert.equal(await shown(), name, path);
     assert.equal(await page.locator("#intro").count(), 0, path);
@@ -144,7 +154,7 @@ export async function checkRoutes(browser, url) {
       );
     } else {
       assert.match(
-        await page.locator(".score").textContent(),
+        (await page.locator(".score").textContent()) ?? "",
         new RegExp("0/" + total + "(?!\\d)"),
         path,
       );
@@ -196,7 +206,7 @@ export async function checkRoutes(browser, url) {
 
   // Leaving a round in progress asks first, whichever way the player leaves.
   await guess.fill("Kenya");
-  assert.match(await page.locator(".score").textContent(), /1\/54/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /1\/54/);
   await page.goBack();
   const changeDialog = page.getByRole("dialog", { name: "Change game?" });
   await changeDialog.waitFor();
@@ -204,19 +214,19 @@ export async function checkRoutes(browser, url) {
   await page.goForward();
   await changeDialog.waitFor({ state: "hidden" });
   await at("/maps/africa/?mode=practice", "maps", "Africa");
-  assert.match(await page.locator(".score").textContent(), /1\/54/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /1\/54/);
   await page.goBack();
   await changeDialog.waitFor();
   await button("Cancel").click();
   await at("/maps/africa/?mode=practice", "maps", "Africa");
-  assert.match(await page.locator(".score").textContent(), /1\/54/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /1\/54/);
   await link("Flags").click();
   await button("Cancel").click();
   assert.equal(address(), "/maps/africa/?mode=practice");
   await page.goBack();
   await button("Change game").click();
   await at("/?mode=practice", "maps", "US States");
-  assert.match(await page.locator(".score").textContent(), /0\/50/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /0\/50/);
 
   // Switching games drops the other game's settings from the address.
   await link("Flags").click();
@@ -241,7 +251,7 @@ export async function checkRoutes(browser, url) {
 
   // Refusing to leave returns to the same history entry: its settings stay in
   // the address and the pages after it can still be reached with Forward.
-  const flagSet = async (name) => {
+  const flagSet = async (name: string) => {
     await button("Choose flag set").click();
     await page.locator(".picker .maps a").filter({ hasText: name }).click();
   };
@@ -305,16 +315,16 @@ export async function checkRoutes(browser, url) {
   assert.equal(await page.evaluate(() => window.stayed), true);
 
   // A link in the panel asks before it leaves a round in progress.
-  await about.evaluate((dialog) => dialog.showModal());
+  await about.evaluate((dialog: HTMLDialogElement) => dialog.showModal());
   await about.locator('a[href="/maps/europe/"]').click();
   await at("/maps/europe/", "maps", "Europe");
   await guess.fill("France");
-  assert.match(await page.locator(".score").textContent(), /1\/45/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /1\/45/);
   await button("About").click();
   await about.locator('a[href="/flags/asia/"]').click();
   await button("Cancel").click();
   assert.equal(address(), "/maps/europe/");
-  assert.match(await page.locator(".score").textContent(), /1\/45/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /1\/45/);
   await described("/maps/europe/");
   await button("About").click();
   await about.locator('a[href="/flags/asia/"]').click();
@@ -345,7 +355,7 @@ export async function checkRoutes(browser, url) {
   await page.goBack();
   await at("/", "maps", "US States");
   await described("/");
-  await about.evaluate((dialog) => dialog.showModal());
+  await about.evaluate((dialog: HTMLDialogElement) => dialog.showModal());
   await about.locator('a[href="/maps/us-states/"]').click();
   await at("/maps/us-states/", "maps", "US States");
   await described("/maps/us-states/");
@@ -381,7 +391,7 @@ export async function checkRoutes(browser, url) {
   await button("Round options").click();
   await button("Reset").click();
   await button("Reset round").click();
-  assert.match(await page.locator(".score").textContent(), /0\/50/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /0\/50/);
   assert.equal(await welcome.isVisible(), false);
 
   // Typing a fragment creates an entry without an app index. Refusing it
@@ -434,7 +444,7 @@ export async function checkRoutes(browser, url) {
     for (let width = 320; width <= 450; width++) {
       await page.setViewportSize({ width, height: 800 });
       const fits = await page.evaluate(() => {
-        const footer = document.querySelector(".site-footer");
+        const footer = document.querySelector(".site-footer")!;
         const edge = footer.getBoundingClientRect();
         const items = [...footer.children].map((item) =>
           item.getBoundingClientRect(),
@@ -456,7 +466,7 @@ export async function checkRoutes(browser, url) {
   await page.setViewportSize({ width: 1280, height: 800 });
 
   const missing = await page.goto(origin + "/maps/atlantis/");
-  assert.equal(missing.status(), 404);
+  assert.equal(missing?.status(), 404);
   assert.equal(await page.locator("h1").innerText(), "Page not found");
   await link("World flags").click();
   await at("/flags/world/", "flags", "World flags");
@@ -494,7 +504,7 @@ export async function checkRoutes(browser, url) {
 
   // A first visit opens the map for the visitor's time zone, and later ones
   // the map played last. The address and the head stay the home page's.
-  const run = (modeId) => ({
+  const run = (modeId: string) => ({
     id: modeId,
     finishedAt: Date.now(),
     modeId,
@@ -513,26 +523,26 @@ export async function checkRoutes(browser, url) {
     ["Australia/Sydney", "Oceania", 14],
     ["Africa/Lagos", "Africa", 54],
     ["UTC", "World", 194, ["usa-states", "US States"]],
-  ]) {
+  ] as const) {
     const abroad = await browser.newContext({
       timezoneId,
       reducedMotion: "reduce",
     });
     const visit = await abroad.newPage();
     visit.setDefaultTimeout(12000);
-    const opened = async (name) => {
+    const opened = async (name: string) => {
       await visit
         .locator(".mode-switch:enabled strong")
         .getByText(name, { exact: true })
         .waitFor();
       await visit.locator("#guess:enabled").waitFor();
       assert.equal(visit.url(), origin + "/", timezoneId);
-      assert.deepEqual(await visit.evaluate(headOf), heads.get("/"));
+      assert.deepEqual(await visit.evaluate(headOf, ""), heads.get("/"));
     };
     await visit.goto(origin + "/");
     await opened(name);
     assert.match(
-      await visit.locator(".score").textContent(),
+      (await visit.locator(".score").textContent()) ?? "",
       new RegExp("0/" + total + "(?!\\d)"),
     );
     assert.match(

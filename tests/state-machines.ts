@@ -1,15 +1,57 @@
+import type { Delay } from "../src/games/flags/advance.tsx";
+import type { TurnEvent } from "../src/games/flags/turn.ts";
+import type {
+  Navigation,
+  NavigationEvent,
+} from "../src/navigation/navigation.ts";
+import type { Route } from "../src/navigation/site.ts";
+import {
+  transitionRound as step,
+  elapsedAt,
+} from "../src/games/shared/round.ts";
+import {
+  initialProgress,
+  summarizeProgress,
+  transitionProgress as map,
+  hasHint,
+} from "../src/games/maps/progress.ts";
+import {
+  transitionTurn as turn,
+  initialBoard,
+  review,
+  attempts,
+} from "../src/games/flags/turn.ts";
+import {
+  transitionNavigation,
+  canSyncSettings,
+} from "../src/navigation/navigation.ts";
+import { home, flagRoutes, mapRoutes } from "../src/navigation/site.ts";
+import {
+  attachTerrain,
+  createTerrain,
+} from "../src/rendering/globe/terrain.ts";
 import assert from "node:assert/strict";
 import { mock } from "node:test";
 import { ImageBitmapLoader, TextureLoader } from "three";
 
-export async function checkTransitions(server) {
-  const { transitionRound: step, elapsedAt } = await server.ssrLoadModule(
-    "/src/games/shared/round.ts",
-  );
-  const ready = { status: "ready" };
-  const start = { type: "start", now: 10, practice: false };
-  const pause = { type: "pause", now: 10 };
-  const finish = { type: "finish", run: { elapsedMs: 8 } };
+export async function checkTransitions() {
+  const ready = { status: "ready" } as const;
+  const start = { type: "start", now: 10, practice: false } as const;
+  const pause = { type: "pause", now: 10 } as const;
+  const finish = {
+    type: "finish",
+    run: {
+      id: "run",
+      modeId: "states",
+      finishedAt: 208,
+      kind: "timed",
+      total: 50,
+      found: 1,
+      bonus: 0,
+      revealed: 0,
+      elapsedMs: 8,
+    },
+  } as const;
 
   // The clock can legitimately read zero in all four timed phases.
   const running = step(ready, start);
@@ -33,20 +75,16 @@ export async function checkTransitions(server) {
     assert.deepEqual(step(done, { type: "reset" }), ready);
   }
 
-  const cards = ["Niger", "Nigeria", "Ghana"].map((name) => ({
+  const cards = ["Niger", "Nigeria", "Ghana"].map((name: string) => ({
     name,
     id: name,
+    image: name + ".svg",
+    aspect: 1.5,
     aliases: [],
     optional: false,
   }));
-  const {
-    initialProgress,
-    summarizeProgress,
-    transitionProgress: map,
-    hasHint,
-  } = await server.ssrLoadModule("/src/games/maps/progress.ts");
   const empty = initialProgress();
-  const hint = { type: "hint" };
+  const hint = { type: "hint" } as const;
   assert.equal(map(empty, hint), empty);
   const selected = map(empty, { type: "focus", region: cards[0] });
   const hinted = map(selected, hint);
@@ -69,7 +107,7 @@ export async function checkTransitions(server) {
     "idle",
   );
   const revealed = map(second, { type: "reveal", region: cards[2] });
-  const bonus = { id: "bonus", optional: true };
+  const bonus = { id: "bonus", name: "Bonus", aliases: [], optional: true };
   const summary = summarizeProgress(
     [...cards, bonus],
     new Set([cards[0].id, bonus.id]),
@@ -87,21 +125,15 @@ export async function checkTransitions(server) {
   assert.deepEqual([...duplicate.guessed], ["Niger", "Nigeria"]);
   assert.deepEqual([...duplicate.assisted], ["Ghana"]);
 
-  const {
-    transitionTurn: turn,
-    initialBoard,
-    review,
-    attempts,
-  } = await server.ssrLoadModule("/src/games/flags/turn.ts");
   const initial = initialBoard(cards);
-  const next = { type: "advance" };
-  const submit = (chosen, delay) => ({
+  const next = { type: "advance" } as const;
+  const submit = (chosen: string, delay: Delay): TurnEvent => ({
     type: "submit",
     chosen,
     delays: { correct: delay, wrong: delay, skip: delay },
   });
-  const skip = (delay) => ({ type: "skip", delay });
-  for (const delay of [0, 1, 2, 3, 4, 5, "manual"]) {
+  const skip = (delay: Delay): TurnEvent => ({ type: "skip", delay });
+  for (const delay of [0, 1, 2, 3, 4, 5, "manual"] as const) {
     for (const event of [
       skip(delay),
       submit("niger", delay),
@@ -110,18 +142,22 @@ export async function checkTransitions(server) {
       const responded = turn(initial, event);
       const deferred = event.type === "skip";
       assert.equal(attempts(responded), deferred ? 0 : 1);
-      assert.equal(responded.streak, Number(event.chosen === "niger"));
+      assert.equal(
+        responded.streak,
+        Number(event.type === "submit" && event.chosen === "niger"),
+      );
       assert.equal(responded.found.size, responded.streak);
       assert.equal(responded.turn.status, delay === 0 ? "question" : "waiting");
       if (delay !== 0) {
         for (const blocked of [
           skip(0),
           submit("Niger", 0),
-          { type: "type", text: "x" },
+          { type: "type" as const, text: "x" },
         ])
           assert.equal(turn(responded, blocked), responded);
         const held = turn(responded, { type: "changeDelay", delay: "manual" });
         const instant = turn(held, { type: "changeDelay", delay: 0 });
+        assert.ok(instant.turn.status === "question" && instant.turn.notice);
         assert.equal(instant.turn.notice.card, cards[0]);
         assert.equal(attempts(instant), attempts(responded));
       }
@@ -136,6 +172,7 @@ export async function checkTransitions(server) {
     }
   }
   const scored = turn(initial, submit("Niger", 0));
+  assert.ok(scored.turn.status === "question" && scored.turn.notice);
   const skipped = turn(scored, skip(0));
   assert.equal(skipped.streak, 1);
   assert.deepEqual(review(skipped), { attempted: [cards[0]], missed: [] });
@@ -158,39 +195,43 @@ export async function checkTransitions(server) {
   assert.deepEqual(review(done).missed, [cards[2]]);
   for (const event of [next, skip(0), submit("Nigeria", 0)])
     assert.equal(turn(done, event), done);
-  await checkNavigation(server);
-  await checkTerrain(server);
+  await checkNavigation();
+  await checkTerrain();
   console.log(
     "Checked round phases, map feedback, flag turns, navigation, terrain loading and stale events.",
   );
 }
 
-async function checkNavigation(server) {
-  const { transitionNavigation, canSyncSettings } = await server.ssrLoadModule(
-    "/src/navigation/navigation.ts",
-  );
-  const { home, flagRoutes, mapRoutes } = await server.ssrLoadModule(
-    "/src/navigation/site.ts",
-  );
+async function checkNavigation() {
   const map = home();
   const flags = flagRoutes[0];
-  const link = { type: "link", destination: flags };
-  const traverse = (index, destination = flags) => ({
+  const link = { type: "link", destination: flags } as const;
+  const traverse = (
+    index: number | null,
+    destination: Route = flags,
+  ): NavigationEvent => ({
     type: "traverse",
     destination,
     index,
   });
-  const accept = { type: "settle", accept: true };
-  const cancel = { type: "settle", accept: false };
+  const accept = { type: "settle", accept: true } as const;
+  const cancel = { type: "settle", accept: false } as const;
   const back = traverse(1);
-  const pick = { type: "navigate", destination: mapRoutes[0] };
+  const pick = { type: "navigate", destination: mapRoutes[0] } as const;
   const original = traverse(3, { ...map });
-  const push = { type: "push" };
-  const replace = { type: "replace" };
+  const push = { type: "push" } as const;
+  const replace = { type: "replace" } as const;
 
   // Each sequence starts on the home map at index 3. Check every step,
   // including effects that must not run while a dialog is open.
-  const sequences = {
+  type Step = [
+    event: NavigationEvent,
+    status: Navigation["status"],
+    effect?: ReturnType<typeof transitionNavigation>["effect"],
+    route?: Route,
+    index?: number,
+  ];
+  const sequences: Record<string, Step[]> = {
     "confirm a link just once": [
       [link, "link"],
       [accept, "settled", push, flags, 4],
@@ -240,7 +281,7 @@ async function checkNavigation(server) {
     ],
   };
   for (const [name, steps] of Object.entries(sequences)) {
-    let state = { status: "settled", route: map, index: 3 };
+    let state: Navigation = { status: "settled", route: map, index: 3 };
     for (const [event, status, effect, route = map, index = 3] of steps) {
       const next = transitionNavigation(Object.freeze(state), event);
       state = next.state;
@@ -250,8 +291,10 @@ async function checkNavigation(server) {
       // The pageview effect follows route identity, including on a rollback.
       assert.equal(state.route, route, name);
       assert.equal(
-        state.destination,
-        status === "link" || status === "history" ? event.destination : undefined,
+        "destination" in state ? state.destination : undefined,
+        (status === "link" || status === "history") && "destination" in event
+          ? event.destination
+          : undefined,
         name,
       );
       assert.equal(canSyncSettings(state, false), status === "settled", name);
@@ -261,15 +304,23 @@ async function checkNavigation(server) {
 }
 
 // Deliver both requests in a controlled order without a WebGL context or network.
-async function checkTerrain(server) {
-  const { attachTerrain, createTerrain } = await server.ssrLoadModule(
-    "/src/rendering/globe/terrain.ts",
-  );
-  const requests = new Map();
+async function checkTerrain() {
+  type TextureStub = { dispose: () => void };
+  type BitmapStub = { close: () => void };
+  const requests = new Map<
+    string,
+    { success: (texture: TextureStub) => void; fail: () => void }
+  >();
+  const bitmaps = new Map<string, (bitmap: BitmapStub) => void>();
   const load = mock.method(
     TextureLoader.prototype,
     "load",
-    (url, success, _, fail) => {
+    (
+      url: string,
+      success: (texture: TextureStub) => void,
+      _: unknown,
+      fail: () => void,
+    ) => {
       requests.set(url, { success, fail });
     },
   );
@@ -278,22 +329,28 @@ async function checkTerrain(server) {
   const bitmapLoad = mock.method(
     ImageBitmapLoader.prototype,
     "load",
-    function (url, success) {
+    function (
+      this: ImageBitmapLoader,
+      url: string,
+      success: (bitmap: BitmapStub) => void,
+    ) {
       assert.equal(this.options.imageOrientation, "flipY");
-      requests.set(url, { success });
+      bitmaps.set(url, success);
     },
   );
   try {
     // Exercise the HTML image fallback independently of the Node version.
-    delete globalThis.createImageBitmap;
+    Reflect.deleteProperty(globalThis, "createImageBitmap");
     for (const reduced of [true, false]) {
-      globalThis.matchMedia = () => ({ matches: reduced });
+      Object.assign(globalThis, { matchMedia: () => ({ matches: reduced }) });
       for (const order of ["atlas", "preview", "failure", "disposed"]) {
+        requests.clear();
         const { material, light } = createTerrain();
         const error = mock.fn();
         const terrain = attachTerrain({ material, light }, error);
         const small = requests.get("/terrain/preview.webp");
         const large = requests.get("/terrain/atlas.webp");
+        assert.ok(small && large);
         const preview = { dispose: mock.fn() };
         const atlas = { dispose: mock.fn() };
         const uniforms = material.uniforms;
@@ -326,10 +383,13 @@ async function checkTerrain(server) {
     // A bitmap can finish decoding after the player switches views.
     globalThis.createImageBitmap = mock.fn();
     for (const late of [false, true]) {
+      bitmaps.clear();
       const terrain = attachTerrain(createTerrain(), assert.fail);
       const bitmap = { close: mock.fn() };
       if (late) terrain.dispose();
-      requests.get("/terrain/atlas.webp").success(bitmap);
+      const decoded = bitmaps.get("/terrain/atlas.webp");
+      assert.ok(decoded);
+      decoded(bitmap);
       if (!late) {
         assert.equal(bitmap.close.mock.callCount(), 0);
         terrain.dispose();
@@ -338,10 +398,12 @@ async function checkTerrain(server) {
     }
   } finally {
     bitmapLoad.mock.restore();
-    if (originalBitmap === undefined) delete globalThis.createImageBitmap;
+    if (originalBitmap === undefined)
+      Reflect.deleteProperty(globalThis, "createImageBitmap");
     else globalThis.createImageBitmap = originalBitmap;
     load.mock.restore();
-    if (original === undefined) delete globalThis.matchMedia;
+    if (original === undefined)
+      Reflect.deleteProperty(globalThis, "matchMedia");
     else globalThis.matchMedia = original;
   }
 }

@@ -1,7 +1,7 @@
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
-import preloadGameCode from "./scripts/preload.mjs";
+import preloadGameCode from "./scripts/preload.ts";
 import { analyticsConfig, gameData, hardFlags } from "./vite.config";
 
 // Static files only, so any host that serves a directory can publish dist.

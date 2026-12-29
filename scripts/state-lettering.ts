@@ -1,10 +1,12 @@
 // Reviewed against Hata 1.40.0. Each stroke follows a line of type in a
 // 400-unit-wide flag at its native aspect ratio. Each entry gives the width, path,
 // background and lettering colors. Empty lists use the original design.
-const ring = (x, y, r) =>
+const ring = (x: number, y: number, r: number) =>
   `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`;
 
-export const lettering = {
+export type Stroke = [width: number, path: string, background: number, ink: number];
+
+export const lettering: Record<string, Stroke[]> = {
   AK: [],
   AL: [],
   AR: [[25, "M123 124H277", 0xffffff, 0x00205b]],

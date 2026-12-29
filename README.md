@@ -64,7 +64,7 @@ Development, debug mode, the standalone offline build and other origins hide the
 
 The switch controls reports from the game to PostHog. [GitHub Pages logs visitors’ IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) when it serves which.place. The game cannot turn off that logging. If you change hosts or add a proxy, review the hosting notice in `src/components/site-footer.tsx` before changing DNS.
 
-The which.place PostHog project uses a one-month retention period. [PostHog deletes expired reports in monthly batches](https://posthog.com/docs/privacy/data-storage#when-expired-events-are-deleted). Some reports can remain for about two extra months, and event backups can last about two weeks after deletion. If you change the retention setting, update the Privacy dialog and its checks in `tests/analytics.mjs`.
+The which.place PostHog project uses a one-month retention period. [PostHog deletes expired reports in monthly batches](https://posthog.com/docs/privacy/data-storage#when-expired-events-are-deleted). Some reports can remain for about two extra months, and event backups can last about two weeks after deletion. If you change the retention setting, update the Privacy dialog and its checks in `tests/analytics.ts`.
 
 ### Configure a deployment
 
@@ -103,7 +103,7 @@ Run `npm run test:analytics` to exercise a configured production build with a fa
 
 Start with the [map screen](src/games/maps/map-game.tsx) or [flag screen](src/games/flags/flag-game.tsx). Each game keeps its controls, hooks and rules together. Both use [shared round and scoring logic](src/games/shared/). The [state machine guide](docs/state-machines.md) maps interactions to source files and tests.
 
-Use Node 24 or newer. Run these commands from the project directory.
+Use Node 24 or newer. Node runs the TypeScript scripts and tests directly. Use explicit `.ts` extensions for local imports in those files. Run these commands from the project directory.
 
 ```sh
 npm ci
@@ -114,7 +114,8 @@ npm run test:browser
 
 The data tests check the page list, flag sets and choices, the answer index, camera framing and tile inventory. The browser test runs a production build, checks its HTML files, serves them from a temporary local static server and drives Chrome with Playwright. It opens every page, then checks links, history, both games and their settings. It uses installed Chrome by default. Set BROWSER=chromium to use a Playwright Chromium installation.
 
-- `npm run build` type-checks and builds the site in `dist`. The Pages workflow publishes this directory.
+- `npm run check` type-checks the game, Astro pages, build scripts and tests. The tests use their own TypeScript project to keep browser fixtures out of the game’s global types.
+- `npm run build` runs those checks and builds the site in `dist`. The Pages workflow publishes this directory.
 - `npm run preview` serves that build locally.
 - `npm run test:pages` checks the built HTML without a browser: titles, descriptions, canonical URLs, sharing tags, structured data, links and which code each page loads.
 - `npm run offline` creates a separate, self-contained `dist/Which Place.html` for offline play. It embeds the flags and all levels of terrain, and keeps its routes in the URL fragment, such as `#flags/europe`. A new web build clears this file. `npm run test:offline` builds it and plays it from disk.
@@ -125,13 +126,13 @@ The data tests check the page list, flag sets and choices, the answer index, cam
 
 [Astro](https://astro.build) generates one static HTML file per game from the definitions in `src/games/maps/modes.ts` and `src/games/flags/modes.ts`. `src/navigation/site.ts` turns them into routes, titles and descriptions, which also feed `sitemap.xml`. Each page carries its own metadata, a short introduction and links to every other game, all readable without JavaScript. Once the game starts, the same description and links stay in the page behind the footer’s About button.
 
-The games are React components that run only in the browser. A map page loads the map and a flag page loads the flags. The other game is fetched only when you switch to it. `src/navigation/shell.tsx` keeps the address bar, the page’s metadata and the game in step, so moving between games does not reload the page. Astro and the shell both take that metadata from `metadata()` in `src/navigation/site.ts`. `scripts/preload.mjs` lists each page’s code in its `<head>` so the browser fetches it along with the HTML.
+The games are React components that run only in the browser. A map page loads the map and a flag page loads the flags. The other game is fetched only when you switch to it. `src/navigation/shell.tsx` keeps the address bar, the page’s metadata and the game in step, so moving between games does not reload the page. Astro and the shell both take that metadata from `metadata()` in `src/navigation/site.ts`. `scripts/preload.ts` lists each page’s code in its `<head>` so the browser fetches it along with the HTML.
 
 The build is plain files with no server code. Any static host works if it serves `index.html` for a directory, redirects to the trailing slash and uses `404.html` for missing pages. GitHub Pages does. Cloudflare Pages and Vercel have not been tried with this build; Vercel may need `trailingSlash: true` in `vercel.json`. Canonical URLs always name `https://which.place`, set as `site` in `astro.config.ts`.
 
 ### Measuring page loads
 
-`scripts/measure.mjs` loads each page in Chrome with an empty cache, then again in a second tab of the same browser context. It records the first byte, first and largest contentful paint, layout shift, the time until the answer field or the first flag accepts input, and the bytes transferred by then and in total. By default it throttles to Chrome’s Fast 4G preset with a processor four times slower, takes 12 samples per page and prints medians. `--profile none` turns throttling off, `--out file.csv` saves every sample and `--url https://example.com` measures a deployed site in place of a local directory.
+`scripts/measure.ts` loads each page in Chrome with an empty cache, then again in a second tab of the same browser context. It records the first byte, first and largest contentful paint, layout shift, the time until the answer field or the first flag accepts input, and the bytes transferred by then and in total. By default it throttles to Chrome’s Fast 4G preset with a processor four times slower, takes 12 samples per page and prints medians. `--profile none` turns throttling off, `--out file.csv` saves every sample and `--url https://example.com` measures a deployed site in place of a local directory.
 
 ## License
 
@@ -146,7 +147,7 @@ Open **About → Credits** to download the MIT license, third-party notices
 and adapted country data (ODbL 1.0). Keep `dist/LICENSE.txt`,
 `dist/third-party-notices.txt` and `dist/countries.json` with the web build.
 The standalone HTML file includes all three. Run `npm run build`, then `npm run offline`
-and `node tests/notices.mjs` to verify both distributions.
+and `node tests/notices.ts` to verify both distributions.
 
 ## Geography
 
@@ -156,7 +157,7 @@ and `node tests/notices.mjs` to verify both distributions.
 
 World and continent quizzes use the same 194 required entries as the maps, without bonuses. [Hata](https://github.com/johnmorrisdotca/hata) provides the SVGs at their original proportions and the US and Canadian subdivision names. Vite bundles the images locally. See [the source and licence manifest](https://github.com/johnmorrisdotca/hata/blob/main/docs/provenance.md) for individual credits, including [Oman](https://commons.wikimedia.org/wiki/File:Flag_of_Oman.svg). See [third-party credits](THIRD_PARTY.md#flags) for the licensing caveat about its emblem.
 
-US Hard artwork is generated by Sharp during the Astro and offline builds. The original SVGs stay intact. After a Hata update, review all 50 flags against `scripts/state-lettering.mjs`. Each mask follows a path on a 400-unit-wide flag and uses an opaque 50/50 RGB blend of the local background and lettering colors. Empty entries keep the original artwork. With Tesseract and its English data installed, run `node scripts/review-lettering.mjs` to generate `.cache/flag-review.html` with side-by-side previews and OCR candidates. Check curved seals and small ribbons by eye as OCR can miss them. World Match uses curated groups in `src/games/flags/hard.ts` and compares the colors in an 8 × 6 grid to fill the remaining choices.
+US Hard artwork is generated by Sharp during the Astro and offline builds. The original SVGs stay intact. After a Hata update, review all 50 flags against `scripts/state-lettering.ts`. Each mask follows a path on a 400-unit-wide flag and uses an opaque 50/50 RGB blend of the local background and lettering colors. Empty entries keep the original artwork. With Tesseract and its English data installed, run `node scripts/review-lettering.ts` to generate `.cache/flag-review.html` with side-by-side previews and OCR candidates. Check curved seals and small ribbons by eye as OCR can miss them. World Match uses curated groups in `src/games/flags/hard.ts` and compares the colors in an 8 × 6 grid to fill the remaining choices.
 
 ## Flat map
 

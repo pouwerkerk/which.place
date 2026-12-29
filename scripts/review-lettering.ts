@@ -2,10 +2,10 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import { flagName } from "@johnmorrisdotca/hata/names";
-import { obscure, raster } from "./hard-flags.mjs";
-import { lettering } from "./state-lettering.mjs";
+import { obscure, raster } from "./hard-flags.ts";
+import { lettering } from "./state-lettering.ts";
 
-function words(input) {
+function words(input: Buffer) {
   const tsv = execFileSync(
     "tesseract",
     ["stdin", "stdout", "-l", "eng", "--psm", "11", "tsv"],
@@ -29,7 +29,7 @@ for (const [code, strokes] of Object.entries(lettering)) {
   const source = await raster(id, 1600);
   const normal = await source.png().toBuffer();
   const hard = strokes.length ? await obscure(id, strokes) : null;
-  const preview = (buffer) =>
+  const preview = (buffer: Buffer) =>
     `<img alt="${flagName(id)}" src="data:image/webp;base64,${buffer.toString("base64")}">`;
   const original = preview(
     await source.resize(800).webp({ quality: 95 }).toBuffer(),

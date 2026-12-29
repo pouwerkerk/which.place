@@ -1,25 +1,28 @@
+import { boundsOf } from "./bounds.ts";
+import type { Browser } from "playwright";
 import assert from "node:assert/strict";
 
-export async function checkAnswerList(browser, url) {
+export async function checkAnswerList(browser: Browser, url: string) {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
     hasTouch: true,
     isMobile: true,
     reducedMotion: "reduce",
   });
-  const requests = [];
-  const errors = [];
+  const requests: string[] = [];
+  const errors: string[] = [];
   page.on("request", (r) => requests.push(new URL(r.url()).pathname));
   page.on("pageerror", (error) => errors.push(error.message));
   page.setDefaultTimeout(8000);
   const sheet = page.locator(".answer-rows");
   const rows = sheet.locator("li");
   const guess = page.locator("#guess:enabled");
-  const button = (name) => page.getByRole("button", { name, exact: true });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
   const score = page.locator(".score strong");
   const columnSizes = () =>
-    rows.evaluateAll((items) => {
-      const sizes = new Map();
+    rows.evaluateAll((items: HTMLElement[]) => {
+      const sizes = new Map<number, number>();
       for (const { offsetLeft } of items)
         sizes.set(offsetLeft, (sizes.get(offsetLeft) ?? 0) + 1);
       return [...sizes.values()];
@@ -30,19 +33,19 @@ export async function checkAnswerList(browser, url) {
         .querySelector(".answer-rows [data-new]")
         ?.getBoundingClientRect();
       const list = document
-        .querySelector(".answer-rows")
+        .querySelector(".answer-rows")!
         .getBoundingClientRect();
       return (
         row &&
         row.top >= list.top - 1 &&
         row.bottom <= list.bottom + 1 &&
-        document.querySelector(".progress-header").getBoundingClientRect()
+        document.querySelector(".progress-header")!.getBoundingClientRect()
           .top >= 0 &&
-        document.querySelector("#guess").getBoundingClientRect().bottom <=
+        document.querySelector("#guess")!.getBoundingClientRect().bottom <=
           innerHeight
       );
     });
-  const switchView = async (name) => {
+  const switchView = async (name: string) => {
     await button("Round options").click();
     await page
       .getByRole("group", { name: "Map view" })
@@ -58,7 +61,7 @@ export async function checkAnswerList(browser, url) {
     assert.doesNotMatch(await sheet.innerHTML(), /Zimbabwe|Afghanistan/);
     await guess.pressSequentially("Zimbabwe");
     await visible();
-    assert.match(await rows.last().textContent(), /Zimbabwe/);
+    assert.match((await rows.last().textContent()) ?? "", /Zimbabwe/);
     assert.ok(await sheet.evaluate((el) => el.scrollTop > 0));
 
     for (const height of [310, 457]) {
@@ -73,18 +76,18 @@ export async function checkAnswerList(browser, url) {
     }
     await guess.fill("Afghanistan");
     await visible();
-    assert.match(await rows.first().textContent(), /Afghanistan/);
+    assert.match((await rows.first().textContent()) ?? "", /Afghanistan/);
     assert.equal(await score.innerText(), "2");
 
     await guess.blur();
     await page.setViewportSize({ width: 720, height: 395 });
     await page.locator(".app:not([data-typing])").waitFor();
-    const flags = await page.locator(".game-link").boundingBox();
-    const progress = await page.locator(".progress-header").boundingBox();
-    assert.ok(flags.y + flags.height <= (await sheet.boundingBox()).y);
+    const flags = await boundsOf(page.locator(".game-link"));
+    const progress = await boundsOf(page.locator(".progress-header"));
+    assert.ok(flags.y + flags.height <= (await boundsOf(sheet)).y);
     assert.ok(
       progress.x + progress.width <=
-        (await page.locator(".guess-overlay form").boundingBox()).x,
+        (await boundsOf(page.locator(".guess-overlay form"))).x,
     );
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(url + "maps/canada/");
@@ -100,7 +103,7 @@ export async function checkAnswerList(browser, url) {
     await button("Next missing place").click();
     await button("Reveal place").click();
     await button("Reveal").click();
-    assert.match(await rows.first().textContent(), /Alberta/);
+    assert.match((await rows.first().textContent()) ?? "", /Alberta/);
     assert.equal(await score.innerText(), "1");
     await button("Round options").click();
     await button("Finish & show answers").click();
@@ -119,10 +122,10 @@ export async function checkAnswerList(browser, url) {
     await guess.fill("District of Columbia");
     await guess.fill("California");
     assert.match(
-      await rows.nth(8).textContent(),
+      (await rows.nth(8).textContent()) ?? "",
       /District of Columbia.*Bonus/,
     );
-    assert.match(await rows.last().textContent(), /^50/);
+    assert.match((await rows.last().textContent()) ?? "", /^50/);
     assert.equal(await score.innerText(), "1");
     assert.deepEqual(
       requests.filter((path) => /terrain|earth\.|flat-map/.test(path)),

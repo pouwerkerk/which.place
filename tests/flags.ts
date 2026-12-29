@@ -1,45 +1,46 @@
-import { checkFade, waitForFade } from "./scroll-fade.mjs";
+import { savedRuns } from "./saved-runs.ts";
+import type { Browser, Locator } from "playwright";
+import { checkFade, waitForFade } from "./scroll-fade.ts";
 import assert from "node:assert/strict";
 import countries from "world-countries";
 import { flagName } from "@johnmorrisdotca/hata/names";
-import { zone } from "./expected-pages.mjs";
+import { zone } from "./expected-pages.ts";
 
 // Read the artwork itself so the test can play a randomly shuffled round
 // without exposing the right answer in the accessible button name.
-async function flagCode(image) {
-  return image.evaluate(async (img) => {
+async function flagCode(image: Locator) {
+  return image.evaluate(async (img: HTMLImageElement) => {
     await img.decode();
     const svg = await (await fetch(img.currentSrc)).text();
     return new DOMParser()
       .parseFromString(svg, "image/svg+xml")
-      .documentElement.getAttribute("data-hata")
+      .documentElement.getAttribute("data-hata")!
       .toUpperCase();
   });
 }
 
-export async function checkFlags(browser, url) {
+export async function checkFlags(browser: Browser, url: string) {
   const page = await browser.newPage({
     reducedMotion: "reduce",
     timezoneId: zone,
   });
   page.setDefaultTimeout(6000);
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  const button = (name) => page.getByRole("button", { name, exact: true });
-  const click = (name) => button(name).click();
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const click = (name: string) => button(name).click();
   // The home page's welcome repeats a few link names.
-  const follow = (name) =>
+  const follow = (name: string) =>
     page
       .getByRole("link", { name, exact: true })
       .and(page.locator("a:not(.welcome a)"))
       .click();
-  const scores = () =>
-    page.evaluate(() =>
-      JSON.parse(localStorage.getItem("which.place.runs.v1")),
-    );
+  const scores = () => savedRuns(page);
   const choices = page.locator(".flag-grid img");
   const toast = page.locator(".flag-toast");
-  const delay = (name) => page.getByRole("combobox", { name, exact: true });
+  const delay = (name: string) =>
+    page.getByRole("combobox", { name, exact: true });
   async function openDelays() {
     await click("Round options");
     const toggle = button("Auto-advance");
@@ -49,7 +50,7 @@ export async function checkFlags(browser, url) {
     assert.equal(await toggle.getAttribute("aria-expanded"), "true");
     assert.equal(await page.getByRole("combobox").count(), 3);
   }
-  async function changeDelay(kind, value) {
+  async function changeDelay(kind: string, value: string) {
     await openDelays();
     await delay(kind).selectOption(value);
     await click("Close");
@@ -58,18 +59,17 @@ export async function checkFlags(browser, url) {
   const pie = countdown.locator("i");
   const progress = page.getByRole("progressbar", { name: "Flags attempted" });
   const segments = () =>
-    progress.locator("span").evaluateAll((items) =>
-      items.map((item) => getComputedStyle(item).backgroundColor),
-    );
+    progress
+      .locator("span")
+      .evaluateAll((items) =>
+        items.map((item) => getComputedStyle(item).backgroundColor),
+      );
   const mint = "rgb(145, 245, 213)";
   const red = "rgb(255, 151, 139)";
-  const choose = async (name, practice = false) => {
+  const choose = async (name: string, practice = false) => {
     await click("Choose flag set");
     if (practice) await click("Practice");
-    await page
-      .locator(".picker .maps a")
-      .filter({ hasText: name })
-      .click();
+    await page.locator(".picker .maps a").filter({ hasText: name }).click();
   };
   await page.goto(url + "#flags");
   await choices.first().waitFor();
@@ -121,7 +121,7 @@ export async function checkFlags(browser, url) {
   await choose("Canada");
   await page.keyboard.press(String(1 + (await answerIndex())));
   await page.locator(".flag-grid .right").waitFor();
-  assert.match(await countdown.textContent(), /2s/);
+  assert.match((await countdown.textContent()) ?? "", /2s/);
   await countdown.filter({ hasText: "1s" }).waitFor();
   const fraction = await pie.evaluate((el) =>
     Number(el.style.getPropertyValue("--left")),
@@ -129,9 +129,10 @@ export async function checkFlags(browser, url) {
   assert.ok(fraction > 0 && fraction <= 0.5);
   await click("Pause");
   await click("Resume round");
-  assert.match(await countdown.textContent(), /1s/);
+  assert.match((await countdown.textContent()) ?? "", /1s/);
   await button("Skip").waitFor();
   const deferred = await prompt.textContent();
+  assert.ok(deferred);
   await click("Skip");
   assert.equal(await prompt.textContent(), deferred);
   assert.equal(
@@ -161,7 +162,7 @@ export async function checkFlags(browser, url) {
     await progress.getAttribute("aria-valuetext"),
     "2 of 13 attempted, 1 correct, 1 wrong",
   );
-  assert.match(await countdown.textContent(), /3s/);
+  assert.match((await countdown.textContent()) ?? "", /3s/);
   assert.match(
     await page.locator(".flag-footer").innerText(),
     /Not quite .*You chose/,
@@ -188,7 +189,7 @@ export async function checkFlags(browser, url) {
   assert.equal(first.found, 1);
   assert.equal(first.revealed, 1);
   assert.equal(first.total, 13);
-  assert.ok(first.elapsedMs > 0);
+  assert.ok(first.elapsedMs !== null && first.elapsedMs > 0);
   assert.match(
     await page
       .locator(".flag-review li")
@@ -227,7 +228,7 @@ export async function checkFlags(browser, url) {
     else await pie.click();
     assert.ok(await input.isEditable());
   }
-  const seen = new Set();
+  const seen = new Set<string>();
   for (let i = 0; i < 13; i++) {
     const id = await flagCode(page.locator(".flag-prompt img"));
     assert.ok(id.startsWith("CA-") && !seen.has(id));
@@ -254,7 +255,7 @@ export async function checkFlags(browser, url) {
   await click("Retry 1 missed");
   const missed = await flagCode(page.locator(".flag-prompt img"));
   assert.equal(missed, [...seen][0]);
-  await input.fill(flagName(missed));
+  await input.fill(flagName(missed)!);
   await input.press("Enter");
   await page.locator(".flag-end").waitFor();
   const [retry] = await scores();
@@ -284,7 +285,7 @@ export async function checkFlags(browser, url) {
   await click("Close");
   await changeDelay("Skip", "5");
   await click("Skip");
-  assert.match(await countdown.textContent(), /5s/);
+  assert.match((await countdown.textContent()) ?? "", /5s/);
   const pending = await prompt.textContent();
   await changeDelay("Skip", "0");
   assert.notEqual(await prompt.textContent(), pending);
@@ -334,7 +335,7 @@ export async function checkFlags(browser, url) {
   await click("Change game");
   const image = page.locator(".flag-prompt img");
   const id = await flagCode(image);
-  await input.fill(flagName(id));
+  await input.fill(flagName(id)!);
   await input.press("Enter");
   assert.notEqual(await flagCode(image), id);
   assert.ok(await input.isEditable());

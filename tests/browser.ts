@@ -1,15 +1,23 @@
-import { checkMapSelection } from "./map-selection.mjs";
-import { checkAnswerList } from "./answer-list.mjs";
+import { savedRuns } from "./saved-runs.ts";
+import { checkMapSelection } from "./map-selection.ts";
+import { checkAnswerList } from "./answer-list.ts";
 import { chromium } from "playwright";
-import { checkFlags } from "./flags.mjs";
-import { checkHistory } from "./history.mjs";
-import { checkMapKeyboard } from "./map-keyboard.mjs";
-import { checkGestures } from "./gestures.mjs";
-import { checkRoutes } from "./routes.mjs";
-import { serve } from "./static-server.mjs";
+import { checkFlags } from "./flags.ts";
+import { checkHistory } from "./history.ts";
+import { checkMapKeyboard } from "./map-keyboard.ts";
+import { checkGestures } from "./gestures.ts";
+import { checkRoutes } from "./routes.ts";
+import { serve } from "./static-server.ts";
 import assert from "node:assert/strict";
 import { resolve } from "node:path";
-import { zone } from "./expected-pages.mjs";
+import { zone } from "./expected-pages.ts";
+
+declare global {
+  interface Window {
+    focusedWhenEnabled: boolean;
+    terrainUploads: number[];
+  }
+}
 
 const server = await serve(resolve("dist"));
 let browser;
@@ -25,24 +33,25 @@ try {
     reducedMotion: "reduce",
   });
   page.setDefaultTimeout(12000);
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => {
     if (m.type() === "error") errors.push(m.text());
   });
-  const tiles = [];
+  const tiles: string[] = [];
   page.on("response", (r) => {
     if (r.url().includes("/terrain/")) tiles.push(new URL(r.url()).pathname);
     if (!r.ok() || !r.url().startsWith(url)) errors.push(r.url());
   });
-  const button = (name) => page.getByRole("button", { name, exact: true });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
   // Each game in the picker is a link to its own page.
   // The home page's welcome repeats a few of the picker's names.
-  const game = (name) =>
+  const game = (name: string) =>
     page.getByRole("dialog").getByRole("link", { name, exact: true });
   const guess = page.locator("#guess");
   const status = page.locator(".guess-overlay p");
-  const select = async (id) => {
+  const select = async (id: string) => {
     await button("Choose game").click();
     await game(id).click();
     if (await button("Change game").isVisible())
@@ -67,25 +76,25 @@ try {
     });
     window.terrainUploads = [];
     const gl = WebGL2RenderingContext.prototype;
-    for (const method of ["texImage2D", "texSubImage2D"]) {
+    for (const method of ["texImage2D", "texSubImage2D"] as const) {
       const upload = gl[method];
-      gl[method] = function (...args) {
-        const image = args.at(-1);
-        if (
-          image instanceof HTMLImageElement &&
-          image.src.includes("/terrain/")
-        )
-          window.terrainUploads.push(image.naturalWidth);
-        if (image instanceof ImageBitmap)
-          window.terrainUploads.push(image.width);
-        return upload.apply(this, args);
-      };
+      Object.defineProperty(gl, method, {
+        value: function (this: WebGL2RenderingContext, ...args: unknown[]) {
+          const image = args.at(-1);
+          if (
+            image instanceof HTMLImageElement &&
+            image.src.includes("/terrain/")
+          )
+            window.terrainUploads.push(image.naturalWidth);
+          if (image instanceof ImageBitmap)
+            window.terrainUploads.push(image.width);
+          return Reflect.apply(upload, this, args);
+        },
+      });
     }
   });
-  let releaseImage;
-  const imageGate = new Promise((resolve) => {
-    releaseImage = resolve;
-  });
+  const { promise: imageGate, resolve: releaseImage } =
+    Promise.withResolvers<void>();
   await page.route("**/terrain/atlas.webp", async (route) => {
     await imageGate;
     await route.continue();
@@ -116,7 +125,7 @@ try {
     performance
       .getEntriesByType("resource")
       .filter((entry) => /\/terrain\/(preview|atlas)\.webp$/.test(entry.name))
-      .map((entry) => entry.initiatorType),
+      .map((entry) => (entry as PerformanceResourceTiming).initiatorType),
   );
   assert.deepEqual(initiators, ["link", "fetch"]);
   for (const level of [12, 24]) {
@@ -154,7 +163,7 @@ try {
   await button("Choose game").click();
   await game("World").click();
   await button("Cancel").click();
-  assert.match(await page.locator(".score").textContent(), /3\/50/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /3\/50/);
   await button("Round options").click();
   await button("Reset").click();
   await button("Reset round").click();
@@ -169,7 +178,7 @@ try {
   await page.keyboard.press("Escape");
   await button("Locate a missing place").click();
   await button("First letter").click();
-  const letter = (await status.innerText()).match(/Starts with (\p{L})/u)[1];
+  const letter = (await status.innerText()).match(/Starts with (\p{L})/u)![1];
   assert.equal(await guess.inputValue(), letter);
   assert.ok(await guess.evaluate((el) => document.activeElement === el));
   await page.keyboard.type("xyz");
@@ -183,9 +192,7 @@ try {
   await button("Finish & show answers").click();
   await button("Finish").click();
   assert.ok(await guess.isDisabled());
-  const practiceRuns = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem("which.place.runs.v1")),
-  );
+  const practiceRuns = await savedRuns(page);
   // Resetting the timed round must not record an extra result.
   assert.equal(practiceRuns.length, 1);
   assert.equal(practiceRuns[0].kind, "practice");
@@ -194,10 +201,8 @@ try {
   await button("Practice missed places").click();
   await page.waitForSelector("#guess:enabled");
   // Hold the atlas request so even a fast machine exercises the pending UI.
-  let releaseAtlas;
-  const atlasGate = new Promise((resolve) => {
-    releaseAtlas = resolve;
-  });
+  const { promise: atlasGate, resolve: releaseAtlas } =
+    Promise.withResolvers<void>();
   const atlasUrl = "**/countries-50m*.js";
   const requestedAtlas = page.waitForRequest(atlasUrl);
   await page.route(
@@ -327,7 +332,7 @@ try {
       await image.decode();
       const ctx = new OffscreenCanvas(image.width, image.height).getContext(
         "2d",
-      );
+      )!;
       ctx.drawImage(image, 0, 0);
       return [
         [-87.5, 47.7],
@@ -352,10 +357,10 @@ try {
     image.src = "/terrain/24/6-3.webp";
     await image.decode();
     const canvas = new OffscreenCanvas(image.width, image.height);
-    const ctx = canvas.getContext("2d");
+    const ctx = canvas.getContext("2d")!;
     ctx.drawImage(image, 0, 0);
     const { data, width } = ctx.getImageData(0, 0, image.width, image.height);
-    const blue = (i) => data[i] < 95 && data[i + 2] - data[i] > 45;
+    const blue = (i: number) => data[i] < 95 && data[i + 2] - data[i] > 45;
     let river = 0,
       flecks = 0;
     for (let y = 258; y < 503; y++) {
@@ -377,14 +382,16 @@ try {
   });
   assert.ok(river > 2000 && flecks < 30, JSON.stringify({ river, flecks }));
   // Switch a live round in both directions, then check a cold flat-map start.
-  const changeView = async (name, animate = false) => {
+  const changeView = async (name: string, animate = false) => {
     await button("Round options").click();
     assert.equal(await button(name).getAttribute("aria-pressed"), "false");
     await button(name).click();
     if (animate) {
       // Both renderers overlap only during the mesh transition.
       await page.waitForFunction(() => {
-        const stage = document.querySelector(".map-stage[data-from]");
+        const stage = document.querySelector<HTMLElement>(
+          ".map-stage[data-from]",
+        );
         return (
           stage?.querySelector(".globe-wrapper canvas") &&
           stage.querySelector(".terrain") &&
@@ -398,7 +405,7 @@ try {
   };
   await changeView("Flat map");
   await page.locator(".flat-map canvas").first().waitFor();
-  assert.match(await page.locator(".score").textContent(), /4\/194/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /4\/194/);
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForSelector("#guess:enabled");
   await page.locator(".flat-map canvas").first().waitFor();
@@ -441,9 +448,9 @@ try {
   // vector extent previously left just a strip in the middle of the screen.
   await page.emulateMedia({ reducedMotion: "no-preference" });
   const coverage = await page.evaluate(async () => {
-    const viewport = document.querySelector(".ol-viewport");
-    const canvas = viewport.querySelector("canvas");
-    const ctx = canvas.getContext("2d");
+    const viewport = document.querySelector(".ol-viewport")!;
+    const canvas = viewport.querySelector("canvas")!;
+    const ctx = canvas.getContext("2d")!;
     const samples = [];
     for (let i = 0; i < 12; i++) {
       viewport.dispatchEvent(
@@ -472,12 +479,12 @@ try {
   await changeView("Globe", true);
   await page.locator(".globe-wrapper canvas").waitFor();
   assert.equal(await guess.inputValue(), "Calif");
-  assert.match(await page.locator(".score").textContent(), /1\/50/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /1\/50/);
   assert.ok(await button("Pause").isVisible());
   await changeView("Flat map", true);
   assert.equal(await guess.inputValue(), "Calif");
   await guess.fill("Ohio");
-  assert.match(await page.locator(".score").textContent(), /2\/50/);
+  assert.match((await page.locator(".score").textContent()) ?? "", /2\/50/);
   assert.deepEqual(errors, []);
   await page.close();
 
@@ -508,7 +515,7 @@ try {
       image.src = "data:image/png;base64," + png;
       await image.decode();
       const { width, height } = image;
-      const ctx = new OffscreenCanvas(width, height).getContext("2d");
+      const ctx = new OffscreenCanvas(width, height).getContext("2d")!;
       ctx.drawImage(image, 0, 0);
       const { data } = ctx.getImageData(0, 0, width, height);
       let bright = 0;
@@ -529,24 +536,26 @@ try {
   await degraded.waitForTimeout(450);
   assert.ok((await countBorders()) > 30, "Did not return to the US coast");
   await degraded.fill("#guess", "Alabama");
-  assert.match(await degraded.locator(".score").textContent(), /1\/50/);
+  assert.match((await degraded.locator(".score").textContent()) ?? "", /1\/50/);
   await degraded.close();
 
   const fallback = await browser.newPage({ timezoneId: zone });
   await fallback.addInitScript(() => {
     const original = HTMLCanvasElement.prototype.getContext;
-    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
-      return type.startsWith("webgl")
-        ? null
-        : original.call(this, type, ...args);
-    };
+    HTMLCanvasElement.prototype.getContext = new Proxy(original, {
+      apply(target, canvas, args) {
+        return args[0].startsWith("webgl")
+          ? null
+          : Reflect.apply(target, canvas, args);
+      },
+    });
   });
   await fallback.goto(url);
   await fallback.getByText(/3D map unavailable/).waitFor();
   await fallback.fill("#guess", "Alabama");
-  assert.match(await fallback.locator(".score").textContent(), /1\/50/);
+  assert.match((await fallback.locator(".score").textContent()) ?? "", /1\/50/);
   await fallback.route(atlasUrl, (route) => route.abort());
-  const fallbackButton = (name) =>
+  const fallbackButton = (name: string) =>
     fallback.getByRole("button", { name, exact: true });
   await fallbackButton("Choose game").click();
   await fallback
@@ -559,13 +568,13 @@ try {
   await fallbackButton("Dismiss").click();
   await fallbackButton("Resume").click();
   await fallback.fill("#guess", "Alaska");
-  assert.match(await fallback.locator(".score").textContent(), /2\/50/);
+  assert.match((await fallback.locator(".score").textContent()) ?? "", /2\/50/);
   await fallback.unroute(atlasUrl);
   await fallback.reload();
   await fallbackButton("Use flat map").click();
   await fallback.locator(".flat-map canvas").first().waitFor();
   await fallback.fill("#guess", "Arizona");
-  assert.match(await fallback.locator(".score").textContent(), /1\/50/);
+  assert.match((await fallback.locator(".score").textContent()) ?? "", /1\/50/);
   await checkAnswerList(browser, url);
   await checkMapKeyboard(browser, url);
   await checkMapSelection(browser);

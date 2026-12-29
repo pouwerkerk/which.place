@@ -1,56 +1,63 @@
+import type { GameRegion } from "../src/types";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
+import modes from "../src/games/maps/modes.ts";
+import { normalize } from "../src/games/shared/normalize.ts";
+import { indexAnswers } from "../src/games/maps/answers.ts";
+import { flatGeometry } from "../src/rendering/flat/geometry.ts";
+import { regionBounds } from "../src/loaders/bounds.ts";
+import { focusView } from "../src/rendering/globe/focus.ts";
+import { visibleTiles, flatTiles } from "../src/rendering/globe/terrain.ts";
+import {
+  adjacentRemaining,
+  summarizeProgress,
+} from "../src/games/maps/progress.ts";
+import { scoreRun, compareRun } from "../src/games/shared/run-history.ts";
+import { deck, choices, shuffle } from "../src/games/flags/deck.ts";
+import { scopes } from "../src/games/flags/modes.ts";
+import * as site from "../src/navigation/site.ts";
+import { localMap } from "../src/navigation/local-map.ts";
+import {
+  canPlayHard,
+  hardArtwork,
+  lookalikes,
+} from "../src/games/flags/hard.ts";
+import { playArea } from "../src/rendering/globe/play-area.ts";
+import {
+  attachBorders,
+  markerRadiusDegrees,
+} from "../src/rendering/globe/borders.ts";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { createServer } from "vite";
 import sharp from "sharp";
-import { EventDispatcher, PerspectiveCamera, Scene } from "three";
-import { checkTransitions } from "./state-machines.mjs";
-import { pages, zones } from "./expected-pages.mjs";
+import { PerspectiveCamera, Scene } from "three";
+import { checkTransitions } from "./state-machines.ts";
+import { pages, zones } from "./expected-pages.ts";
 
-const server = await createServer({
-  server: { middlewareMode: true, hmr: false },
-  optimizeDeps: { noDiscovery: true },
-});
-try {
-  await checkTransitions(server);
-  const { default: modes } = await server.ssrLoadModule(
-    "/src/games/maps/modes.ts",
-  );
-  const { normalize } = await server.ssrLoadModule(
-    "/src/games/shared/normalize.ts",
-  );
-  const { indexAnswers } = await server.ssrLoadModule(
-    "/src/games/maps/answers.ts",
-  );
-  const { flatGeometry } = await server.ssrLoadModule(
-    "/src/rendering/flat/geometry.ts",
-  );
-  const { regionBounds } = await server.ssrLoadModule("/src/loaders/bounds.ts");
-  const { focusView } = await server.ssrLoadModule(
-    "/src/rendering/globe/focus.ts",
-  );
-  const { visibleTiles, flatTiles } = await server.ssrLoadModule(
-    "/src/rendering/globe/terrain.ts",
-  );
-  const provinces = await modes.find((mode) => mode.slug === "canada").loadData();
+async function checkData() {
+  await checkTransitions();
+  const canada = modes.find((mode) => mode.slug === "canada");
+  assert.ok(canada);
+  const provinces = await canada.loadData();
   assert.equal(provinces.length, 13);
   assert.equal(new Set(provinces.map((place) => place.id)).size, 13);
-  assert.ok(provinces.every((place) => place.id.startsWith("CA-") && !place.optional));
+  assert.ok(
+    provinces.every((place) => place.id.startsWith("CA-") && !place.optional),
+  );
   const states = await modes[0].loadData();
   const countries = await modes[1].loadData();
-  const { adjacentRemaining, summarizeProgress } = await server.ssrLoadModule(
-    "/src/games/maps/progress.ts",
-  );
   // Test real marker-only places, US state polygons and ties in the roster.
   for (const mode of modes.filter((mode) => !mode.listOnly)) {
     const places = (mode === modes[0] ? states : countries).filter(
       (r) => !r.optional && (!mode.continent || r.continent === mode.continent),
     );
     const meridian = mode === modes[1] ? 0 : mode.initialView.lng;
-    const next = (r, direction) =>
+    const next = (r: GameRegion | null, direction: "east" | "west") =>
       adjacentRemaining(places, r, direction, meridian);
     let current = next(null, "east");
-    const seen = new Set();
+    const seen = new Set<string>();
     for (let i = 0; i < places.length; i++) {
+      assert.ok(current?.center);
       assert.ok(Number.isFinite(current.center.lng));
       seen.add(current.id);
       const east = next(current, "east");
@@ -62,16 +69,20 @@ try {
     assert.equal(next(current, "west"), next(null, "west"));
   }
   const [malta, andorra, vatican] = ["Malta", "Andorra", "Vatican City"].map(
-    (name) => countries.find((place) => place.name === name),
+    (name: string) => countries.find((place) => place.name === name),
   );
+  assert.ok(malta && andorra && vatican);
   const trio = [malta, andorra, vatican];
-  const east = (r, places = trio) => adjacentRemaining(places, r, "east", 15);
+  const east = (r: GameRegion | null, places = trio) =>
+    adjacentRemaining(places, r, "east", 15);
   assert.equal(east(null), andorra);
   assert.equal(east(andorra), vatican);
   assert.equal(east(vatican), malta);
   assert.equal(east(malta), andorra);
+  const optional = countries.find((r) => r.optional);
+  assert.ok(optional);
   const { remaining } = summarizeProgress(
-    [...trio, countries.find((r) => r.optional)],
+    [...trio, optional],
     new Set([andorra.id]),
     new Set([vatican.id]),
   );
@@ -79,17 +90,9 @@ try {
   assert.equal(east(malta, remaining), malta);
   assert.equal(east(malta, []), null);
   assert.deepEqual(trio, [malta, andorra, vatican]);
-  const { scoreRun, compareRun } = await server.ssrLoadModule(
-    "/src/games/shared/run-history.ts",
-  );
   const required = states.filter((r) => !r.optional);
-  const { deck, choices, shuffle } = await server.ssrLoadModule(
-    "/src/games/flags/deck.ts",
-  );
-  const { scopes } = await server.ssrLoadModule("/src/games/flags/modes.ts");
   // Pages come from the game definitions. Saved runs refer to the ids, so
   // those must never change when an address does.
-  const site = await server.ssrLoadModule("/src/navigation/site.ts");
   assert.deepEqual(
     site.routes.map(site.pathFor),
     pages.map((page) => page.path),
@@ -111,9 +114,6 @@ try {
     site.describe({ game: "maps", mode: index.mode }).title,
   );
   // Every time zone has a map, and only zones without a place get the world.
-  const { localMap } = await server.ssrLoadModule(
-    "/src/navigation/local-map.ts",
-  );
   const named = Object.fromEntries(
     modes.map((mode) => [mode.slug, site.linkName({ game: "maps", mode })]),
   );
@@ -134,6 +134,7 @@ try {
     const app = page.structured["@graph"][1];
     assert.equal(page.url, "https://which.place" + site.pathFor(route));
     assert.equal(app.url, page.url);
+    assert.ok("description" in app && "image" in app);
     assert.equal(app.description, page.description);
     assert.equal(app.image, page.image);
   }
@@ -177,11 +178,11 @@ try {
   assert.equal(site.settingsQuery({}, "?mode=practice"), "");
   const flagDecks = scopes.map((scope) => deck(scope));
   const world = flagDecks[0];
-  const byName = (list) => list.map((c) => c.name).sort();
+  const byName = (list: { name: string }[]) => list.map((c) => c.name).sort();
   assert.deepEqual(byName(world), byName(countries.filter((c) => !c.optional)));
   const flagAnswers = indexAnswers(world).names;
-  assert.equal(flagAnswers.get(normalize("cote d'ivoire")).id, "CI");
-  assert.equal(flagAnswers.get(normalize("U.K.")).id, "GB");
+  assert.equal(flagAnswers.get(normalize("cote d'ivoire"))?.id, "CI");
+  assert.equal(flagAnswers.get(normalize("U.K."))?.id, "GB");
   assert.deepEqual(byName(flagDecks.slice(1, 7).flat()), byName(world));
   assert.deepEqual(byName(flagDecks[7]), byName(required));
   assert.equal(flagDecks[8].length, 13);
@@ -203,10 +204,7 @@ try {
       assert.ok(options.includes(card));
     }
   }
-  const { canPlayHard, hardArtwork, lookalikes } = await server.ssrLoadModule(
-    "/src/games/flags/hard.ts",
-  );
-  const { lettering } = await import("../scripts/state-lettering.mjs");
+  const { lettering } = await import("../scripts/state-lettering.ts");
   assert.equal(hardArtwork({}), null);
   // California's brown letters on white should become a single opaque
   // midpoint color, including the spaces. Allow for WebP compression.
@@ -252,6 +250,7 @@ try {
     ["CI", "IE"],
   ]) {
     const target = world.find((card) => card.id === a);
+    assert.ok(target);
     assert.ok(choices(target, world, true).some((card) => card.id === b));
   }
 
@@ -276,7 +275,7 @@ try {
     ]),
     { previous: last, best },
   );
-  const retry = (places) =>
+  const retry = (places: GameRegion[]) =>
     scoreRun(modes[0].id, places, new Set(), new Set(), null, true);
   const pair = retry(required.slice(0, 2));
   const reversed = retry(required.slice(0, 2).reverse());
@@ -299,7 +298,7 @@ try {
           prefix = result.prefix;
         }
         assert.equal(field, "", first + " then " + place.name);
-        assert.equal(last.id, place.id, first + " then " + place.name);
+        assert.equal(last?.id, place.id, first + " then " + place.name);
       }
     }
 
@@ -308,7 +307,7 @@ try {
       assert.ok(region.id && (region.marker || region.geometry), region.name);
       for (const n of [region.name, ...region.aliases]) {
         const key = normalize(n);
-        assert.equal(names.get(key).id, region.id, n);
+        assert.equal(names.get(key)?.id, region.id, n);
         for (let i = 1; i < key.length; i++) {
           const prefix = key.slice(0, i);
           if (names.has(prefix)) assert.ok(prefixes.has(prefix), n);
@@ -351,8 +350,9 @@ try {
   const { names, match } = indexAnswers(countries);
   const kingdom = names.get("uk");
   const ukraine = names.get("ukraine");
+  assert.ok(kingdom && ukraine);
   const first = match("uk");
-  assert.equal(first.target.name, "United Kingdom");
+  assert.equal(first.target?.name, "United Kingdom");
   assert.equal(first.clear, true);
   assert.equal(match("raine", first.prefix, [kingdom]).target, ukraine);
   const repeated = match("uk", first.prefix, [kingdom]);
@@ -365,19 +365,17 @@ try {
     indexAnswers([kingdom]).match("uk", undefined, [kingdom]).target,
     kingdom,
   );
-  assert.equal(names.get("comoros").id, "174");
-  assert.equal(names.get("kosovo").continent, "Europe");
-  assert.ok(names.get("tuvalu").marker);
-  assert.equal(names.get("drc").id, "180");
-  assert.equal(names.get("usa").id, "840");
+  assert.equal(names.get("comoros")?.id, "174");
+  assert.equal(names.get("kosovo")?.continent, "Europe");
+  assert.ok(names.get("tuvalu")?.marker);
+  assert.equal(names.get("drc")?.id, "180");
+  assert.equal(names.get("usa")?.id, "840");
 
-  const { playArea } = await server.ssrLoadModule(
-    "/src/rendering/globe/play-area.ts",
-  );
   assert.equal(playArea([]), null);
   for (const mode of modes.filter((m) => m.continent)) {
     const places = countries.filter((p) => p.continent === mode.continent);
     const area = playArea(places);
+    assert.ok(area && !mode.listOnly);
     assert.equal(area.rebound(mode.initialView), null, mode.label);
     for (const place of places) {
       if (place.marker)
@@ -385,6 +383,7 @@ try {
     }
   }
   const us = playArea(states);
+  assert.ok(us && !modes[0].listOnly);
   const home = modes[0].initialView;
   for (const [lat, lng] of [
     [38, -96],
@@ -398,6 +397,7 @@ try {
   const offshore = { lat: 38, lng: -67, altitude: 2 };
   assert.equal(us.rebound(offshore), null);
   const close = us.rebound({ ...offshore, altitude: 0.16 });
+  assert.ok(close);
   assert.equal(close.altitude, 0.16);
   assert.equal(us.rebound(close), null);
   const europe = { lat: 48, lng: 12, altitude: 1.8 };
@@ -408,8 +408,10 @@ try {
 
   // The mask must follow the short arc at the date line, including on
   // the opposite side of the texture from an isolated point marker.
+  const place = { id: "test", name: "Test", aliases: [], optional: false };
   const island = playArea([
     {
+      ...place,
       geometry: {
         type: "Polygon",
         coordinates: [
@@ -424,10 +426,12 @@ try {
       },
     },
   ]);
+  assert.ok(island);
   assert.equal(island.distance({ lat: 0, lng: 179 }), 0);
   assert.equal(island.distance({ lat: 0, lng: -179 }), 0);
   assert.ok(island.distance({ lat: 0, lng: 0 }) > 20);
-  const dot = playArea([{ marker: { lat: 0, lng: 179.8 } }]);
+  const dot = playArea([{ ...place, marker: { lat: 0, lng: 179.8 } }]);
+  assert.ok(dot);
   assert.ok(dot.distance({ lat: 0, lng: -179.8 }) <= 1);
 
   // Both sides of the date line should sharpen even on subsequent wraps.
@@ -454,11 +458,8 @@ try {
       }
   }
   const camera = new PerspectiveCamera(50, 1.6);
-  const { attachBorders, markerRadiusDegrees } = await server.ssrLoadModule(
-    "/src/rendering/globe/borders.ts",
-  );
   const scene = new Scene();
-  const controls = new EventDispatcher();
+  const controls = new OrbitControls(camera);
   camera.position.z = 308;
   const detach = attachBorders(
     {
@@ -471,6 +472,7 @@ try {
   );
   assert.equal(scene.children.length, 1);
   const [borders] = scene.children;
+  assert.ok(detach && borders instanceof LineSegments2);
   const overviewWidth = borders.material.linewidth;
   assert.ok(overviewWidth > 1);
   assert.equal(markerRadiusDegrees(camera, 100, 800), 0.34);
@@ -492,7 +494,7 @@ try {
     [180, 12],
     [130, 24],
     [-130, 24],
-  ]) {
+  ] as const) {
     camera.position.set(0, 0, z);
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
@@ -511,6 +513,6 @@ try {
   console.log(
     "Checked pages and saved ids, flag decks, run comparisons, answers, borders, regional lighting and camera limits, camera framing, tile selection and all 360 terrain files.",
   );
-} finally {
-  await server.close();
 }
+
+await checkData();

@@ -1,3 +1,5 @@
+import type { AstroIntegration } from "astro";
+import type { Rolldown } from "vite";
 // An Astro island fetches its component only after the page's inline script
 // runs, and the component's own imports after that. Name every file a page
 // needs in its <head> so the browser fetches them together with the HTML.
@@ -5,13 +7,13 @@ import { existsSync } from "node:fs";
 import { copyFile, readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { thirdPartyNotices } from "./notices.mjs";
+import { thirdPartyNotices } from "./notices.ts";
 
 // Inlined into the head. The template keeps the preview image inert until
 // we know that the player actually wants a map.
-function preloadView(choices) {
+function preloadView(choices: Record<"globe" | "flat", string[]>) {
   let view = new URLSearchParams(location.search).get("view");
-  if (!["globe", "flat", "list"].includes(view)) {
+  if (!["globe", "flat", "list"].includes(view ?? "")) {
     try {
       view = localStorage.getItem("which.place.mapView");
     } catch {
@@ -19,7 +21,9 @@ function preloadView(choices) {
     }
   }
   if (view === "list") return;
-  document.head.append(document.getElementById("map-preview").content);
+  document.head.append(
+    document.querySelector<HTMLTemplateElement>("#map-preview")!.content,
+  );
   for (const file of choices[view === "flat" ? "flat" : "globe"]) {
     const link = document.createElement("link");
     link.rel = "modulepreload";
@@ -28,29 +32,29 @@ function preloadView(choices) {
   }
 }
 
-export default function preloadGameCode() {
+export default function preloadGameCode(): AstroIntegration {
   // Every client chunk by file name, as the bundler reports it.
-  const chunks = new Map();
-  const withImports = (file, seen = new Set()) => {
-    if (seen.has(file) || !chunks.has(file)) return seen;
+  const chunks = new Map<string, Rolldown.OutputChunk>();
+  const withImports = (file: string, seen = new Set<string>()) => {
+    const chunk = chunks.get(file);
+    if (seen.has(file) || !chunk) return seen;
     seen.add(file);
-    for (const dependency of chunks.get(file).imports)
-      withImports(dependency, seen);
+    for (const dependency of chunk.imports) withImports(dependency, seen);
     return seen;
   };
-  const chunkOf = (source) => {
+  const chunkOf = (source: string) => {
     const found = [...chunks.values()].find((chunk) =>
       chunk.facadeModuleId?.endsWith(source),
     );
     if (!found) throw new Error("No chunk was built for " + source);
     return found.fileName;
   };
-  const link = (file) => `<link rel="modulepreload" href="/${file}">`;
+  const link = (file: string) => `<link rel="modulepreload" href="/${file}">`;
 
   return {
     name: "preload-game-code",
     hooks: {
-      "astro:config:setup": ({ updateConfig }) =>
+      "astro:config:setup": ({ updateConfig }) => {
         updateConfig({
           vite: {
             plugins: [
@@ -64,12 +68,17 @@ export default function preloadGameCode() {
               },
             ],
           },
-        }),
+        });
+      },
       // In development there are no output chunks to enumerate yet.
       "astro:server:setup": ({ server }) => {
         server.middlewares.use((req, res, next) => {
-          const file = req.url === "/LICENSE.txt" ? "LICENSE"
-            : req.url === "/third-party-notices.txt" ? "THIRD_PARTY.md" : null;
+          const file =
+            req.url === "/LICENSE.txt"
+              ? "LICENSE"
+              : req.url === "/third-party-notices.txt"
+                ? "THIRD_PARTY.md"
+                : null;
           if (!file) return next();
           res.setHeader("Content-Type", "text/plain; charset=utf-8");
           readFile(file).then((bytes) => res.end(bytes), next);

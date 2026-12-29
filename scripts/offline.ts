@@ -2,9 +2,9 @@
 // Keep this separate from the web build, where terrain is fetched on demand.
 import { readFile, readdir, writeFile, mkdir } from "node:fs/promises";
 import { build } from "vite";
-import { thirdPartyNotices } from "./notices.mjs";
+import { thirdPartyNotices } from "./notices.ts";
 
-const { output } = await build({
+const result = await build({
   publicDir: false,
   build: {
     write: false,
@@ -19,8 +19,15 @@ const { output } = await build({
     },
   },
 });
-const js = output.find((file) => file.type === "chunk" && file.isEntry).code;
-const css = output.find((file) => file.fileName.endsWith(".css")).source;
+if (Array.isArray(result) || !("output" in result))
+  throw new Error("Expected a single offline bundle");
+const { output } = result;
+const entry = output.find((file) => file.type === "chunk" && file.isEntry);
+const styles = output.find((file) => file.fileName.endsWith(".css"));
+if (entry?.type !== "chunk" || styles?.type !== "asset")
+  throw new Error("Missing offline code or styles");
+const js = entry.code;
+const css = styles.source;
 const files = await readdir("public/terrain", { recursive: true });
 const images = [];
 for (const file of files.sort()) {
@@ -31,7 +38,8 @@ for (const file of files.sort()) {
   );
 }
 
-const escapeText = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+const escapeText = (text: string) =>
+  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
 const license = escapeText(await readFile("LICENSE", "utf8"));
 const notices = escapeText(await thirdPartyNotices(output));
 await mkdir("dist", { recursive: true });

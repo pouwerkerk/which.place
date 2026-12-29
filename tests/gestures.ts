@@ -1,9 +1,16 @@
+import type { Browser } from "playwright";
 import assert from "node:assert/strict";
-import { zone } from "./expected-pages.mjs";
+import { zone } from "./expected-pages.ts";
 
 // Read the terrain's actual transform after rendering. A changed screenshot
 // alone can't distinguish panning from accidentally zooming into a state.
-function observeCamera(view) {
+declare global {
+  interface Window {
+    camera: () => number[];
+    near: number;
+  }
+}
+function observeCamera(view: string) {
   localStorage.setItem("which.place.mapView", view);
   Object.defineProperty(navigator, "platform", { value: "MacIntel" });
   const gl = WebGL2RenderingContext.prototype;
@@ -11,8 +18,8 @@ function observeCamera(view) {
   gl.getUniformLocation = function (program, name) {
     if (name === "atlas") {
       window.camera = () => {
-        const read = (key) =>
-          this.getUniform(program, location.call(this, program, key));
+        const read = (key: string) =>
+          this.getUniform(program, location.call(this, program, key)!);
         if (view === "flat") return [...read("center"), read("scale")];
         const projection = read("projectionMatrix");
         window.near = projection[14] / (projection[10] - 1);
@@ -25,26 +32,39 @@ function observeCamera(view) {
   };
 }
 
-export async function checkGestures(browser, url, view) {
+export async function checkGestures(
+  browser: Browser,
+  url: string,
+  view: string,
+) {
   const page = await browser.newPage({
     timezoneId: zone,
     hasTouch: true,
     viewport: { width: 1000, height: 700 },
     reducedMotion: "reduce",
   });
-  const errors = [];
+  const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(observeCamera, view);
   await page.goto(url);
   await page.waitForSelector("#guess:enabled");
   await page.waitForFunction(() => window.camera?.()[2] > 0);
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type, ...xs) =>
+  const touch = (
+    type: "touchStart" | "touchEnd" | "touchMove" | "touchCancel",
+    ...xs: number[]
+  ) =>
     cdp.send("Input.dispatchTouchEvent", {
       type,
       touchPoints: xs.map((x, id) => ({ x, id, y: 335 })),
     });
-  const send = (type, ...samples) =>
+  const send = (
+    type: string,
+    ...samples: (Pick<
+      WheelEventInit,
+      "ctrlKey" | "deltaX" | "deltaY" | "deltaMode"
+    > & { scale?: number })[]
+  ) =>
     page.evaluate(
       ({ type, samples }) => {
         const target = document.elementFromPoint(500, 335);
@@ -59,7 +79,7 @@ export async function checkGestures(browser, url, view) {
             type === "wheel"
               ? new WheelEvent(type, { ...options, ...data })
               : Object.assign(new MouseEvent(type, options), data);
-          target.dispatchEvent(event);
+          target!.dispatchEvent(event);
           return event.defaultPrevented;
         });
       },
@@ -83,7 +103,7 @@ export async function checkGestures(browser, url, view) {
     await page.getByRole("button", { name: "Reset view" }).click();
     await read();
   };
-  const sameScale = (next) =>
+  const sameScale = (next: number) =>
     assert.ok(
       Math.abs(next / scale - 1) < 0.001,
       `${view} zoomed during a drag`,
@@ -120,7 +140,7 @@ export async function checkGestures(browser, url, view) {
     await touch("touchMove", 450 - i * 8, 550 + i * 8);
   await touch("touchEnd");
   assert.ok((await read())[2] > scale * 1.2);
-  assert.equal(await page.evaluate(() => visualViewport.scale), 1);
+  assert.equal(await page.evaluate(() => visualViewport!.scale), 1);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await reset();
 
