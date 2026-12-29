@@ -6,7 +6,9 @@ import { lettering, type Stroke } from "./state-lettering.ts";
 // units across, and rendering at the intrinsic size would exhaust memory.
 export async function raster(code: string, width: number) {
   const svg = await readFile(
-    `node_modules/@johnmorrisdotca/hata/dist/svg/${code.toLowerCase()}.svg`,
+    code === "OM"
+      ? "src/games/flags/om.svg"
+      : `node_modules/@johnmorrisdotca/hata/dist/svg/${code.toLowerCase()}.svg`,
     "utf8",
   );
   const [, , w, h] = svg

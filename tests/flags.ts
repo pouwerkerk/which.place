@@ -12,9 +12,9 @@ async function flagCode(image: Locator) {
   return image.evaluate(async (img: HTMLImageElement) => {
     await img.decode();
     const svg = await (await fetch(img.currentSrc)).text();
-    return new DOMParser()
-      .parseFromString(svg, "image/svg+xml")
-      .documentElement.getAttribute("data-hata")!
+    const root = new DOMParser().parseFromString(svg, "image/svg+xml")
+      .documentElement;
+    return (root.getAttribute("data-flag") ?? root.getAttribute("data-hata"))!
       .toUpperCase();
   });
 }

@@ -40,8 +40,8 @@ its own terms. Credits do not imply endorsement.
 
 ## Flags
 
-John Morris's [Hata](https://github.com/johnmorrisdotca/hata) supplies the flag
-SVGs and subdivision names. Its MIT license covers the library. The drawings
+John Morris's [Hata](https://github.com/johnmorrisdotca/hata) supplies subdivision
+names and all flag SVGs except Oman’s. Its MIT license covers the library. The drawings
 have individual terms and some national symbols have separate usage restrictions.
 The installed package's [manifest](https://unpkg.com/@johnmorrisdotca/hata@1.40.0/dist/manifest.json)
 and [notices](https://unpkg.com/@johnmorrisdotca/hata@1.40.0/NOTICE.md) identify
@@ -49,10 +49,13 @@ the source, artist and terms for each drawing. The game adds texture and shadows
 with CSS. US Hard mode also generates WebP copies with lettering covered
 by solid colors. The original SVGs remain unchanged.
 
-- [Oman, via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Oman.svg).
-  The file history credits the contributors. Hata identifies a vectorization
-  from qanoon.om and cites the [Oman Open Government Licence 1.0](https://www.oman.om/en/home-footer-level/faq/open-government-licence-oman).
-  Its notice flags uncertainty about coverage of the emblem and the source.
+- Oman. Which Place uses its own illustration of the national flag, based on
+  Annexes 1 and 2 of [Royal Decree 99/2026](https://www.mjla.gov.om/modules/decrees/download.php?file=1493#page=3).
+  The measurements follow the flag diagram. The swords, belt and khanjar
+  have simplified ornament for small screens. Hata’s full notice includes a
+  different Oman drawing that we exclude from both builds.
+  [Oman’s rules for the national emblem](https://www.omaninfo.om/en/pages/161/show/600)
+  apply separately. This illustration carries no claim of official approval.
 - [Mississippi, via Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Flag_of_Mississippi.svg).
   Hata records permission for free use and credits Rocky Vaughn, Sue Anna Joe,
   Dominique Pugh, Clay Moss, Kara Giles, Micah Whitson and the Mississippi

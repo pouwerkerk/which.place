@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 
 // Check the actual files produced by npm run build and npm run offline.
 const web = await readFile("dist/third-party-notices.txt", "utf8");
@@ -17,6 +17,20 @@ assert.match(license, /^MIT License/);
 assert.equal(await readFile("dist/LICENSE.txt", "utf8"), license);
 assert.equal(templateText("which-place-license"), license);
 const embedded = templateText("third-party-notices");
+
+// A card override alone would leave Hata’s drawing in the eager SVG glob.
+const omanFiles = (await readdir("dist/assets")).filter((name) =>
+  /^om\..+\.svg$/.test(name),
+);
+assert.equal(omanFiles.length, 1, "Expected only the local Oman drawing");
+const oman = await readFile("src/games/flags/om.svg", "utf8");
+assert.equal(await readFile("dist/assets/" + omanFiles[0], "utf8"), oman);
+assert.ok(
+  offline.includes("data-flag='om'") ||
+    offline.includes(Buffer.from(oman).toString("base64")),
+  "Missing local Oman drawing in the offline game",
+);
+assert.ok(!offline.includes("data-hata='om'"), "Unexpected Hata Oman drawing");
 
 for (const file of [
   "THIRD_PARTY.md",
