@@ -728,6 +728,12 @@ dialog.privacy {
 .privacy .panel p {
   margin-bottom: 12px;
 }
+@media (max-height: 640px) {
+  .privacy .panel p {
+    line-height: 1.45;
+    margin-block: 9px;
+  }
+}
 .privacy-summary:has(+ details[open]) {
   display: none;
 }

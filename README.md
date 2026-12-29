@@ -60,7 +60,11 @@ The game runs without a PostHog account or any environment variables. Configured
 
 The game saves `which.place.analytics=off` in local storage across tabs. If the browser refuses the write, the game tries session storage so the choice survives reloads in this tab. If neither write succeeds, reporting stops for the current page and the switch warns that reloading may turn it back on. Turning analytics back on clears the saved preference without replaying missed events.
 
-Development, debug mode, the standalone offline build and other origins hide the setting and send no events. Do Not Track and Global Privacy Control disable all reporting and the menu explains why. If the preference cannot be read, reporting stops. There is no analytics SDK, session replay, automatic click capture or tracking cookie.
+Development, debug mode, the standalone offline build and other origins hide the setting and send no events. Do Not Track and Global Privacy Control disable all PostHog reports and the menu explains why. If the preference cannot be read, reporting stops. There is no analytics SDK, session replay, automatic click capture or tracking cookie.
+
+The switch controls reports from the game to PostHog. [GitHub Pages logs visitors’ IP addresses for security](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages) when it serves which.place. The game cannot turn off that logging. If you change hosts or add a proxy, review the hosting notice in `src/components/site-footer.tsx` before changing DNS.
+
+The which.place PostHog project uses a one-month retention period. [PostHog deletes expired reports in monthly batches](https://posthog.com/docs/privacy/data-storage#when-expired-events-are-deleted). Some reports can remain for about two extra months, and event backups can last about two weeks after deletion. If you change the retention setting, update the Privacy dialog and its checks in `tests/analytics.mjs`.
 
 ### Configure a deployment
 
