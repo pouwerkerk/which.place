@@ -35,7 +35,8 @@ export default async function loadWorldCountries(): Promise<GameRegion[]> {
 }
 
 // Flags need the same names and continent boundaries without loading polygons.
-export const countryRoster = __COUNTRIES__.map((country) => {
+export const countryData = __COUNTRIES__;
+export const countryRoster = countryData.map((country) => {
   const {
     ccn3: id,
     cca2,

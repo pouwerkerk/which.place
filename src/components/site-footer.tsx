@@ -1,9 +1,10 @@
 import { useRef } from "react";
 import ScrollFade from "./scroll-fade";
-import { ArrowUpRight, ChevronDown, X } from "lucide-react";
+import { ChevronDown, X } from "lucide-react";
 import { describe, type Route } from "../navigation/site";
 import { analyticsAvailable } from "../analytics/analytics";
 import AnalyticsSetting from "../analytics/analytics-setting";
+import Credits from "./credits";
 import QuizLinks from "./quiz-links";
 
 export default function SiteFooter({
@@ -40,30 +41,26 @@ export default function SiteFooter({
           </a>
         </span>
         <button
-          className="privacy-link"
+          className="footer-link"
           aria-haspopup="dialog"
           onClick={() => about.current?.showModal()}
         >
           About
         </button>
         <button
-          className="privacy-link"
+          className="footer-link"
           aria-haspopup="dialog"
           onClick={() => privacy.current?.showModal()}
         >
           Privacy
         </button>
         <a
-          className="repo-link"
+          className="footer-link"
           href="https://github.com/pouwerkerk/which.place"
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="View on GitHub"
         >
-          <span>
-            <span className="footer-prefix">View on </span>GitHub
-          </span>
-          <ArrowUpRight size={15} aria-hidden="true" />
+          GitHub
         </a>
       </footer>
       {/* What this page is and where else to go. It stays in the document
@@ -87,8 +84,8 @@ export default function SiteFooter({
               <X size={18} />
             </button>
           </div>
-          <p>{page.description}</p>
           <ScrollFade>
+            <p>{page.description}</p>
             <QuizLinks
               current={route}
               follow={(next) => {
@@ -96,6 +93,7 @@ export default function SiteFooter({
                 follow(next);
               }}
             />
+            <Credits />
           </ScrollFade>
         </div>
       </dialog>

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { checkCredits } from "./credits.mjs";
 import { home, pages, site, zone } from "./expected-pages.mjs";
 
 // Everything a document's head says about its page. Given HTML, read that
@@ -283,6 +284,7 @@ export async function checkRoutes(browser, url) {
   // between pages inside the app leaves the head as that page's HTML has it.
   await page.goto(origin + "/flags/canada/");
   await ready("flags");
+  await checkCredits(page);
   await page.evaluate(() => (window.stayed = true));
   for (const { path, game, name } of pages) {
     await button("About").click();

@@ -305,7 +305,7 @@ try {
   assert.ok(await privacy.evaluate((el) => document.activeElement === el));
   for (const [name, href] of [
     ["Pieter Ouwerkerk", "https://pieter.is"],
-    ["View on GitHub", "https://github.com/pouwerkerk/which.place"],
+    ["GitHub", "https://github.com/pouwerkerk/which.place"],
   ]) {
     const link = footer.getByRole("link", { name });
     assert.equal(await link.getAttribute("href"), href);

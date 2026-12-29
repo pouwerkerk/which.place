@@ -65,6 +65,16 @@ export default function preloadGameCode() {
             ],
           },
         }),
+      // In development there are no output chunks to enumerate yet.
+      "astro:server:setup": ({ server }) => {
+        server.middlewares.use((req, res, next) => {
+          const file = req.url === "/LICENSE.txt" ? "LICENSE"
+            : req.url === "/third-party-notices.txt" ? "THIRD_PARTY.md" : null;
+          if (!file) return next();
+          res.setHeader("Content-Type", "text/plain; charset=utf-8");
+          readFile(file).then((bytes) => res.end(bytes), next);
+        });
+      },
       "astro:build:done": async ({ dir }) => {
         const root = fileURLToPath(dir);
         // Astro drops chunks that held nothing but CSS.

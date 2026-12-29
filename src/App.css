@@ -31,7 +31,7 @@
   font-weight: 550;
 }
 .site-footer a,
-.site-footer .privacy-link {
+.site-footer .footer-link {
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
@@ -40,28 +40,16 @@
   font-weight: 700;
   border-radius: 16px;
 }
-.site-footer .privacy-link {
+.site-footer .footer-link {
   font-size: inherit;
   color: inherit;
   padding: 0 4px;
 }
-.site-footer .repo-link {
-  margin-left: auto;
-  gap: 5px;
-  padding: 0 11px;
-  color: #d5e4f2;
-  background: #10263b;
-  border: 1px solid var(--line);
-}
 .site-footer a:hover,
-.site-footer .privacy-link:hover {
+.site-footer button:hover:enabled {
   color: white;
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.site-footer .repo-link:hover {
-  background: #1b344c;
-  text-decoration: none;
 }
 .app::before {
   content: "";
@@ -782,7 +770,8 @@ dialog.about {
 .panel .quiz-links {
   margin-top: 0;
 }
-.quiz-links h2 {
+.quiz-links h2,
+.credits h2 {
   font:
     750 13px/1.4 Manrope,
     system-ui,
@@ -809,6 +798,44 @@ dialog.about {
 }
 .quiz-links a[aria-current] {
   color: inherit;
+}
+.credits {
+  margin-top: 20px;
+  container-type: inline-size;
+}
+.credits p {
+  margin: 8px 0;
+}
+.credits a,
+.credit-files button {
+  color: var(--mint);
+  font-weight: 650;
+}
+.credits a:hover,
+.credit-files button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.credit-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.credit-files :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  font-size: 14px;
+}
+@container (width < 460px) {
+  .credit-files {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+.credits :focus-visible {
+  outline-offset: 1px;
 }
 .picker,
 .options {
@@ -1627,9 +1654,6 @@ progress::-moz-progress-bar {
 @media (max-width: 350px) {
   .site-footer {
     gap: 4px;
-  }
-  .site-footer .repo-link {
-    padding: 0 9px;
   }
 }
 
