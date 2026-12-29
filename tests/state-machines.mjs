@@ -158,10 +158,106 @@ export async function checkTransitions(server) {
   assert.deepEqual(review(done).missed, [cards[2]]);
   for (const event of [next, skip(0), submit("Nigeria", 0)])
     assert.equal(turn(done, event), done);
+  await checkNavigation(server);
   await checkTerrain(server);
   console.log(
-    "Checked round phases, map feedback, flag turns, terrain loading and stale events.",
+    "Checked round phases, map feedback, flag turns, navigation, terrain loading and stale events.",
   );
+}
+
+async function checkNavigation(server) {
+  const { transitionNavigation, canSyncSettings } = await server.ssrLoadModule(
+    "/src/navigation/navigation.ts",
+  );
+  const { home, flagRoutes, mapRoutes } = await server.ssrLoadModule(
+    "/src/navigation/site.ts",
+  );
+  const map = home();
+  const flags = flagRoutes[0];
+  const link = { type: "link", destination: flags };
+  const traverse = (index, destination = flags) => ({
+    type: "traverse",
+    destination,
+    index,
+  });
+  const accept = { type: "settle", accept: true };
+  const cancel = { type: "settle", accept: false };
+  const back = traverse(1);
+  const pick = { type: "navigate", destination: mapRoutes[0] };
+  const original = traverse(3, { ...map });
+  const push = { type: "push" };
+  const replace = { type: "replace" };
+
+  // Each sequence starts on the home map at index 3. Check every step,
+  // including effects that must not run while a dialog is open.
+  const sequences = {
+    "confirm a link just once": [
+      [link, "link"],
+      [accept, "settled", push, flags, 4],
+      [accept, "settled", undefined, flags, 4],
+    ],
+    "cancel a link": [
+      [link, "link"],
+      [cancel, "settled"],
+    ],
+    "same page": [[{ type: "link", destination: { ...map } }, "settled"]],
+    "picker opens the home map at its own address": [
+      [pick, "settled", push, mapRoutes[0], 4],
+    ],
+    "accept Back": [
+      [back, "history"],
+      [accept, "settled", replace, flags, 1],
+    ],
+    "reject Back": [
+      [back, "history"],
+      [cancel, "restoring", { type: "go", delta: 2 }],
+      [cancel, "restoring"],
+      [original, "settled"],
+    ],
+    "reject Forward": [
+      [traverse(4), "history"],
+      [cancel, "restoring", { type: "go", delta: -1 }],
+      [original, "settled"],
+    ],
+    "reject after two Back requests": [
+      [traverse(2, mapRoutes[0]), "history"],
+      [back, "history"],
+      [cancel, "restoring", { type: "go", delta: 2 }],
+      [original, "settled"],
+    ],
+    "reverse Back before answering": [
+      [back, "history"],
+      [original, "settled"],
+      [accept, "settled"],
+    ],
+    "reject an unmarked entry": [
+      [traverse(null), "history"],
+      [cancel, "settled", push, map, 4],
+    ],
+    "accept an unmarked entry": [
+      [traverse(null), "history"],
+      [accept, "settled", replace, flags, 3],
+    ],
+  };
+  for (const [name, steps] of Object.entries(sequences)) {
+    let state = { status: "settled", route: map, index: 3 };
+    for (const [event, status, effect, route = map, index = 3] of steps) {
+      const next = transitionNavigation(Object.freeze(state), event);
+      state = next.state;
+      assert.deepEqual(next.effect, effect, name);
+      assert.equal(state.status, status, name);
+      assert.equal(state.index, index, name);
+      // The pageview effect follows route identity, including on a rollback.
+      assert.equal(state.route, route, name);
+      assert.equal(
+        state.destination,
+        status === "link" || status === "history" ? event.destination : undefined,
+        name,
+      );
+      assert.equal(canSyncSettings(state, false), status === "settled", name);
+      assert.equal(canSyncSettings(state, true), false, name);
+    }
+  }
 }
 
 // Deliver both requests in a controlled order without a WebGL context or network.
