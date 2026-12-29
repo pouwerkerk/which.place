@@ -9,6 +9,12 @@ import {
   useState,
   type ComponentType,
 } from "react";
+import {
+  canSyncSettings,
+  transitionNavigation,
+  type Navigation,
+  type NavigationEvent,
+} from "./navigation";
 import SiteFooter from "../components/site-footer";
 import {
   currentRoute,
@@ -29,7 +35,7 @@ import "../index.css";
 import "../App.css";
 
 export type GameProps = {
-  // Back or Forward asked for this page. A game with a round in progress
+  // A link, Back or Forward requested this page. A game in progress
   // confirms before it calls settle.
   pending: Route | null;
   settle: (accept: boolean) => void;
@@ -89,12 +95,6 @@ function describePage(route: Route) {
   if (structured) structured.textContent = JSON.stringify(page.structured);
 }
 
-// During a history request the browser has already changed the URL.
-// During a link request it has not. Only the former may need a rollback.
-type Navigation =
-  | { status: "settled" | "restoring" }
-  | { status: "link" | "history"; destination: Route };
-
 export default function Shell({
   maps: Maps,
   flags: Flags,
@@ -102,40 +102,65 @@ export default function Shell({
   maps: Game<MapRoute>;
   flags: Game<FlagRoute>;
 }) {
-  const [route, setRoute] = useState(currentRoute);
-  const [navigation, setNavigation] = useState<Navigation>({
+  const [navigation, setNavigation] = useState<Navigation>(() => ({
     status: "settled",
-  });
+    route: currentRoute(),
+    index: position() ?? 0,
+  }));
+  const { route } = navigation;
   const pending = "destination" in navigation ? navigation.destination : null;
   const history = useRunHistory();
-  const here = useRef(0);
+
+  // Browser events can arrive between renders. Advance the snapshot and
+  // apply each history operation once, outside React's render cycle.
+  const latest = useRef(navigation);
+  const send = useCallback((event: NavigationEvent) => {
+    const previous = latest.current;
+    const { state, effect } = transitionNavigation(previous, event);
+    latest.current = state;
+    setNavigation(state);
+    const { route, index } = state;
+    switch (effect?.type) {
+      case "push": {
+        // Round settings belong to one game. Keep ?debug and the like.
+        const search =
+          route.game === previous.route.game
+            ? location.search
+            : settingsQuery({}, location.search);
+        window.history.pushState({ index }, "", address(route, search));
+        break;
+      }
+      case "replace":
+        window.history.replaceState({ index }, "", address(route));
+        break;
+      case "go":
+        window.history.go(effect.delta);
+        break;
+    }
+  }, []);
 
   // The page's static introduction makes way for the game.
   useLayoutEffect(() => document.getElementById("intro")?.remove(), []);
 
   useEffect(() => {
     // Give an old /#flags link its new address.
-    here.current = position() ?? 0;
-    const url =
-      address(route) === location.pathname + location.search + location.hash
-        ? null
-        : address(route);
-    if (url || position() === null)
-      window.history.replaceState({ index: here.current }, "", url);
-  }, []);
+    const { route, index } = latest.current;
+    const url = address(route);
+    if (
+      position() === null ||
+      url !== location.pathname + location.search + location.hash
+    )
+      window.history.replaceState({ index }, "", url);
 
-  useEffect(() => {
-    const sync = () => {
-      const destination = currentRoute();
-      // Forward can undo Back while the confirmation is still on screen.
-      if (href(destination) === href(route)) {
-        here.current = position() ?? here.current;
-        setNavigation({ status: "settled" });
-      } else setNavigation({ status: "history", destination });
-    };
+    const sync = () =>
+      send({
+        type: "traverse",
+        destination: currentRoute(),
+        index: position(),
+      });
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
-  }, [route]);
+  }, [send]);
 
   // Before the game's own effects, so a page view precedes its game_ready.
   useLayoutEffect(() => {
@@ -144,66 +169,21 @@ export default function Shell({
   }, [route]);
 
   const navigate = useCallback(
-    (next: Route) => {
-      // Round settings belong to one game. Keep ?debug and the like.
-      const search =
-        next.game === route.game
-          ? location.search
-          : settingsQuery({}, location.search);
-      if (href(next) !== href(currentRoute()))
-        window.history.pushState(
-          { index: ++here.current },
-          "",
-          address(next, search),
-        );
-      setNavigation({ status: "settled" });
-      setRoute(next);
-    },
-    [route],
+    (destination: Route) => send({ type: "navigate", destination }),
+    [send],
   );
   const settle = useCallback(
-    (accept: boolean) => {
-      if (!pending) return;
-      if (navigation.status === "link") {
-        if (accept) navigate(pending);
-        else setNavigation({ status: "settled" });
-        return;
-      }
-      const arrived = position();
-      if (accept) {
-        here.current = arrived ?? here.current;
-        // An old #flags link gets its new address here too.
-        window.history.replaceState(
-          { index: here.current },
-          "",
-          address(pending),
-        );
-        setRoute(pending);
-      } else if (arrived !== null && arrived !== here.current) {
-        // Step back to the entry the player was on. Its address, settings and
-        // the entries after it are as they were.
-        setNavigation({ status: "restoring" });
-        window.history.go(here.current - arrived);
-        return;
-      } else {
-        // An entry this page did not make, such as a fragment typed by hand.
-        window.history.pushState({ index: ++here.current }, "", address(route));
-      }
-      setNavigation({ status: "settled" });
-    },
-    [navigation.status, pending, route, navigate],
+    (accept: boolean) => send({ type: "settle", accept }),
+    [send],
   );
-  // A link outside the game. The game confirms first, as for Back.
   const follow = useCallback(
-    (next: Route) => {
-      if (href(next) !== href(route))
-        setNavigation({ status: "link", destination: next });
-    },
-    [route],
+    (destination: Route) => send({ type: "link", destination }),
+    [send],
   );
+  const syncSettings = canSyncSettings(navigation, routing.hash);
   const share = useCallback(
     (settings: Partial<Settings>) => {
-      if (routing.hash || navigation.status !== "settled") return;
+      if (!syncSettings) return;
       const search = settingsQuery(settings, location.search);
       if (search !== location.search)
         window.history.replaceState(
@@ -212,7 +192,7 @@ export default function Shell({
           location.pathname + search + location.hash,
         );
     },
-    [navigation.status],
+    [syncSettings],
   );
 
   const props = { pending, settle, navigate, share, history, debug };

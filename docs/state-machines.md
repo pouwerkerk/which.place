@@ -70,7 +70,8 @@ A submitted answer counts while waiting. A skip never counts or breaks a streak.
 
 | Owner | States and rules |
 | --- | --- |
-| [Shell](../src/navigation/shell.tsx) and [routes](../src/navigation/site.ts) | Settled → link or history → settled. A link waits before pushing. Back and Forward already changed the address, so refusing may enter restoring until the original entry returns. Reversing a pending Back dismisses the leave prompt. Settings sync only when settled. Offline routes use the fragment. |
+| [Navigation](../src/navigation/navigation.ts) | A link waits for confirmation before pushing. Back and Forward already moved the browser. Refusing a move between indexed entries enters `restoring` until the original entry returns. Reversing a pending Back clears the request. The displayed route stays the same until acceptance. |
+| [Browser history](../src/navigation/shell.tsx) and [routes](../src/navigation/site.ts) | The shell applies each push, replace or history jump once. Settings sync only when settled. Offline routes use the fragment. Pageviews follow the displayed route. |
 | [Shell](../src/navigation/shell.tsx) and [welcome](../src/games/maps/welcome.tsx) | Static intro gives way to the React island. Suspense handles loading the other game. The home welcome leaves when play starts. |
 | [Map picker](../src/games/maps/top-overlay.tsx) and [flag picker](../src/games/flags/picker.tsx) | Opening creates a draft. Choosing a game submits the selection. Closing discards the draft. An active game asks before replacing a round. |
 | [Game confirmations](../src/navigation/use-game-dialog.ts) | No request or one pending action. A switch carries its settings and a reveal carries its place. Cancel drops the request. An external leave request answers the shell through `settle`. |

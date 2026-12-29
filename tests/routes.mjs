@@ -382,6 +382,20 @@ export async function checkRoutes(browser, url) {
   assert.match(await page.locator(".score").textContent(), /0\/50/);
   assert.equal(await welcome.isVisible(), false);
 
+  // Typing a fragment creates an entry without an app index. Refusing it
+  // must keep the current game playable even though we can't compute a delta.
+  await guess.fill("Texas");
+  await guess.fill("Ala");
+  await page.evaluate(() => {
+    location.hash = "flags";
+  });
+  await changeDialog.waitFor();
+  assert.equal(await page.evaluate(() => history.state?.index), undefined);
+  await button("Cancel").click();
+  await at("/", "maps", "US States");
+  assert.equal(await guess.inputValue(), "Ala");
+  assert.equal(await page.evaluate(() => typeof history.state.index), "number");
+
   // A shared link opens with its settings, and the canonical URL stays clean.
   await page.goto(origin + "/flags/europe/?style=type&mode=practice");
   await page.locator(".flag-form input").waitFor();

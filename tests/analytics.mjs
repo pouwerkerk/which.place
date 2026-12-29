@@ -225,6 +225,16 @@ try {
   await checkEvents("$pageview", "$pageview", "$pageview");
   assert.deepEqual(viewed(), ["/maps/africa/", "/", "/maps/africa/"]);
   assert.ok(!JSON.stringify(events).includes("practice"));
+
+  // Back already changed the URL, but cancelling leaves the same game on
+  // screen. Neither the rejected page nor the return is another view.
+  events.length = 0;
+  await guess.fill("Kenya");
+  await page.goBack();
+  await click("Cancel");
+  await page.waitForURL(origin + "/maps/africa/?mode=practice");
+  await checkEvents(start);
+
   await page.goto(origin);
   await guess.waitFor();
   await page.waitForLoadState("networkidle");
