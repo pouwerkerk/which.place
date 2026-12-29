@@ -3,10 +3,15 @@ import { readFile } from "node:fs/promises";
 
 export async function checkCredits(page) {
   await page.getByRole("button", { name: "About", exact: true }).click();
-  const credits = page.getByRole("region", { name: "Credits" });
-  await credits
-    .getByRole("link", { name: "Open Database License 1.0" })
-    .waitFor();
+  const credits = page.locator("dialog.about details");
+  const summary = credits.locator("summary", { hasText: "Credits" });
+  const license = credits.getByRole("link", {
+    name: "Open Database License 1.0",
+  });
+  await summary.waitFor();
+  assert.equal(await credits.evaluate((el) => el.open), false);
+  await summary.click();
+  await license.waitFor();
 
   async function save(name, filename) {
     const pending = page.waitForEvent("download");
@@ -33,6 +38,9 @@ export async function checkCredits(page) {
   assert.ok(
     notices.includes((await readFile("THIRD_PARTY.md", "utf8")).trim()),
   );
+  await summary.press("Space");
+  await license.waitFor({ state: "hidden" });
+  assert.equal(await credits.evaluate((el) => el.open), false);
   await page.keyboard.press("Escape");
   await credits.waitFor({ state: "hidden" });
 }

@@ -725,7 +725,7 @@ dialog.privacy {
 .privacy-summary:has(+ details[open]) {
   display: none;
 }
-.privacy summary {
+summary.button {
   margin-top: 16px;
   display: flex;
   justify-content: space-between;
@@ -735,19 +735,19 @@ dialog.privacy {
   color: var(--mint);
   font-weight: 700;
 }
-.privacy :where(details[open]) summary {
+:where(details[open]) > summary.button {
   background-color: #86f1d21a;
 }
-.privacy summary:hover {
+summary.button:hover {
   background-color: #86f1d226;
 }
-.privacy summary:active {
+summary.button:active {
   background-color: #86f1d23d;
 }
-.privacy summary::-webkit-details-marker {
+summary.button::-webkit-details-marker {
   display: none;
 }
-.privacy details[open] svg {
+details[open] > summary.button > svg {
   transform: rotate(180deg);
 }
 .privacy .panel p strong {
@@ -770,8 +770,7 @@ dialog.about {
 .panel .quiz-links {
   margin-top: 0;
 }
-.quiz-links h2,
-.credits h2 {
+.quiz-links h2 {
   font:
     750 13px/1.4 Manrope,
     system-ui,
@@ -800,7 +799,6 @@ dialog.about {
   color: inherit;
 }
 .credits {
-  margin-top: 20px;
   container-type: inline-size;
 }
 .credits p {
@@ -834,7 +832,10 @@ dialog.about {
     align-items: flex-start;
   }
 }
-.credits :focus-visible {
+.credits summary:focus-visible {
+  outline-offset: -3px;
+}
+.credits :is(a, button):focus-visible {
   outline-offset: 1px;
 }
 .picker,

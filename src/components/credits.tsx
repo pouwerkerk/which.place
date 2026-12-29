@@ -1,4 +1,4 @@
-import { Download } from "lucide-react";
+import { ChevronDown, Download } from "lucide-react";
 import { countryData } from "../loaders/world-countries";
 import { routing } from "../navigation/site";
 
@@ -34,8 +34,18 @@ const files = [
 
 export default function Credits() {
   return (
-    <section className="credits" aria-labelledby="credits-title">
-      <h2 id="credits-title">Credits</h2>
+    <details
+      className="credits"
+      onToggle={({ currentTarget }) => {
+        // The summary sits at the bottom of the scrollable About panel.
+        if (currentTarget.open)
+          currentTarget.scrollIntoView({ block: "start" });
+      }}
+    >
+      <summary className="button">
+        Credits
+        <ChevronDown size={18} aria-hidden="true" />
+      </summary>
       <p>
         Country data adapted from{" "}
         <a
@@ -78,6 +88,6 @@ export default function Credits() {
           );
         })}
       </div>
-    </section>
+    </details>
   );
 }
