@@ -13,7 +13,21 @@ export const scopes = [
 export type Scope = (typeof scopes)[number];
 export type Style = "Match" | "Type";
 export const styles: Style[] = ["Match", "Type"];
-export const flagTitle = (scope: Scope) => {
+export type CardGame = "flags" | "capitals";
+const capitalScopes = [
+  ...scopes,
+  { id: "US-territories", slug: "us-territories", name: "US territories" },
+];
+export const scopesFor = (game: CardGame) =>
+  game === "capitals" ? capitalScopes : scopes;
+
+export const quizTitle = (game: CardGame, scope: Scope) => {
+  if (game === "capitals") {
+    if (scope.id === "world") return "World capitals";
+    if (scope.id === "US") return "US state capitals";
+    if (scope.id === "US-territories") return "US territory capitals";
+    return "Capitals of " + scope.name;
+  }
   if (scope.id === "world") return "World flags";
   if (scope.id === "US") return "US state flags";
   return "Flags of " + scope.name;
@@ -21,14 +35,23 @@ export const flagTitle = (scope: Scope) => {
 export const supportsHard = (scope: Scope, style: Style) =>
   scope.id === "US" || (scope.id === "world" && style === "Match");
 
-export const flagModeId = (scope: Scope, style: Style, hard = false) =>
-  `flags-${scope.id}-${style.toLowerCase()}${hard ? "-hard" : ""}`;
+export const cardModeId = (
+  game: CardGame,
+  scope: Scope,
+  style: Style,
+  hard = false,
+) => `${game}-${scope.id}-${style.toLowerCase()}${hard ? "-hard" : ""}`;
 
-export const flagModes = scopes.flatMap((scope) =>
-  styles.flatMap((style) =>
-    (supportsHard(scope, style) ? [false, true] : [false]).map((hard) => ({
-      id: flagModeId(scope, style, hard),
-      label: `${flagTitle(scope)} · ${style}${hard ? " · Hard" : ""}`,
-    })),
+export const cardModes = (["flags", "capitals"] as const).flatMap((game) =>
+  scopesFor(game).flatMap((scope) =>
+    styles.flatMap((style) =>
+      (game === "flags" && supportsHard(scope, style)
+        ? [false, true]
+        : [false]
+      ).map((hard) => ({
+        id: cardModeId(game, scope, style, hard),
+        label: `${quizTitle(game, scope)} · ${style}${hard ? " · Hard" : ""}`,
+      })),
+    ),
   ),
 );

@@ -73,6 +73,12 @@ try {
   await shown("World flags");
   await page.reload();
   await shown("World flags");
+  await link("Capitals").click();
+  await shown("World capitals");
+  assert.equal(fragment(), "#capitals/world");
+  assert.equal(await page.locator(".flag-grid button span").count(), 6);
+  await page.reload();
+  await shown("World capitals");
   await link("Maps").click();
   await shown("US States");
   assert.equal(fragment(), "");
@@ -100,7 +106,7 @@ try {
   assert.deepEqual(requests, []);
   assert.deepEqual(errors, []);
   console.log(
-    "Checked the offline file: maps, flags, fragment routes, history and no network requests.",
+    "Checked the offline file: maps, flags, capitals, fragment routes, history and no network requests.",
   );
 } finally {
   await browser.close();

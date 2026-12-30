@@ -15,7 +15,7 @@ const { heading, description, game = "maps", still } = Astro.props;
 ---
 
 <main id="intro" class:list={["app", "intro", { still }]}>
-  <header><Brand flags={game === "flags"} /></header>
+  <header><Brand game={game} /></header>
   <div class="about">
     <h1>{heading}</h1>
     <p>{description}</p>

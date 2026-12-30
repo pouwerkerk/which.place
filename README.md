@@ -1,12 +1,13 @@
 # [<img src="src/components/which-place.webp" alt="Which Place" width="192" height="96">](https://which.place/)
 
-How many places can you name from memory? Fill in a globe, a flat map or an alphabetical list. In the flag quizzes, match a flag to a name or type the place it represents.
+How many places can you name from memory? Fill in a globe, a flat map or an alphabetical list. Match a flag to a place or name its capital.
 
 **[Play Which Place](https://which.place/)** · [How to play](docs/how-to-play.md)
 
 - [World map](https://which.place/maps/world/) — name 194 countries against the clock.
 - [US states](https://which.place/maps/us-states/?mode=practice) — practice at your own pace.
 - [Canada](https://which.place/maps/canada/) — fill in all 13 provinces and territories without a map.
+- [World capitals](https://which.place/capitals/world/) — choose a city or type the capital from memory.
 - [World flags](https://which.place/flags/world/?difficulty=hard) — pick the right flag from six similar designs.
 
 No account needed. Your browser saves your run history. On which.place, you can turn off usage analytics under **Privacy**.

@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronRight, History, Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import ScrollFade from "./scroll-fade";
-import { flagModes } from "../games/flags/modes";
+import { cardModes } from "../games/flags/modes";
 import GAME_MODES, { mapName } from "../games/maps/modes";
 import {
   compareRun,
@@ -12,7 +12,7 @@ import { formatTime } from "./timer-card";
 
 const games = [
   ...GAME_MODES.map((m) => ({ id: m.id, label: mapName(m) })),
-  ...flagModes,
+  ...cardModes,
 ];
 
 const kinds = { timed: "Timed", practice: "Practice", retry: "Missed places" };

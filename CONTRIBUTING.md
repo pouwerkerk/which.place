@@ -12,7 +12,7 @@ Add `?debug=true` to a map URL to toggle answers without saving a run.
 
 | If you’re changing… | Start here |
 | --- | --- |
-| Maps, lists or flags | [Map game](src/games/maps/map-game.tsx) or [flag game](src/games/flags/flag-game.tsx). Each directory contains the screen, controls and rules for that game. |
+| Maps, lists, flags or capitals | [Map game](src/games/maps/map-game.tsx) or [flag and capital games](src/games/flags/flag-game.tsx). Each directory contains the screen, controls and rules for that game. |
 | Scoring, timers or history | [Shared game logic](src/games/shared/) and the [state machine guide](docs/state-machines.md), which links interactions to tests. |
 | Quiz URLs and page titles | [Route definitions](src/navigation/site.ts) and the [navigation shell](src/navigation/shell.tsx). Keep saved game IDs stable so existing run history still works. |
 | Geography or artwork | [Map data, flag artwork and texture recipes](docs/maps-and-flags.md). The terrain files are already in the repository. |
@@ -36,7 +36,7 @@ npm run test:analytics
 
 The browser tests use Google Chrome. To use Playwright’s Chromium instead, run `npx playwright install chromium` and set `BROWSER=chromium` in your environment.
 
-- **Browser** runs the type checks, builds the site, verifies the HTML and plays both games. Run `npm run check` for type checks alone or `npm run test:pages` to recheck existing HTML.
+- **Browser** runs the type checks, builds the site, verifies the HTML and plays all three games. Run `npm run check` for type checks alone or `npm run test:pages` to recheck existing HTML.
 - **Offline** builds and plays `dist/Which Place.html` from disk. It embeds flags and terrain and uses links like `#flags/europe`. Run this after the web build, which clears `dist/`.
 - **Notices** checks the license and credits in both builds.
 - **Analytics** uses a temporary build with a test token and intercepts requests. You don’t need a PostHog account.

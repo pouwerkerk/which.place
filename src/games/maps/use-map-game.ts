@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRoundAnalytics } from "../../analytics/analytics";
 import { useRound } from "../shared/use-round";
 import type { GameProps } from "../../navigation/shell";
-import { flagRoutes, readSettings, type MapRoute } from "../../navigation/site";
+import { readSettings, type MapRoute } from "../../navigation/site";
 import { useGameDialog } from "../../navigation/use-game-dialog";
 import type { GameMode, GameRegion } from "../../types";
 import {
@@ -16,12 +16,12 @@ import { useMapView } from "./use-map-view";
 
 type Confirmation =
   | { action: "finish" | "reset" }
-  | { action: "switch"; next: Selection | "flags" }
+  | { action: "switch"; next: Selection }
   | { action: "reveal"; region: GameRegion };
 
 export type MapGameProps = GameProps & { route: MapRoute };
 export function useMapGame(props: MapGameProps) {
-  const { route, navigate, share, history, debug } = props;
+  const { route, share, history, debug } = props;
   const [shared] = useState(readSettings);
   const map = useMapSelection(props, shared.practice, reset);
   const { mode, practice, all, regions: gameRegions } = map;
@@ -146,12 +146,11 @@ export function useMapGame(props: MapGameProps) {
     [disabled, guessed, assisted, locate, ask],
   );
 
-  function switchTo(next: Selection | "flags") {
-    if (next === "flags") return navigate(flagRoutes[0]);
+  function switchTo(next: Selection) {
     pause();
     map.select(next);
   }
-  function choose(next: Selection | "flags") {
+  function choose(next: Selection) {
     if (active) ask({ action: "switch", next });
     else switchTo(next);
   }
@@ -195,7 +194,6 @@ export function useMapGame(props: MapGameProps) {
     resultRun,
     selected: map.selected,
     change: (mode: GameMode, practice: boolean) => choose({ mode, practice }),
-    chooseFlags: () => choose("flags"),
     requestReset: () => (active ? ask({ action: "reset" }) : reset()),
     requestFinish,
     failure: loading ? null : map.failure,

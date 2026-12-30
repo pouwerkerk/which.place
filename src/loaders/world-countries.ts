@@ -6,12 +6,18 @@ import type { Country } from "world-countries";
 // Only these fields are bundled by Vite. The roster is independent of map scale.
 declare const __COUNTRIES__: (Pick<
   Country,
-  "cca2" | "ccn3" | "region" | "subregion" | "area" | "latlng" | "unMember"
+  | "capital"
+  | "cca2"
+  | "ccn3"
+  | "region"
+  | "subregion"
+  | "area"
+  | "latlng"
+  | "unMember"
 > & { name: { common: string; official: string } })[];
 
 export default async function loadWorldCountries(): Promise<GameRegion[]> {
-  const { default: atlas } =
-    await import("world-atlas/countries-50m.json");
+  const { default: atlas } = await import("world-atlas/countries-50m.json");
   const features = regionsFromTopology(atlas, "countries");
   const byId = new Map<string, (typeof features)[number]>();
   for (const feature of features) {
@@ -49,6 +55,7 @@ export const countryRoster = countryData.map((country) => {
     id,
     cca2,
     name: name.common,
+    capital: country.capital,
     area: country.area,
     center: { lat, lng },
     continent:

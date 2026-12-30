@@ -29,7 +29,8 @@ export default function FlagResults({
       </h2>
       {last && (
         <p role="status">
-          Last flag · {last.name} ·{" "}
+          {last.capital ? last.capital.place : "Last flag"} ·{" "}
+          {last.capital?.cities.join(" / ") ?? last.name} ·{" "}
           {found.has(last.id) ? "Correct!" : "Not quite"}
         </p>
       )}
@@ -58,7 +59,14 @@ export default function FlagResults({
         {cards.map((card, i) => (
           <li key={card.id}>
             <img src={card.image} loading="lazy" alt="" />
-            {card.name}
+            {card.capital ? (
+              <div>
+                <strong>{card.capital.place}</strong>
+                <div>{card.capital.cities.join(" / ")}</div>
+              </div>
+            ) : (
+              card.name
+            )}
             {found.has(card.id) ? (
               <Check aria-label="Correct" size={18} />
             ) : i < played ? (

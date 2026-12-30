@@ -11,13 +11,18 @@ import {
 } from "lucide-react";
 import { Brand } from "../../components/brand";
 import GAME_MODES, { mapName } from "./modes";
-import { followInPage, href, mapRoutes } from "../../navigation/site";
+import {
+  followInPage,
+  href,
+  mapRoutes,
+  type Route,
+} from "../../navigation/site";
 import type { GameMode } from "../../types";
 
 type Props = {
   open: boolean;
   setOpen: (open: boolean) => void;
-  switchGame: () => void;
+  switchGame: (route: Route) => void;
   mode: GameMode;
   list: boolean;
   isLoading: boolean;
@@ -48,7 +53,7 @@ export default function TopOverlay({
 
   return (
     <header>
-      <Brand flags={false} switchGame={switchGame} />
+      <Brand game="maps" follow={switchGame} />
       <button
         className="mode-switch glass"
         aria-label="Choose game"

@@ -1,0 +1,13 @@
+---
+import Game from "../../components/game.astro";
+import { capitalRoutes, slug, type CardRoute } from "../../navigation/site";
+
+export const getStaticPaths = () =>
+  capitalRoutes.map((route) => ({ params: { slug: slug(route) }, props: { route } }));
+
+interface Props {
+  route: CardRoute;
+}
+---
+
+<Game route={Astro.props.route} />

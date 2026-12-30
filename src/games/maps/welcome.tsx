@@ -1,6 +1,8 @@
 import GAME_MODES, { mapName } from "./modes";
 import {
+  capitalRoutes,
   flagRoutes,
+  type Route,
   followInPage,
   href,
   mapRoutes,
@@ -17,13 +19,13 @@ export default function Welcome({
   mode,
   gone,
   chooseMap,
-  chooseFlags,
+  follow,
 }: {
   heading: string;
   mode: GameMode;
   gone: boolean;
   chooseMap: (mode: GameMode) => void;
-  chooseFlags: () => void;
+  follow: (route: Route) => void;
 }) {
   return (
     <aside className="welcome glass" data-gone={gone || undefined}>
@@ -44,9 +46,17 @@ export default function Welcome({
           ))}
         <a
           href={href(flagRoutes[0])}
-          onClick={(event) => followInPage(event, chooseFlags)}
+          onClick={(event) => followInPage(event, () => follow(flagRoutes[0]))}
         >
           Flags
+        </a>
+        <a
+          href={href(capitalRoutes[0])}
+          onClick={(event) =>
+            followInPage(event, () => follow(capitalRoutes[0]))
+          }
+        >
+          Capitals
         </a>
       </nav>
     </aside>

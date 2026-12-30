@@ -120,9 +120,9 @@ for (const page of [home, ...pages]) {
   const links = new Set(
     [...body.matchAll(/<a\b[^>]* href="(\/[^"]*)"/g)].map((m) => m[1]),
   );
-  // Every page links to every quiz, and the flag pages lead home.
+  // Every page links to every quiz, and the card pages lead home.
   for (const other of pages) assert.ok(links.has(other.path), other.path);
-  if (page.game === "flags") assert.ok(links.has(home.path), page.path);
+  if (page.game !== "maps") assert.ok(links.has(home.path), page.path);
   for (const link of links) await exists(link + "index.html");
 
   // Each page names its own code and nothing from the other game.
@@ -134,7 +134,7 @@ for (const page of [home, ...pages]) {
   const head = html.slice(0, html.indexOf("</head>"));
   const island = attribute(html, "astro-island", "component-url");
   assert.ok(preloads.includes(island.slice(1)), island);
-  if (page.game === "flags") {
+  if (page.game !== "maps") {
     assert.match(island, /flags-page/);
     assert.ok(
       !/earth|terrain|flat-map|map-game|-10m|-50m/.test(head),

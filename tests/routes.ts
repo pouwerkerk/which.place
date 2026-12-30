@@ -62,7 +62,7 @@ export async function checkRoutes(browser: Browser, url: string) {
     page.locator('link[rel="canonical"]').getAttribute("href");
   const shown = () => page.locator(".mode-switch strong").innerText();
   const ready = (game: string) =>
-    (game === "flags" ? flagChoices.first() : guess).waitFor();
+    (game !== "maps" ? flagChoices.first() : guess).waitFor();
   const at = async (path: string, game: string, name: string) => {
     await page.waitForURL(origin + path);
     // A map loads after the address changes.
@@ -137,14 +137,14 @@ export async function checkRoutes(browser: Browser, url: string) {
       ),
       path,
     );
-    if (game === "flags") {
+    if (game !== "maps") {
       assert.match(
         await page.locator(".flag-stats").innerText(),
         new RegExp("/ " + total + "(?!\\d)"),
         path,
       );
       await page.waitForLoadState("networkidle");
-      // A flag quiz loads no map code, map data or terrain.
+      // A card quiz loads no map code, map data or terrain.
       assert.deepEqual(
         requests.filter((r) =>
           /terrain|earth|flat-map|map-game|(states|countries)-\d+m/.test(r),
@@ -305,13 +305,11 @@ export async function checkRoutes(browser: Browser, url: string) {
     assert.equal(await about.isVisible(), false);
     await described(path);
   }
-  await page.goBack();
-  await at("/flags/us-states/", "flags", "US state flags");
-  await described("/flags/us-states/");
-  await page.goBack();
-  await page.goBack();
-  await at("/flags/south-america/", "flags", "Flags of South America");
-  await described("/flags/south-america/");
+  for (const { path, game, name } of pages.slice(-4, -1).reverse()) {
+    await page.goBack();
+    await at(path, game, name);
+    await described(path);
+  }
   assert.equal(await page.evaluate(() => window.stayed), true);
 
   // A link in the panel asks before it leaves a round in progress.
@@ -373,7 +371,13 @@ export async function checkRoutes(browser: Browser, url: string) {
     await welcome
       .locator("a")
       .evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
-    ["/maps/world/", "/maps/europe/", "/maps/asia/", "/flags/world/"],
+    [
+      "/maps/world/",
+      "/maps/europe/",
+      "/maps/asia/",
+      "/flags/world/",
+      "/capitals/world/",
+    ],
   );
   await welcome.getByRole("link", { name: "Europe" }).click();
   await at("/maps/europe/", "maps", "Europe");
