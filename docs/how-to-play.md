@@ -2,17 +2,18 @@
 
 Pick a quiz and choose **Timed** for a stopwatch or **Practice** to play without a clock. Switch games from the top menu. If you have a round in progress, the game asks before leaving it.
 
-| Region | Name the places | Identify the flags |
-| --- | --- | --- |
-| World | [Map](https://which.place/maps/world/) | [Flags](https://which.place/flags/world/) |
-| Africa | [Map](https://which.place/maps/africa/) | [Flags](https://which.place/flags/africa/) |
-| Asia | [Map](https://which.place/maps/asia/) | [Flags](https://which.place/flags/asia/) |
-| Europe | [Map](https://which.place/maps/europe/) | [Flags](https://which.place/flags/europe/) |
-| North America | [Map](https://which.place/maps/north-america/) | [Flags](https://which.place/flags/north-america/) |
-| South America | [Map](https://which.place/maps/south-america/) | [Flags](https://which.place/flags/south-america/) |
-| Oceania | [Map](https://which.place/maps/oceania/) | [Flags](https://which.place/flags/oceania/) |
-| US states | [Map](https://which.place/maps/us-states/) | [Flags](https://which.place/flags/us-states/) |
-| Canada | [List](https://which.place/maps/canada/) | [Flags](https://which.place/flags/canada/) |
+| Region | Name the places | Identify the flags | Name the capitals |
+| --- | --- | --- | --- |
+| World | [Map](https://which.place/maps/world/) | [Flags](https://which.place/flags/world/) | [Capitals](https://which.place/capitals/world/) |
+| Africa | [Map](https://which.place/maps/africa/) | [Flags](https://which.place/flags/africa/) | [Capitals](https://which.place/capitals/africa/) |
+| Asia | [Map](https://which.place/maps/asia/) | [Flags](https://which.place/flags/asia/) | [Capitals](https://which.place/capitals/asia/) |
+| Europe | [Map](https://which.place/maps/europe/) | [Flags](https://which.place/flags/europe/) | [Capitals](https://which.place/capitals/europe/) |
+| North America | [Map](https://which.place/maps/north-america/) | [Flags](https://which.place/flags/north-america/) | [Capitals](https://which.place/capitals/north-america/) |
+| South America | [Map](https://which.place/maps/south-america/) | [Flags](https://which.place/flags/south-america/) | [Capitals](https://which.place/capitals/south-america/) |
+| Oceania | [Map](https://which.place/maps/oceania/) | [Flags](https://which.place/flags/oceania/) | [Capitals](https://which.place/capitals/oceania/) |
+| US states | [Map](https://which.place/maps/us-states/) | [Flags](https://which.place/flags/us-states/) | [Capitals](https://which.place/capitals/us-states/) |
+| Canada | [List](https://which.place/maps/canada/) | [Flags](https://which.place/flags/canada/) | [Capitals](https://which.place/capitals/canada/) |
+| US territories | — | — | [Capitals](https://which.place/capitals/us-territories/) |
 
 ## Maps and lists
 
@@ -26,6 +27,14 @@ If a place name starts with another answer, keep typing. For example, typing `Ni
 - Use the arrows beside the score to browse missing places. Select a place or a blank slot for a clue. **First letter** fills an empty answer field. Right-click or Ctrl/Cmd-click a place to go straight to the reveal dialog.
 - Open the score ring to revisit answers. Reveals and bonuses count separately. For example, you can finish US States without naming Washington, DC.
 
+## Capitals
+
+Each question shows a place and its flag. In **Match**, choose the capital or press its number. You get six choices, or five in the US territories quiz. In **Type**, enter the city and press Enter. Accents, punctuation and capitalization are optional.
+
+One capital earns the point even when a place has several. For example, South Africa accepts Pretoria, Cape Town or Bloemfontein. Review shows all listed capitals. For Nauru, use Yaren, the seat of government.
+
+Capitals and Flags share the same Skip, streak and auto-advance controls.
+
 ## Flags
 
 **Match** gives you a place name. Pick one of six flags or press 1–6. **Type** shows you a flag. Type the name and press Enter or tap the arrow. US and Canadian quizzes also accept postal abbreviations.
@@ -37,9 +46,9 @@ If a place name starts with another answer, keep typing. For example, typing `Ni
 
 ## Results and retries
 
-Finish the round to review your answers. You can practice missed places without a clock. Flags you never attempted stay out of retries.
+Finish the round to review your answers. You can practice missed places without a clock. Retries in Flags and Capitals only include questions you attempted.
 
-**Round options → Run history** compares your score with your previous run and personal best. For perfect timed runs, compare finish times. The game keeps separate records for different flag styles and difficulties.
+**Round options → Run history** compares your score with your previous run and personal best. For perfect timed runs, compare finish times. The game keeps separate records for each game, play style and difficulty.
 
 Your browser stores up to 200 finished runs. Leaving early, resetting or using debug mode skips the history entry. If storage is unavailable, results last only in the current tab. Clearing history keeps your current round and map view.
 
@@ -51,6 +60,7 @@ Copy the address bar to share the quiz and settings. Your guesses and scores sta
 | --- | --- |
 | Untimed | [Practice Europe](https://which.place/maps/europe/?mode=practice) |
 | Map view for this visit | [Flat map](https://which.place/maps/world/?view=flat) or [alphabetical list](https://which.place/maps/world/?view=list) |
+| Capital style | [Type US state capitals](https://which.place/capitals/us-states/?style=type) |
 | Flag style and difficulty | [Type US state names on Hard](https://which.place/flags/us-states/?style=type&difficulty=hard) |
 
 The [home page](https://which.place/) opens the last map in your saved history. Otherwise, it uses your browser’s time zone to pick US States, a continent or World. Use a quiz link above to start in a specific region.

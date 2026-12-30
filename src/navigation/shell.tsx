@@ -24,7 +24,7 @@ import {
   pathFor,
   routing,
   settingsQuery,
-  type FlagRoute,
+  type CardRoute,
   type MapRoute,
   type Route,
   type Settings,
@@ -40,6 +40,7 @@ export type GameProps = {
   pending: Route | null;
   settle: (accept: boolean) => void;
   navigate: (route: Route) => void;
+  follow: (route: Route) => void;
   share: (settings: Partial<Settings>) => void;
   history: ReturnType<typeof useRunHistory>;
   debug: boolean;
@@ -100,7 +101,7 @@ export default function Shell({
   flags: Flags,
 }: {
   maps: Game<MapRoute>;
-  flags: Game<FlagRoute>;
+  flags: Game<CardRoute>;
 }) {
   const [navigation, setNavigation] = useState<Navigation>(() => ({
     status: "settled",
@@ -165,7 +166,7 @@ export default function Shell({
   // Before the game's own effects, so a page view precedes its game_ready.
   useLayoutEffect(() => {
     describePage(route);
-    capturePageView(pathFor(route), route.game === "flags" ? "flags" : "map");
+    capturePageView(pathFor(route), route.game === "maps" ? "map" : route.game);
   }, [route]);
 
   const navigate = useCallback(
@@ -195,13 +196,13 @@ export default function Shell({
     [syncSettings],
   );
 
-  const props = { pending, settle, navigate, share, history, debug };
+  const props = { pending, settle, navigate, follow, share, history, debug };
   return (
     <StrictMode>
       <h1 className="sr-only">{describe(route).heading}</h1>
       <Suspense fallback={<main className="app" aria-busy="true" />}>
-        {route.game === "flags" ? (
-          <Flags route={route} {...props} />
+        {route.game !== "maps" ? (
+          <Flags key={route.game} route={route} {...props} />
         ) : (
           <Maps route={route} {...props} />
         )}

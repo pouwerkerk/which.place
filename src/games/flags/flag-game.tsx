@@ -21,14 +21,15 @@ export default function Flags(props: FlagProps) {
 
 function FlagRound(props: RoundProps) {
   const { round, history, delays } = props;
+  const capitals = round.game === "capitals";
   const game = useFlagGame(props);
   const { settings, progress, change, result, dialog } = game;
   const [showHistory, setHistory] = useState(false);
   const openHistory = () => setHistory(true);
   return (
-    <main className="app flags">
+    <main className="app flags" data-capitals={capitals || undefined}>
       <header>
-        <Brand flags switchGame={() => change("maps")} />
+        <Brand game={round.game} follow={props.follow} />
         <FlagPicker round={round} finished={!!result} change={change} />
       </header>
       <TimerCard
@@ -41,7 +42,7 @@ function FlagRound(props: RoundProps) {
         advanceSettings={
           <AdvanceSettings delays={delays} changeDelay={game.setDelay} />
         }
-        instructions={<FlagInstructions />}
+        instructions={<FlagInstructions capitals={capitals} />}
       />
       <section className="flag-board">
         <FlagToolbar settings={settings} progress={progress} change={change} />

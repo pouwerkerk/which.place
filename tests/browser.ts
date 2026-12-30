@@ -2,6 +2,7 @@ import { savedRuns } from "./saved-runs.ts";
 import { checkMapSelection } from "./map-selection.ts";
 import { checkAnswerList } from "./answer-list.ts";
 import { chromium } from "playwright";
+import { checkCapitals } from "./capitals.ts";
 import { checkFlags } from "./flags.ts";
 import { checkHistory } from "./history.ts";
 import { checkMapKeyboard } from "./map-keyboard.ts";
@@ -580,10 +581,11 @@ try {
   await checkMapSelection(browser);
   await checkRoutes(browser, url);
   await checkFlags(browser, url);
+  await checkCapitals(browser, url);
   await checkHistory(browser, url);
   for (const view of ["globe", "flat"]) await checkGestures(browser, url, view);
   console.log(
-    "Checked the mobile map keyboard, routes, flag games, run history, touch and scroll gestures, flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
+    "Checked the mobile map keyboard, routes, flags, capitals, run history, touch and scroll gestures, flat map switching, local terrain, loading and recovery, round controls, hints, guesses, mobile list and WebGL fallback.",
   );
 } finally {
   await browser?.close();

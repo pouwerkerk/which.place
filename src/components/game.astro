@@ -18,7 +18,7 @@ const page = metadata(route, Astro.site!);
   <slot name="head" slot="head" />
   <Intro heading={page.heading} description={page.description} game={route.game} />
   {
-    route.game === "flags" ? (
+    route.game !== "maps" ? (
       <FlagsPage client:only="react" />
     ) : (
       <MapsPage client:only="react" />

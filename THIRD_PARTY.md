@@ -17,12 +17,19 @@ its own terms. Credits do not imply endorsement.
   To reproduce the compact roster from [the source data](https://unpkg.com/world-countries@5.1.0/countries.json),
   exclude ATA and entries without a numeric code except UNK, which uses XK.
   Keep `cca2`, `ccn3`, `name.common`, `name.official`, `region`, `subregion`,
-  `area`, `latlng` and `unMember`. The game groups American countries in the
+  `area`, `latlng`, `capital` and `unMember`. Apply the capital updates in
+  `scripts/capitals.ts`. The game groups American countries in the
   South America subregion separately from the remainder of the Americas.
   The adapted dataset is also available under ODbL 1.0. In either edition,
   open **About → Credits → Country data (JSON)** for the exact roster. The
   web build also serves it at `/countries.json`. Flag artwork comes from a
   separate source.
+
+- US state and Canadian subdivision capitals are individual geographic facts
+  checked against [50states](https://www.50states.com/tools/thelist.htm)
+  and the Government of Canada’s [Discover Canada](https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/discover-canada/read-online/canadas-regions.html).
+  The capital of Equatorial Guinea follows its government’s
+  [January 2026 decree](https://www.guineaecuatorialpress.com/noticias/decreto_ley_por_el_que_se_declara_la_ciudad_de_la_paz_djibloho_capital_de_la_republica_de_guinea_ecuatorial).
 
 ## Terrain and sky
 

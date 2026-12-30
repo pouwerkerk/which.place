@@ -1,4 +1,5 @@
 import {
+  capitalRoutes,
   flagRoutes,
   followInPage,
   href,
@@ -10,6 +11,7 @@ import type { Route } from "../navigation/site";
 const lists = [
   { name: "Map quizzes", routes: mapRoutes },
   { name: "Flag quizzes", routes: flagRoutes },
+  { name: "Capital quizzes", routes: capitalRoutes },
 ];
 
 // Every quiz, as links. A page shows them before its game starts and the

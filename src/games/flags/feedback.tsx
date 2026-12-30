@@ -34,7 +34,9 @@ export function FlagToast({
           <div>
             <strong>
               {feedback.kind === "correct" ? "Correct" : "Not quite"} ·{" "}
-              {card.name}
+              {card.capital
+                ? card.capital.place + " · " + card.capital.cities.join(" / ")
+                : card.name}
             </strong>
             {feedback.kind === "wrong" && (
               <small>
@@ -82,7 +84,7 @@ export function AdvanceCountdown({
       className="primary advance"
       aria-label="Next"
       aria-description={`Advancing automatically in ${seconds} second${seconds === 1 ? "" : "s"}`}
-      title="Go to the next flag now"
+      title="Go to the next question now"
       onClick={advance}
     >
       <i

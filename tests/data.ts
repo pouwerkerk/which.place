@@ -208,6 +208,67 @@ async function checkData() {
       assert.ok(options.includes(card));
     }
   }
+  const territories = deck(
+    site.capitalRoutes.find((r) => r.scope.slug === "us-territories")!.scope,
+    "capitals",
+  );
+  assert.deepEqual(byName(territories), [
+    "Charlotte Amalie",
+    "Hagåtña",
+    "Pago Pago",
+    "Saipan",
+    "San Juan",
+  ]);
+  for (const territory of territories) {
+    assert.ok(territory.image && territory.aspect > 0);
+    assert.equal(choices(territory, territories).length, 5);
+  }
+  const answers = new Map<string, string[]>();
+  for (const [i, scope] of scopes.entries()) {
+    const pool = deck(scope, "capitals");
+    assert.deepEqual(
+      pool.map((c) => c.capital?.place),
+      flagDecks[i].map((c) => c.name),
+    );
+    const names = new Set<string>();
+    for (const card of pool) {
+      assert.ok(card.capital);
+      assert.equal(card.name, card.capital.cities[0]);
+      const accepted = [card.name, ...card.aliases].map(normalize);
+      assert.ok(accepted.every(Boolean));
+      for (const key of new Set(accepted)) {
+        assert.ok(!names.has(key), scope.name + " duplicate city " + key);
+        names.add(key);
+      }
+      answers.set(card.id, accepted);
+      const options = choices(card, pool);
+      assert.equal(options.length, 6);
+      assert.equal(
+        options.filter((c) => accepted.includes(normalize(c.name))).length,
+        1,
+      );
+    }
+  }
+  for (const [id, city] of [
+    ["US", "Washington DC"],
+    ["US-MN", "St Paul"],
+    ["US-NY", "Albany"],
+    ["CA-NU", "Iqaluit"],
+    ["CA-NL", "Saint Johns"],
+    ["CA-QC", "Quebec"],
+    ["BR", "Brasilia"],
+    ["GQ", "Ciudad de la Paz"],
+    ["ZA", "Cape Town"],
+    ["ZA", "Bloemfontein"],
+    ["ZA", "Pretoria"],
+    ["BO", "La Paz"],
+    ["LK", "Sri Jayawardenepura Kotte"],
+    ["LK", "Colombo"],
+    ["SZ", "Mbabane"],
+  ])
+    assert.ok(answers.get(id)?.includes(normalize(city)), city);
+  assert.ok(!answers.get("US-NY")!.includes("ny"));
+  assert.ok(!answers.get("GQ")!.includes("malabo"));
   const { lettering } = await import("../scripts/state-lettering.ts");
   assert.equal(hardArtwork({}), null);
   // California's brown letters on white should become a single opaque
@@ -219,7 +280,7 @@ async function checkData() {
     .toBuffer();
   const expected = [174, 163, 149];
   assert.ok(strip.every((value, i) => Math.abs(value - expected[i % 3]) <= 5));
-  const statesHard = deck(scopes[7], true);
+  const statesHard = deck(scopes[7], "flags", true);
   assert.equal(statesHard.length, 50);
   assert.equal(canPlayHard(scopes[7], "Type"), true);
   assert.equal(canPlayHard(scopes[0], "Type"), false);
@@ -515,7 +576,7 @@ async function checkData() {
     }
   }
   console.log(
-    "Checked pages and saved ids, flag decks, run comparisons, answers, borders, regional lighting and camera limits, camera framing, tile selection and all 360 terrain files.",
+    "Checked pages and saved ids, flag and capital decks, run comparisons, answers, borders, regional lighting and camera limits, camera framing, tile selection and all 360 terrain files.",
   );
 }
 

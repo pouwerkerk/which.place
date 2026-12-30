@@ -405,7 +405,7 @@
   background: #10263b;
   color: #d5e4f2;
 }
-.flag-prompt .flag-art {
+.flag-prompt > .flag-art {
   --height: min(32dvh, 300px);
   width: min(90%, 460px, var(--height) * var(--ratio));
   margin: 36px auto 10px;
@@ -501,7 +501,7 @@
     right: 0;
     left: auto;
     translate: 0;
-    max-width: calc(100% - 72px);
+    max-width: calc(100% - 76px);
     padding-inline: 12px;
   }
   .flags .mode-switch strong {
@@ -575,7 +575,7 @@
   .flag-progress {
     margin-top: 8px;
   }
-  .flag-prompt .flag-art {
+  .flag-prompt > .flag-art {
     --height: 27dvh;
     margin: 12px auto 0;
   }
@@ -656,5 +656,56 @@
 @media (max-width: 365px) {
   .flag-toolbar .hard-toggle svg {
     display: none;
+  }
+}
+
+/* Center the last row of the five US territory capitals. */
+@media (min-width: 621px) {
+  [data-capitals] .flag-grid:has(> :nth-child(5):last-child) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    button {
+      grid-column: span 2;
+    }
+    button:nth-child(4) {
+      grid-column: 2 / span 2;
+    }
+  }
+}
+@media (max-width: 620px) {
+  [data-capitals] .flag-grid > :nth-child(5):last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.flag-prompt h2 .flag-art {
+  display: inline-block;
+  width: min(1.5em, 0.72em * var(--ratio));
+  vertical-align: baseline;
+  margin-right: 0.3em;
+}
+/* City names need less height than flags and room for a second line. */
+[data-capitals] .flag-grid button {
+  height: clamp(92px, 15dvh, 136px);
+  padding: 12px 18px;
+  font-size: clamp(18px, 2.3vw, 23px);
+  line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+[data-capitals] .flag-review strong {
+  color: var(--muted);
+  font-size: 14px;
+}
+[data-capitals] .flag-review svg {
+  flex: none;
+}
+@media (max-width: 620px) {
+  [data-capitals] .flag-grid button {
+    height: clamp(72px, 11dvh, 108px);
+    padding: 8px;
+    font-size: clamp(15px, 4.4vw, 19px);
+  }
+  [data-capitals] .flag-prompt h2.long {
+    font-size: clamp(23px, 7vw, 32px);
   }
 }

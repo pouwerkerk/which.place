@@ -1,15 +1,26 @@
-import { Earth, Flag } from "lucide-react";
+import { Earth, Flag, Landmark } from "lucide-react";
 import logo from "./which-place.webp?url";
-import { flagRoutes, followInPage, home, href } from "../navigation/site";
+import {
+  capitalRoutes,
+  flagRoutes,
+  followInPage,
+  home,
+  href,
+  type Route,
+} from "../navigation/site";
 
 export function Brand({
-  flags,
-  switchGame,
+  game,
+  follow,
 }: {
-  flags: boolean;
-  switchGame?: () => void;
+  game: Route["game"];
+  follow?: (route: Route) => void;
 }) {
-  const Icon = flags ? Earth : Flag;
+  const links = [
+    { route: home(), name: "Maps", Icon: Earth },
+    { route: flagRoutes[0], name: "Flags", Icon: Flag },
+    { route: capitalRoutes[0], name: "Capitals", Icon: Landmark },
+  ];
   return (
     <>
       <img
@@ -20,15 +31,28 @@ export function Brand({
         height={64}
         draggable={false}
       />
-      <a
-        className="button glass game-link"
-        data-on-flags={flags || undefined}
-        href={href(flags ? home() : flagRoutes[0])}
-        onClick={switchGame && ((event) => followInPage(event, switchGame))}
+      <div
+        className="game-link glass"
+        data-on-cards={game !== "maps" || undefined}
       >
-        <Icon size={16} />
-        {flags ? "Maps" : "Flags"}
-      </a>
+        {links
+          .filter(({ route }) => route.game !== game)
+          .map(({ route, name, Icon }) => (
+            <a
+              key={name}
+              className="button"
+              href={href(route)}
+              title={name}
+              aria-label={name}
+              onClick={
+                follow && ((event) => followInPage(event, () => follow(route)))
+              }
+            >
+              <Icon size={16} />
+              <span>{name}</span>
+            </a>
+          ))}
+      </div>
     </>
   );
 }

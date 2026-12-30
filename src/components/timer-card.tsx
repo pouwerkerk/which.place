@@ -5,6 +5,7 @@ import {
   List,
   Map,
   Flag,
+  Landmark,
   Pause,
   Play,
   RotateCcw,
@@ -37,6 +38,7 @@ type Props = {
   showHistory: () => void;
   chooseMap?: () => void;
   chooseFlags?: () => void;
+  chooseCapitals?: () => void;
   view?: QuizView;
   changeView?: (view: QuizView) => void;
   instructions?: React.ReactNode;
@@ -52,6 +54,7 @@ export default function TimerCard({
   showHistory,
   chooseMap,
   chooseFlags,
+  chooseCapitals,
   instructions,
   advanceSettings,
   view,
@@ -152,7 +155,8 @@ export default function TimerCard({
                   )}
                   <p>
                     Reveals are counted separately. Open your score to revisit
-                    places. Finish the round to practice just the ones you missed.
+                    places. Finish the round to practice just the ones you
+                    missed.
                   </p>
                 </>
               )}
@@ -201,7 +205,7 @@ export default function TimerCard({
                   </div>
                 </div>
               )}
-              {chooseMap && chooseFlags && (
+              {chooseMap && chooseFlags && chooseCapitals && (
                 <>
                   <button
                     className="mobile-nav"
@@ -223,6 +227,16 @@ export default function TimerCard({
                   >
                     <Flag size={18} />
                     Play flags
+                  </button>
+                  <button
+                    className="mobile-nav"
+                    onClick={() => {
+                      menu.current?.close();
+                      chooseCapitals();
+                    }}
+                  >
+                    <Landmark size={18} />
+                    Play capitals
                   </button>
                 </>
               )}

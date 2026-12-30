@@ -135,7 +135,7 @@ try {
         assert.ok(known, path);
         assert.equal(
           event.properties.game,
-          known.game === "flags" ? "flags" : "map",
+          known.game === "maps" ? "map" : known.game,
         );
         assert.equal(event.properties.$current_url, origin + path);
         for (const key of ["region", "kind", "style", "total", "found"])
@@ -356,6 +356,15 @@ try {
     ["flags", "flags", "map", "flags"],
   );
   assert.deepEqual(viewed(), ["/flags/canada/", "/", "/flags/world/"]);
+  events.length = 0;
+  await follow("Capitals");
+  await click("Type");
+  await wrong();
+  await finish();
+  await checkEvents("$pageview", start, end);
+  assert.deepEqual(viewed(), ["/capitals/world/"]);
+  assert.ok(events.every((event) => event.properties.game === "capitals"));
+  assert.ok(!JSON.stringify(events).includes("never-send"));
   events.length = 0;
   // Ordinary changes sync between tabs, including switches already on screen.
   const other = await context.newPage();

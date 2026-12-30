@@ -1,10 +1,16 @@
-# Maps and flags
+# Maps, flags and capitals
 
 The repository includes the terrain textures. A normal build needs no image tools beyond the npm dependencies. Use these recipes when changing the assets.
 
 ## Places and scoring
 
 [US Atlas](https://github.com/topojson/us-atlas) supplies state boundaries at 1:10 million scale. DC and the five included territories are bonuses. [World Atlas](https://github.com/topojson/world-atlas) supplies country boundaries at 1:50 million scale. Vite extracts a compact roster from [world-countries](https://github.com/mledoze/countries) (ODbL). The game uses the installed dataset’s `unMember` flag as a scoring convention, with 194 required entries including Vatican City. Other entries are bonuses and Antarctica is excluded. See the [roster](../vite.config.ts) and [country loader](../src/loaders/world-countries.ts) for the exact rules. Small places and entries without polygons have point markers.
+
+## Capitals
+
+The [build configuration](../vite.config.ts) uses the `capital` field from world-countries. [Capital data](../scripts/capitals.ts) supplies corrections, additional capitals, US state capitals and Canadian provincial and territorial capitals. The five inhabited US territories from the US map have a separate quiz. Their cities come from world-countries.
+
+In [deck creation](../src/games/flags/deck.ts), the first city becomes the Match choice. Other cities and spelling variants are accepted in Type. Keep city aliases separate from place aliases so postal abbreviations cannot score as capitals. [Data tests](../tests/data.ts) check for ambiguous answers.
 
 ## Flag artwork
 
@@ -26,7 +32,7 @@ The flat map and globe use the same terrain atlas, detail tiles and regional lig
 
 All zoom levels use [Natural Earth I 10m](https://www.naturalearthdata.com/downloads/10m-raster-data/10m-natural-earth-1/) with shaded relief, water and drainages. Natural Earth data is public domain. All textures live under `public/terrain`.
 
-Map pages with a globe preload a 1024 × 512 preview while the game code downloads. Flag pages fetch no terrain. The globe requests the full overview when it mounts. The first available image is shown immediately and the preview fades into the overview unless reduced motion is enabled. If either image fails, the other remains usable. The app uses the overview until the camera settles, then requests up to 12 visible tiles, with at most four detail requests in flight. A failed tile leaves the overview in place.
+Map pages with a globe preload a 1024 × 512 preview while the game code downloads. Flag and capital pages fetch no terrain. The globe requests the full overview when it mounts. The first available image is shown immediately and the preview fades into the overview unless reduced motion is enabled. If either image fails, the other remains usable. The app uses the overview until the camera settles, then requests up to 12 visible tiles, with at most four detail requests in flight. A failed tile leaves the overview in place.
 
 The prebuilt tiles are included. To regenerate the 10,800 × 5,400 and 21,600 × 10,800 levels, extract the large [source GeoTIFF](https://naturalearth.s3.amazonaws.com/10m_raster/NE1_HR_LC_SR_W_DR.zip) outside this repository and run the following command with uv.
 

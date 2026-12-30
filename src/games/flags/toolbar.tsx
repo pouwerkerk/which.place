@@ -14,7 +14,7 @@ export default function FlagToolbar({
   progress,
   change,
 }: Pick<FlagGame, "settings" | "progress" | "change">) {
-  const { style, hard, scope } = settings;
+  const { game, style, hard, scope } = settings;
   const { found, streak, cards, attempted, missed } = progress;
   const played = attempted.length;
   return (
@@ -43,7 +43,7 @@ export default function FlagToolbar({
             </button>
           ))}
         </div>
-        {canPlayHard(scope, style) && (
+        {game === "flags" && canPlayHard(scope, style) && (
           <button
             className="hard-toggle"
             aria-pressed={hard}
@@ -73,7 +73,9 @@ export default function FlagToolbar({
       <div
         className="flag-progress"
         role="progressbar"
-        aria-label="Flags attempted"
+        aria-label={
+          game === "capitals" ? "Capitals attempted" : "Flags attempted"
+        }
         aria-valuenow={played}
         aria-valuemax={cards.length}
         aria-valuetext={`${played} of ${cards.length} attempted, ${found.size} correct, ${missed.length} wrong`}

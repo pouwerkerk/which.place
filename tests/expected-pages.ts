@@ -25,6 +25,18 @@ export const flags: Quiz[] = [
   ["us-states", "US state flags", 50],
   ["canada", "Flags of Canada", 13],
 ];
+export const capitals: Quiz[] = [
+  ["world", "World capitals", 194],
+  ["africa", "Capitals of Africa", 54],
+  ["asia", "Capitals of Asia", 46],
+  ["europe", "Capitals of Europe", 45],
+  ["north-america", "Capitals of North America", 23],
+  ["south-america", "Capitals of South America", 12],
+  ["oceania", "Capitals of Oceania", 14],
+  ["us-states", "US state capitals", 50],
+  ["canada", "Capitals of Canada", 13],
+  ["us-territories", "US territory capitals", 5],
+];
 // The home page opens one of the maps, chosen in the browser. The tests visit
 // from this time zone, where a first visit gets the US States map.
 export const zone = "America/Chicago";
@@ -59,6 +71,12 @@ export const pages = [
   ...flags.map(([slug, name, total]) => ({
     path: `/flags/${slug}/`,
     game: "flags",
+    name,
+    total,
+  })),
+  ...capitals.map(([slug, name, total]) => ({
+    path: `/capitals/${slug}/`,
+    game: "capitals",
     name,
     total,
   })),

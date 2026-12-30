@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import type { GameProps } from "../../navigation/shell";
-import { readSettings, type FlagRoute } from "../../navigation/site";
+import { readSettings, type CardRoute } from "../../navigation/site";
 import { type Card, deck, shuffle } from "./deck";
 import { canPlayHard } from "./hard";
-import type { Scope, Style } from "./modes";
+import type { CardGame, Scope, Style } from "./modes";
 import { useAdvanceSettings } from "./advance";
 
 export type Settings = {
+  game: CardGame;
   scope: Scope;
   style: Style;
   practice: boolean;
@@ -19,8 +20,11 @@ type Round = Settings & {
 };
 
 function newRound(settings: Settings, retry?: Card[]): Round {
-  const hard = settings.hard && canPlayHard(settings.scope, settings.style);
-  const pool = deck(settings.scope, hard);
+  const hard =
+    settings.game === "flags" &&
+    settings.hard &&
+    canPlayHard(settings.scope, settings.style);
+  const pool = deck(settings.scope, settings.game, hard);
   return {
     ...settings,
     hard,
@@ -30,7 +34,7 @@ function newRound(settings: Settings, retry?: Card[]): Round {
   };
 }
 
-export type FlagProps = GameProps & { route: FlagRoute };
+export type FlagProps = GameProps & { route: CardRoute };
 
 // A new set remounts the round. Timing preferences survive that boundary.
 export function useFlagSet({ route, navigate, share }: FlagProps) {
@@ -38,7 +42,7 @@ export function useFlagSet({ route, navigate, share }: FlagProps) {
   const [round, setRound] = useState(() => {
     const { style, practice, hard = false } = readSettings();
     return {
-      ...newRound({ scope: route.scope, style, practice, hard }),
+      ...newRound({ ...route, style, practice, hard }),
       number: 0,
     };
   });
@@ -47,12 +51,11 @@ export function useFlagSet({ route, navigate, share }: FlagProps) {
   function start(settings: Settings, retry?: Card[]) {
     setRound({ ...newRound(settings, retry), number: round.number + 1 });
     if (settings.scope !== route.scope)
-      navigate({ game: "flags", scope: settings.scope });
+      navigate({ game: route.game, scope: settings.scope });
   }
-  // Back or Forward chose a different flag set.
+  // Back or Forward chose a different region.
   useEffect(() => {
-    if (route.scope !== scope)
-      start({ scope: route.scope, style, practice, hard });
+    if (route.scope !== scope) start({ ...route, style, practice, hard });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.scope]);
   useEffect(

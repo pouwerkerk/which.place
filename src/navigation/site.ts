@@ -1,7 +1,8 @@
 import type { MouseEvent } from "react";
 import {
-  flagTitle,
-  scopes,
+  quizTitle,
+  type CardGame,
+  scopesFor,
   type Scope,
   type Style,
 } from "../games/flags/modes";
@@ -14,20 +15,20 @@ import { readRuns } from "../games/shared/run-history";
 // Every page of the site. Astro generates one HTML file per route and the
 // games use the same list to follow the address bar.
 export type MapRoute = { game: "maps"; mode: GameMode; home?: true };
-export type FlagRoute = { game: "flags"; scope: Scope };
-export type Route = MapRoute | FlagRoute;
+export type CardRoute = { game: CardGame; scope: Scope };
+export type Route = MapRoute | CardRoute;
 
 export const siteName = "Which Place";
 export const mapRoutes: MapRoute[] = GAME_MODES.map((mode) => ({
   game: "maps",
   mode,
 }));
-export const flagRoutes: FlagRoute[] = scopes.map((scope) => ({
-  game: "flags",
-  scope,
-}));
+const cardRoutes = (game: CardGame): CardRoute[] =>
+  scopesFor(game).map((scope) => ({ game, scope }));
+export const flagRoutes = cardRoutes("flags");
+export const capitalRoutes = cardRoutes("capitals");
 // The quizzes. The home page is one more page, at "/".
-export const routes: Route[] = [...mapRoutes, ...flagRoutes];
+export const routes: Route[] = [...mapRoutes, ...flagRoutes, ...capitalRoutes];
 
 // The home page opens one of the maps: the one this browser played last or,
 // before that, the one for its time zone. Its HTML is the same for everyone,
@@ -49,7 +50,7 @@ function localMode() {
 const isHome = (route: Route) => route.game === "maps" && !!route.home;
 
 export const slug = (route: Route) =>
-  route.game === "flags" ? route.scope.slug : route.mode.slug;
+  route.game !== "maps" ? route.scope.slug : route.mode.slug;
 
 export const pathFor = (route: Route) =>
   isHome(route) ? "/" : `/${route.game}/${slug(route)}/`;
@@ -75,7 +76,9 @@ export function currentRoute(): Route {
 }
 
 export const linkName = (route: Route) =>
-  route.game === "flags" ? flagTitle(route.scope) : mapName(route.mode);
+  route.game === "maps"
+    ? mapName(route.mode)
+    : quizTitle(route.game, route.scope);
 
 const countries = (continent?: string) =>
   countryRoster.filter(
@@ -86,12 +89,11 @@ export function describe(route: Route) {
   if (isHome(route))
     return {
       heading: "Geography quizzes",
-      title: siteName + " – Geography Quizzes with Maps and Flags",
+      title: siteName + " – Geography Quizzes with Maps, Flags and Capitals",
       description:
-        "Free geography quizzes on a 3D globe or flat map. Name the countries of your continent, the US states or the whole world, or identify every flag.",
+        "Name places on a globe, map or list. Test your knowledge of flags and capitals around the world, across the US and in Canada.",
     };
-  const page =
-    route.game === "flags" ? flagPage(route.scope) : mapPage(route.mode);
+  const page = route.game === "maps" ? mapPage(route.mode) : cardPage(route);
   return { ...page, title: `${page.heading} – ${page.tagline} | ${siteName}` };
 }
 
@@ -156,8 +158,17 @@ function mapPage(mode: GameMode) {
   };
 }
 
-function flagPage(scope: Scope) {
-  const [flags, tagline] =
+function cardPage({ game, scope }: CardRoute) {
+  const heading = quizTitle(game, scope)
+    .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
+    .replace(" Of ", " of ") + " Quiz";
+  if (scope.id === "US-territories")
+    return {
+      heading,
+      tagline: "Name the Capital",
+      description: "Name the capitals of 5 US territories, from Puerto Rico to Guam. Match each territory to a city or type your answer from memory.",
+    };
+  const [places, tagline] =
     scope.id === "US"
       ? ["all 50 US states", "Guess the State"]
       : scope.id === "CA"
@@ -171,13 +182,19 @@ function flagPage(scope: Scope) {
               `all ${countries(scope.name)} countries in ${scope.name}`,
               "Guess the Country",
             ];
+  if (game === "capitals") {
+    const region =
+      scope.id === "CA" ? "all 13 Canadian provinces and territories" : places;
+    return {
+      heading,
+      tagline: "Name the Capital",
+      description: `Name the capitals of ${region}. Pick from six cities or type your answer, then practice the ones you missed.`,
+    };
+  }
   return {
-    heading:
-      flagTitle(scope)
-        .replace(/\b[a-z]/g, (letter) => letter.toUpperCase())
-        .replace(" Of ", " of ") + " Quiz",
+    heading,
     tagline,
-    description: `Identify the flags of ${flags}. Match each name to its flag or type the answer, timed or untimed, then retry the ones you missed.`,
+    description: `Identify the flags of ${places}. Match each name to its flag or type the answer, timed or untimed, then retry the ones you missed.`,
   };
 }
 

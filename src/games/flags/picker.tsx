@@ -1,12 +1,24 @@
 import { useRef, useState } from "react";
 import { Earth, Flag, ChevronDown, Timer, BookOpen } from "lucide-react";
 import ScrollFade from "../../components/scroll-fade";
-import { flagRoutes, followInPage, href } from "../../navigation/site";
+import {
+  capitalRoutes,
+  flagRoutes,
+  followInPage,
+  href,
+} from "../../navigation/site";
 import { deck } from "./deck";
-import { scopes, flagTitle } from "./modes";
+import { quizTitle } from "./modes";
 import type { Settings, RoundProps } from "./use-flag-set";
 
-const sizes = scopes.map((scope) => deck(scope).length);
+function options(routes: typeof flagRoutes) {
+  return routes.map((route) => ({
+    route,
+    scope: route.scope,
+    size: deck(route.scope, route.game).length,
+  }));
+}
+const sets = { flags: options(flagRoutes), capitals: options(capitalRoutes) };
 
 export default function FlagPicker({
   round,
@@ -17,14 +29,16 @@ export default function FlagPicker({
   finished: boolean;
   change: (settings: Settings) => void;
 }) {
-  const { scope, style, practice, retry } = round;
+  const { game, scope, style, practice, retry } = round;
+  const capitals = game === "capitals";
+  const label = capitals ? "Choose capital set" : "Choose flag set";
   const picker = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState(practice);
   return (
     <>
       <button
         className="mode-switch glass"
-        aria-label="Choose flag set"
+        aria-label={label}
         aria-description={scope.name + (practice ? ", practice" : ", timed")}
         aria-haspopup="dialog"
         onClick={() => {
@@ -33,14 +47,14 @@ export default function FlagPicker({
         }}
       >
         <Earth className="map-icon" size={18} />
-        <strong>{flagTitle(scope)}</strong>
+        <strong>{quizTitle(game, scope)}</strong>
         {practice && <span>{retry ? "Retry" : "Practice"}</span>}
         <ChevronDown size={16} />
       </button>
       <dialog
         className="picker"
         ref={picker}
-        aria-label="Choose flag set"
+        aria-label={label}
         onClick={(e) => {
           if (e.target === picker.current) picker.current.close();
         }}
@@ -62,11 +76,11 @@ export default function FlagPicker({
               : "Your first guess starts the clock."}
           </p>
           <ScrollFade className="maps">
-            {scopes.map((item, i) => (
+            {sets[game].map(({ route, scope: item, size }) => (
               <a
                 key={item.id}
                 className="button"
-                href={href(flagRoutes[i])}
+                href={href(route)}
                 aria-current={item === scope ? "page" : undefined}
                 onClick={(event) =>
                   followInPage(event, () => {
@@ -78,6 +92,7 @@ export default function FlagPicker({
                       finished
                     )
                       change({
+                        game,
                         scope: item,
                         style,
                         practice: draft,
@@ -86,7 +101,7 @@ export default function FlagPicker({
                   })
                 }
               >
-                {item.id === "CA" || item.id === "US" ? (
+                {item.id === "CA" || item.id.startsWith("US") ? (
                   <Flag size={18} />
                 ) : (
                   <Earth size={18} />
@@ -94,7 +109,7 @@ export default function FlagPicker({
                 {item.id === "CA"
                   ? "Canada · Provinces & territories"
                   : item.name}
-                <small>{sizes[i]}</small>
+                <small>{size}</small>
               </a>
             ))}
           </ScrollFade>

@@ -5,7 +5,7 @@ import TimerCard from "../../components/timer-card";
 import Modal from "../../components/modal";
 import AnswerList from "./answer-list";
 import MapStage from "../../rendering/map-stage";
-import { describe } from "../../navigation/site";
+import { describe, flagRoutes, capitalRoutes } from "../../navigation/site";
 import { useMapKeyboard } from "./use-map-keyboard";
 import TopOverlay from "./top-overlay";
 import Welcome from "./welcome";
@@ -22,7 +22,6 @@ export default function MapGame(props: MapGameProps) {
     started,
     practice,
     change,
-    chooseFlags,
     failure,
     resultRun,
     dialog,
@@ -50,7 +49,7 @@ export default function MapGame(props: MapGameProps) {
         isLoading={loading}
         practice={practice}
         change={change}
-        switchGame={chooseFlags}
+        switchGame={props.follow}
         open={pickerOpen}
         setOpen={setPickerOpen}
       />
@@ -60,7 +59,7 @@ export default function MapGame(props: MapGameProps) {
           mode={game.selected}
           gone={played || started}
           chooseMap={(next) => change(next, practice)}
-          chooseFlags={chooseFlags}
+          follow={props.follow}
         />
       )}
       <fieldset
@@ -98,7 +97,8 @@ export default function MapGame(props: MapGameProps) {
                 view={view}
                 changeView={mode.listOnly ? undefined : changeView}
                 chooseMap={() => setPickerOpen(true)}
-                chooseFlags={chooseFlags}
+                chooseFlags={() => props.follow(flagRoutes[0])}
+                chooseCapitals={() => props.follow(capitalRoutes[0])}
                 phase={game.phase}
                 practice={practice}
                 toggle={game.toggleClock}

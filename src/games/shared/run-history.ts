@@ -1,4 +1,4 @@
-import { flagModes } from "../flags/modes";
+import { cardModes } from "../flags/modes";
 import GAME_MODES from "../maps/modes";
 import type { Place } from "../../types";
 
@@ -60,7 +60,7 @@ function validRun(value: unknown): value is Run {
     run.finishedAt > 0 &&
     Number.isFinite(new Date(run.finishedAt).getTime()) &&
     (GAME_MODES.some((mode) => mode.id === run.modeId) ||
-      flagModes.some((mode) => mode.id === run.modeId)) &&
+      cardModes.some((mode) => mode.id === run.modeId)) &&
     ["timed", "practice", "retry"].includes(run.kind) &&
     (run.kind !== "retry" || typeof run.retryIds === "string") &&
     (run.kind === "timed"

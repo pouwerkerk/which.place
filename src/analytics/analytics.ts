@@ -68,7 +68,8 @@ type Game = {
   region: string;
   kind: Run["kind"];
 } & (
-  { game: "map"; style: QuizView } | { game: "flags"; style: "Match" | "Type" }
+  | { game: "map"; style: QuizView }
+  | { game: "flags" | "capitals"; style: "Match" | "Type" }
 );
 
 type Event =

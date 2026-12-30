@@ -1,25 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { home } from "../../navigation/site";
 import { useGameDialog } from "../../navigation/use-game-dialog";
 import { useRound } from "../shared/use-round";
 import { useRoundAnalytics } from "../../analytics/analytics";
 import { initialBoard, review, transitionTurn, type TurnEvent } from "./turn";
 import { choices } from "./deck";
-import { flagModeId } from "./modes";
+import { cardModeId } from "./modes";
 import { milliseconds, type Outcome, type Delay } from "./advance";
 import type { Settings, RoundProps } from "./use-flag-set";
 
 type Confirmation =
-  | { action: "finish" | "reset" }
-  | { action: "switch"; next: Settings | "maps" };
+  { action: "finish" | "reset" } | { action: "switch"; next: Settings };
 
 export function useFlagGame(props: RoundProps) {
-  const { history, navigate, debug, round, start, delays, changeDelay } = props;
-  const { scope, practice, style, pool, retry, hard } = round;
+  const { history, debug, round, start, delays, changeDelay } = props;
+  const { game, scope, practice, style, pool, retry, hard } = round;
   const analytics = useRoundAnalytics(
     round.number,
     {
-      game: "flags",
+      game,
       region: scope.id,
       style,
       kind: retry ? "retry" : practice ? "practice" : "timed",
@@ -59,12 +57,12 @@ export function useFlagGame(props: RoundProps) {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const settings = { scope, style, practice, hard };
+  const settings = { game, scope, style, practice, hard };
   const active = started && !result;
   const { ask, dialog } = useGameDialog<Confirmation>(
     props,
     active,
-    (route) => route.game !== "flags" || route.scope !== scope,
+    (route) => route.game !== game || route.scope !== scope,
     (request) => {
       switch (request.action) {
         case "finish":
@@ -72,23 +70,19 @@ export function useFlagGame(props: RoundProps) {
         case "reset":
           return start(settings, retry ? cards : undefined);
         case "switch":
-          return switchTo(request.next);
+          return start(request.next);
       }
     },
   );
-  function switchTo(next: Settings | "maps") {
-    if (next === "maps") navigate(home());
-    else start(next);
-  }
-  function change(next: Settings | "maps") {
+  function change(next: Settings) {
     if (active) ask({ action: "switch", next });
-    else switchTo(next);
+    else start(next);
   }
   function finish(final = board) {
     const { attempted, missed } = review(final);
     const played = attempted.length;
     finishRound({
-      modeId: flagModeId(scope, style, hard),
+      modeId: cardModeId(game, scope, style, hard),
       regions: final.cards,
       guessed: final.found,
       assisted: new Set(missed.map((c) => c.id)),

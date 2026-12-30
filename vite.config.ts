@@ -4,37 +4,52 @@ import tailwindcss from "@tailwindcss/vite";
 import { flagAspect, flagName } from "@johnmorrisdotca/hata/names";
 import { prepareHardFlags } from "./scripts/hard-flags.ts";
 import countries from "world-countries";
+import {
+  countryCapitals,
+  states,
+  provincesAndTerritories,
+} from "./scripts/capitals.ts";
 
 const roster = countries
   .filter((c) => (c.ccn3 || c.cca3 === "UNK") && c.cca3 !== "ATA")
-  .map(({ cca2, ccn3, name, region, subregion, area, latlng, unMember }) => ({
-    cca2,
-    ccn3: ccn3 || "XK",
-    region,
-    subregion,
-    area,
-    latlng,
-    unMember,
-    name: { common: name.common, official: name.official },
-  }));
+  .map(
+    ({
+      cca2,
+      ccn3,
+      name,
+      capital,
+      region,
+      subregion,
+      area,
+      latlng,
+      unMember,
+    }) => ({
+      cca2,
+      ccn3: ccn3 || "XK",
+      capital: countryCapitals[cca2] ?? capital,
+      region,
+      subregion,
+      area,
+      latlng,
+      unMember,
+      name: { common: name.common, official: name.official },
+    }),
+  );
 
 const subdivisions = [
-  ...codes(
-    "US",
-    "AK AL AR AZ CA CO CT DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY",
-  ),
-  ...codes("CA", "AB BC MB NB NL NS NT NU ON PE QC SK YT"),
+  ...codes("US", states),
+  ...codes("CA", provincesAndTerritories),
 ];
 
-function codes(country: string, regions: string) {
-  return regions.split(" ").map((region) => {
+function codes(country: string, regions: Record<string, string>) {
+  return Object.entries(regions).map(([region, capital]) => {
     const id = country + "-" + region;
-    return { id, name: flagName(id) };
+    return { id, name: flagName(id), capital };
   });
 }
 
 const flagCodes = [
-  ...roster.filter((c) => c.unMember).map((c) => c.cca2),
+  ...roster.map((c) => c.cca2),
   ...subdivisions.map((s) => s.id),
 ];
 const flagAspects = Object.fromEntries(

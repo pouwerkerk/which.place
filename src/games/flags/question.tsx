@@ -36,8 +36,10 @@ export default function FlagQuestion({
   const skipping = feedback?.kind === "skip";
   const answer = skipping ? null : feedback;
   const advanceMs = turn.status === "waiting" ? milliseconds(turn.delay) : 0;
-  const noun =
-    scope.id === "US"
+  const prompt = target.capital?.place ?? target.name;
+  const noun = target.capital
+    ? "capital"
+    : scope.id === "US"
       ? "state"
       : scope.id === "CA"
         ? "province or territory"
@@ -69,7 +71,8 @@ export default function FlagQuestion({
         event.preventDefault();
         next();
       } else if (match && /^[1-6]$/.test(event.key)) {
-        submit(options[Number(event.key) - 1].name);
+        const choice = options[Number(event.key) - 1];
+        if (choice) submit(choice.name);
       }
     }
     window.addEventListener("keydown", key);
@@ -82,11 +85,16 @@ export default function FlagQuestion({
     <>
       <div className="flag-prompt" aria-live="polite">
         <div className="flag-label">
-          {match ? "Find the flag of" : "Name the " + noun}
+          {target.capital
+            ? "Name the capital of"
+            : match
+              ? "Find the flag of"
+              : "Name the " + noun}
         </div>
-        {match ? (
-          <h2 className={target.name.length > 20 ? "long" : ""}>
-            {target.name}
+        {match || target.capital ? (
+          <h2 className={prompt.length > 20 ? "long" : ""}>
+            {target.capital && <FlagArt key={target.id} card={target} />}
+            {prompt}
           </h2>
         ) : (
           <FlagArt key={target.id} card={target} alt={"Flag " + (index + 1)} />
@@ -102,11 +110,17 @@ export default function FlagQuestion({
                 key={card.id}
                 type="button"
                 className={right ? "right" : wrong ? "wrong" : ""}
-                aria-label={answer ? card.name : "Flag " + (i + 1)}
+                aria-label={
+                  card.capital || answer ? card.name : "Flag " + (i + 1)
+                }
                 disabled={!!feedback}
                 onClick={() => submit(card.name)}
               >
-                <FlagArt card={card} />
+                {card.capital ? (
+                  <span>{card.name}</span>
+                ) : (
+                  <FlagArt card={card} />
+                )}
                 {right ? <Check /> : wrong ? <X /> : <kbd>{i + 1}</kbd>}
               </button>
             );
@@ -148,7 +162,7 @@ export default function FlagQuestion({
           {skipping && "Saved for later"}
           {answer && (
             <>
-              {status} · {target.name}
+              {status} · {target.capital?.cities.join(" / ") ?? target.name}
               {match &&
                 answer.kind === "wrong" &&
                 " · You chose " + answer.chosen}
@@ -176,7 +190,7 @@ export default function FlagQuestion({
           <button
             className="skip"
             onClick={skip}
-            title="Move this flag to the end of the round"
+            title="Move this question to the end of the round"
           >
             Skip
             <SkipForward size={16} />

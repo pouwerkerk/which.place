@@ -7,7 +7,7 @@ Start with the event the player triggered. A guess changes map progress, a pause
 | Task | UI | Game logic |
 | --- | --- | --- |
 | Add a map interaction | [Map screen](../src/games/maps/map-game.tsx) and [answer panel](../src/games/maps/answer-panel.tsx) | [useMapSelection](../src/games/maps/use-map-selection.ts) loads the map. [useMapGame](../src/games/maps/use-map-game.ts) owns guesses and missed-place retries. [useMapView](../src/games/maps/use-map-view.ts) tracks drawing and the saved view. |
-| Change a flag interaction | [Flag screen](../src/games/flags/flag-game.tsx), [question](../src/games/flags/question.tsx) and [feedback](../src/games/flags/feedback.tsx) | [useFlagGame](../src/games/flags/use-flag-game.ts) handles one round. [useFlagSet](../src/games/flags/use-flag-set.ts) creates decks and carries preferences across rounds. |
+| Change a flag or capital interaction | [Flag screen](../src/games/flags/flag-game.tsx), [question](../src/games/flags/question.tsx) and [feedback](../src/games/flags/feedback.tsx) | [useFlagGame](../src/games/flags/use-flag-game.ts) handles one round. [useFlagSet](../src/games/flags/use-flag-set.ts) creates decks and carries preferences across rounds. |
 | Change a score or retry | [Map progress](../src/games/maps/progress-card.tsx), [flag toolbar](../src/games/flags/toolbar.tsx) and [flag results](../src/games/flags/results.tsx) | Use `summarizeProgress` for maps or `review` for flags. Both keep the displayed list and retry set in sync. |
 | Change how players leave a round | [Confirmation dialog](../src/components/modal.tsx) | [useGameDialog](../src/navigation/use-game-dialog.ts) handles pending navigation. Each game supplies the rules for leaving and the action to take. |
 
@@ -19,7 +19,7 @@ Start with the event the player triggered. A guess changes map progress, a pause
 | Focus, hint, guess, reveal, expire feedback, debug toggle | [transitionProgress](../src/games/maps/progress.ts) | [useMapGame](../src/games/maps/use-map-game.ts) checks the remaining required places and finishes with the updated progress. |
 | Type, submit, skip, advance, change delay, dismiss a notice | [transitionTurn](../src/games/flags/turn.ts) | [useFlagGame](../src/games/flags/use-flag-game.ts) moves focus and finishes with the updated board. [AdvanceCountdown](../src/games/flags/feedback.tsx) sends the next event. |
 
-### Both games
+### All games
 
 ```mermaid
 stateDiagram-v2
@@ -52,7 +52,9 @@ stateDiagram-v2
 | [Answer list](../src/games/maps/answer-list.tsx) | List uses the sorted round roster and progress directly. Only earned bonuses appear. A focus change or accepted guess scrolls to the corresponding row. List skips the drawing step. A list-only quiz leaves the saved view unchanged. |
 | [Map keyboard](../src/games/maps/use-map-keyboard.ts) | Focus, pointer type, viewport size and zoom determine the layout. A compact viewport under 360 CSS pixels high places the input at the top. Other compact layouts place it at the bottom. Blur restores the full layout. |
 
-### Flags
+### Flags and capitals
+
+Both quizzes use the same turn logic. A capital card keeps the place as its prompt and the city as its answer. Switching between quizzes remounts the round and keeps the shared advance preferences. [Capital browser tests](../tests/capitals.ts) cover Match, Type, retries and the five-choice territory set.
 
 | Current turn | Event | Next turn |
 | --- | --- | --- |
