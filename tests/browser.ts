@@ -140,6 +140,25 @@ try {
     await loaded;
   }
   await button("Reset view").click();
+  // The highlight on either link runs up to the divider between them.
+  const gameLinks = page.locator(".game-link");
+  const divider = () =>
+    gameLinks.evaluate((el) => getComputedStyle(el, "::before").opacity);
+  assert.equal(await divider(), "1");
+  for (const name of ["Flags", "Capitals"]) {
+    const link = gameLinks.getByRole("link", { name, exact: true });
+    await link.hover();
+    assert.equal(await divider(), "0", name);
+    await page.mouse.move(640, 700);
+    assert.equal(await divider(), "1");
+  }
+  await gameLinks.getByRole("link", { name: "Flags", exact: true }).focus();
+  for (const key of ["Tab", "Shift+Tab"]) {
+    await page.keyboard.press(key);
+    assert.equal(await divider(), "0", key);
+  }
+  await guess.focus();
+  assert.equal(await divider(), "1");
   await page.keyboard.type("Texas");
   assert.match(await status.innerText(), /Texas/);
   const toast = status.locator(".answer-toast");
