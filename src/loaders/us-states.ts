@@ -3,7 +3,15 @@ import { regionBounds } from "./bounds";
 import STATE_ALIASES from "./state-aliases";
 import { regionsFromTopology } from "./topology";
 
-const bonuses = new Set(["11", "60", "66", "69", "72", "78"]);
+const territory = "This is a US territory, not a state.";
+const bonuses = new Map([
+  ["11", "The District of Columbia is a federal district, not a state."],
+  ["60", territory],
+  ["66", territory],
+  ["69", territory],
+  ["72", territory],
+  ["78", territory],
+]);
 
 export default async function loadUsStates(): Promise<GameRegion[]> {
   const { default: atlas } = await import("us-atlas/states-10m.json");
@@ -16,6 +24,7 @@ export default async function loadUsStates(): Promise<GameRegion[]> {
       geometry: feature.geometry,
       center: regionBounds(feature.geometry).center,
       optional: bonuses.has(id),
+      bonusReason: bonuses.get(id),
       aliases: STATE_ALIASES[name] ?? [],
     };
   });

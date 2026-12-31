@@ -12,7 +12,8 @@ import { AnswerToast } from "./guess-overlay";
 import ScrollFade from "../../components/scroll-fade";
 import { formatTime } from "../../components/timer-card";
 import type { GameRegion } from "../../types";
-import type { MapSummary } from "./progress";
+import BonusInfo from "./bonus-info";
+import { describeBonus, type MapSummary } from "./progress";
 
 type Props = {
   elapsed?: number | null;
@@ -49,12 +50,13 @@ export default function ProgressCard({
 }: Props) {
   const panel = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState(false);
-  const { count, total, missed, remaining, collected } = summary;
+  const { count, total, missed, remaining, revealed, collected } = summary;
   const items = toggleRegion
     ? regions
     : review && finished
       ? missed
       : collected;
+  const bonus = describeBonus(summary.bonus);
   useEffect(() => {
     if (finished || toggleRegion) {
       setReview(finished && missed.length > 0);
@@ -150,8 +152,8 @@ export default function ProgressCard({
               <AnswerToast name={lastAnswer} />
             ) : (
               <>
-                {remaining.length} left · {guessed.size - count} bonus ·{" "}
-                {assisted.size} revealed
+                {remaining.length} left · {revealed} revealed
+                {bonus && <span>{bonus}</span>}
               </>
             )}
           </p>
@@ -203,6 +205,7 @@ export default function ProgressCard({
                   {region.optional && <small>Bonus</small>}
                   <ChevronRight size={15} />
                 </button>
+                {region.optional && <BonusInfo region={region} />}
               </li>
             ))}
           </ScrollFade>

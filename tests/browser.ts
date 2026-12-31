@@ -1,6 +1,7 @@
 import { savedRuns } from "./saved-runs.ts";
 import { checkMapSelection } from "./map-selection.ts";
 import { checkAnswerList } from "./answer-list.ts";
+import { checkBonuses } from "./bonuses.ts";
 import { chromium } from "playwright";
 import { checkCapitals } from "./capitals.ts";
 import { checkFlags } from "./flags.ts";
@@ -577,6 +578,7 @@ try {
   await fallback.fill("#guess", "Arizona");
   assert.match((await fallback.locator(".score").textContent()) ?? "", /1\/50/);
   await checkAnswerList(browser, url);
+  await checkBonuses(browser, url);
   await checkMapKeyboard(browser, url);
   await checkMapSelection(browser);
   await checkRoutes(browser, url);

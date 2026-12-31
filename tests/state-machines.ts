@@ -10,6 +10,7 @@ import {
   elapsedAt,
 } from "../src/games/shared/round.ts";
 import {
+  describeBonus,
   initialProgress,
   summarizeProgress,
   transitionProgress as map,
@@ -118,8 +119,23 @@ export async function checkTransitions() {
     count: 1,
     missed: [cards[1], cards[2]],
     remaining: [cards[1]],
+    revealed: 1,
     collected: [cards[0], cards[2], bonus],
+    bonus: { found: 1, revealed: 0 },
   });
+  // A revealed bonus stays out of the count beside the required places.
+  const { revealed: required, bonus: bonuses } = summarizeProgress(
+    [...cards, bonus],
+    new Set(),
+    new Set([cards[2].id, bonus.id]),
+  );
+  assert.equal(required, 1);
+  assert.equal(describeBonus(bonuses), "Bonus: 1 revealed");
+  assert.equal(
+    describeBonus({ found: 2, revealed: 1 }),
+    "Bonus: 2 found · 1 revealed",
+  );
+  assert.equal(describeBonus({ found: 0, revealed: 0 }), "");
   const duplicate = map(revealed, { type: "guess", region: cards[2] });
   assert.equal(duplicate.feedback.kind, "duplicate");
   assert.deepEqual([...duplicate.guessed], ["Niger", "Nigeria"]);

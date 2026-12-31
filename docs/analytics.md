@@ -37,7 +37,7 @@ The [capture code](../src/analytics/analytics.ts) includes the game, timestamp, 
 | `$pageview` | Once on arrival and once for each game address you move to, including with Back and Forward. The reported URL is built from the configured origin and the page’s path, such as `/flags/europe/`. Query strings, including round settings, are never sent. |
 | `game_ready` | Once per page load. Milliseconds to the first game's controls and the first HTML byte (`controls_ms`, `ttfb_ms`), rounded to 100 ms. Images may still be loading. |
 | `round_started` | Start the clock, answer or reveal a map place, or begin typing, answering or skipping flag or capital questions. Pauses, further skips and view changes keep the same round. |
-| `round_finished` | Finish manually or reach the end. Includes `completed`, `total`, `found`, `bonus`, `revealed` and `elapsed_ms` (rounded to seconds, null for practice). Revealed counts wrong answers for flags and capitals. Resetting or leaving a game sends no finish. |
+| `round_finished` | Finish manually or reach the end. Includes `completed`, `total`, `found`, `bonus`, `revealed` and `elapsed_ms` (rounded to seconds, null for practice). On maps, revealed includes bonus places. For flags and capitals, it counts wrong answers. Resetting or leaving a game sends no finish. |
 | `retry_requested` | Choose to practice missed places. The next round has kind `retry`. |
 
 ## Read the numbers

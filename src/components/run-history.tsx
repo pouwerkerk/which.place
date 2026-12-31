@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import ScrollFade from "./scroll-fade";
 import { cardModes } from "../games/flags/modes";
 import GAME_MODES, { mapName } from "../games/maps/modes";
+import { describeBonus } from "../games/maps/progress";
 import {
   compareRun,
   historyLimit,
@@ -66,6 +67,19 @@ function comparison(run: Run, older: Run[]) {
         : `${Math.abs(delta)} ${delta > 0 ? "more" : "fewer"} than last run`,
     detail: `Last ${previous.found}/${run.total} · Prior best ${best.found}/${run.total}${bestTime}`,
   };
+}
+
+function counts(run: Run) {
+  // Older runs mixed revealed bonuses into the total. Keep their wording.
+  if (run.bonusRevealed === undefined)
+    return `${run.bonus} bonus · ${run.revealed} revealed`;
+  const bonus = describeBonus({
+    found: run.bonus,
+    revealed: run.bonusRevealed,
+  });
+  return (
+    `${run.revealed - run.bonusRevealed} revealed` + (bonus && " · " + bonus)
+  );
 }
 
 export function RunComparison({
@@ -262,9 +276,7 @@ export default function RunHistory({
                             max={run.total}
                             aria-label="Found"
                           />
-                          <small>
-                            {run.bonus} bonus · {run.revealed} revealed
-                          </small>
+                          <small>{counts(run)}</small>
                           <strong>{title}</strong>
                           <small>{detail}</small>
                         </div>

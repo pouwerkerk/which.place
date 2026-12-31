@@ -38,17 +38,32 @@ export function summarizeProgress(
 ) {
   const required = regions.filter((place) => !place.optional);
   const missed = required.filter((place) => !guessed.has(place.id));
+  const remaining = missed.filter((place) => !assisted.has(place.id));
   return {
     total: required.length,
     count: required.length - missed.length,
     missed,
-    remaining: missed.filter((place) => !assisted.has(place.id)),
+    remaining,
+    revealed: missed.length - remaining.length,
     collected: regions.filter(
       (place) => guessed.has(place.id) || assisted.has(place.id),
     ),
+    bonus: {
+      found: regions.filter((r) => r.optional && guessed.has(r.id)).length,
+      revealed: regions.filter((r) => r.optional && assisted.has(r.id)).length,
+    },
   };
 }
 export type MapSummary = ReturnType<typeof summarizeProgress>;
+
+// Leave out the parts that are zero. No bonuses means no text.
+export function describeBonus({ found, revealed }: MapSummary["bonus"]) {
+  const parts = [
+    found ? `${found} found` : "",
+    revealed ? `${revealed} revealed` : "",
+  ].filter(Boolean);
+  return parts.length ? "Bonus: " + parts.join(" · ") : "";
+}
 
 // Wrap at the ends of the alphabet or the opposite meridian.
 // Keep the selected place as the anchor even just after it was answered.

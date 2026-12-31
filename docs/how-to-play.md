@@ -46,7 +46,7 @@ Capitals and Flags share the same Skip, streak and auto-advance controls.
 
 ## Results and retries
 
-Finish the round to review your answers. You can practice missed places without a clock. Retries in Flags and Capitals only include questions you attempted.
+Finish the round to review your answers. Map results list bonus places separately. Select the info symbol beside a bonus to see why it isn’t required. You can practice missed places without a clock. Retries in Flags and Capitals only include questions you attempted.
 
 **Round options → Run history** compares your score with your previous run and personal best. For perfect timed runs, compare finish times. The game keeps separate records for each game, play style and difficulty.
 

@@ -2,7 +2,7 @@ import { Compass, Eye, Lightbulb, RotateCcw } from "lucide-react";
 import PauseActions from "../../components/pause-actions";
 import { formatTime } from "../../components/timer-card";
 import GuessOverlay from "./guess-overlay";
-import { hasHint } from "./progress";
+import { describeBonus, hasHint } from "./progress";
 import type { AnswerPanelProps } from "./use-map-game";
 
 export default function AnswerPanel({
@@ -35,15 +35,17 @@ export default function AnswerPanel({
   const known = target && (guessed.has(target.id) || assisted.has(target.id));
   const result = finished
     ? [
-        !summary.remaining.length && !assisted.size
+        !summary.missed.length
           ? "All places found!"
-          : `${summary.count} found`,
-        assisted.size ? `${assisted.size} revealed` : "",
-        practice ? "" : formatTime(phase.run.elapsedMs ?? 0),
+          : `${summary.count} of ${summary.total} found`,
+        summary.revealed ? `${summary.revealed} revealed` : "",
       ]
         .filter(Boolean)
         .join(" · ")
     : "";
+  const time =
+    finished && !practice ? formatTime(phase.run.elapsedMs ?? 0) : "";
+  const bonus = finished ? describeBonus(summary.bonus) : "";
   const noun =
     revealNoun === "provinces"
       ? "province or territory"
@@ -120,7 +122,18 @@ export default function AnswerPanel({
             </>
           ) : (
             <>
-              <strong>{result}</strong>
+              <strong>
+                {result}
+                {time && (
+                  <>
+                    <i> · </i>
+                    <time data-wrap={!!summary.revealed || undefined}>
+                      {time}
+                    </time>
+                  </>
+                )}
+                {bonus && <small>{bonus}</small>}
+              </strong>
               <button className="primary" onClick={playAgain}>
                 <RotateCcw size={16} />
                 Play again

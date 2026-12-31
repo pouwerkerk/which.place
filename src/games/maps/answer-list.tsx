@@ -2,6 +2,7 @@ import { Check, Eye, ListOrdered, Plus, X } from "lucide-react";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import ScrollFade from "../../components/scroll-fade";
 import type { GameMode, GameRegion } from "../../types";
+import BonusInfo from "./bonus-info";
 import type { Progress } from "./progress";
 import "./answer-list.css";
 
@@ -120,6 +121,7 @@ export default function AnswerList({
                   </>
                 )}
               </button>
+              {region.optional && known && <BonusInfo region={region} />}
             </li>
           );
         })}

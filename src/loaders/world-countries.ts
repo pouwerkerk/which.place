@@ -16,6 +16,11 @@ declare const __COUNTRIES__: (Pick<
   | "unMember"
 > & { name: { common: string; official: string } })[];
 
+// Bonuses range from territories to disputed states. State the scoring rule
+// without describing the status of any one place.
+const bonusReason =
+  "Country quizzes only require UN member states and Vatican City. Everywhere else is a bonus.";
+
 export default async function loadWorldCountries(): Promise<GameRegion[]> {
   const { default: atlas } = await import("world-atlas/countries-50m.json");
   const features = regionsFromTopology(atlas, "countries");
@@ -31,6 +36,7 @@ export default async function loadWorldCountries(): Promise<GameRegion[]> {
     const feature = byId.get(country.id);
     return {
       ...country,
+      bonusReason: country.optional ? bonusReason : undefined,
       geometry: feature?.geometry,
       marker: !feature || country.area < 1000 ? country.center : undefined,
       aliases: feature?.properties?.name
