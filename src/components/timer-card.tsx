@@ -20,6 +20,7 @@ import ScrollFade from "./scroll-fade";
 import { analyticsAvailable } from "../analytics/analytics";
 import AnalyticsSetting from "../analytics/analytics-setting";
 import { elapsedAt, type Phase } from "../games/shared/round";
+import type { LeaveSetting } from "../games/shared/use-leave-pause";
 
 export function formatTime(ms: number) {
   const seconds = Math.floor(ms / 1000);
@@ -45,6 +46,7 @@ type Props = {
   advanceSettings?: React.ReactNode;
   phase: Phase;
   practice: boolean;
+  leaveSetting: LeaveSetting;
   toggle: () => void;
   reset: () => void;
   finish: () => void;
@@ -61,6 +63,7 @@ export default function TimerCard({
   changeView,
   phase,
   practice,
+  leaveSetting,
   toggle,
   reset,
   finish,
@@ -274,6 +277,14 @@ export default function TimerCard({
                   Finish &amp; show answers
                 </button>
               )}
+              <label className="leave-setting">
+                Pause when I leave
+                <input
+                  type="checkbox"
+                  checked={leaveSetting.enabled}
+                  onChange={(e) => leaveSetting.change(e.currentTarget.checked)}
+                />
+              </label>
               {analyticsAvailable && <AnalyticsSetting />}
             </ScrollFade>
           )}

@@ -4,6 +4,7 @@ import type { useRunHistory } from "./use-run-history";
 import type { useRoundAnalytics } from "../../analytics/analytics";
 import { elapsedAt, transitionRound } from "./round";
 import { scoreRun } from "./run-history";
+import { useLeavePause } from "./use-leave-pause";
 
 export function useRound(
   practice: boolean,
@@ -13,13 +14,24 @@ export function useRound(
 ) {
   const [phase, dispatch] = useReducer(transitionRound, { status: "ready" });
   const resetPhase = useCallback(() => dispatch({ type: "reset" }), []);
+  const pauseClock = useCallback(
+    () => dispatch({ type: "pause", now: performance.now() }),
+    [],
+  );
+  const {
+    away,
+    clear: clearNotice,
+    setting: leaveSetting,
+  } = useLeavePause(phase.status, pauseClock);
   function begin() {
     if (phase.status !== "ready" && phase.status !== "paused") return;
+    clearNotice();
     analytics.start();
     dispatch({ type: "start", practice, now: performance.now() });
   }
   function pause() {
-    dispatch({ type: "pause", now: performance.now() });
+    clearNotice();
+    pauseClock();
   }
   // Supply the post-answer snapshot, including any final guess, in one call.
   // Time, run IDs, storage and analytics stay outside React's replayable reducer.
@@ -60,6 +72,8 @@ export function useRound(
     finish,
     resetPhase,
     paused: phase.status === "paused",
+    away,
+    leaveSetting,
     started: phase.status !== "ready",
     result: phase.status === "finished" ? phase.run : null,
     toggle: phase.status === "running" ? pause : begin,

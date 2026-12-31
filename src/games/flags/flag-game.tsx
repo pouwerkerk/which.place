@@ -1,4 +1,5 @@
 import { useState } from "react";
+import AwayNotice from "../../components/away-notice";
 import { Brand } from "../../components/brand";
 import Modal from "../../components/modal";
 import PauseActions from "../../components/pause-actions";
@@ -35,6 +36,7 @@ function FlagRound(props: RoundProps) {
       <TimerCard
         phase={game.phase}
         practice={settings.practice}
+        leaveSetting={game.leaveSetting}
         toggle={game.toggle}
         reset={game.reset}
         finish={game.requestFinish}
@@ -74,6 +76,7 @@ function FlagRound(props: RoundProps) {
         />
       )}
       {dialog && <Modal {...dialog} />}
+      {game.away && <AwayNotice resume={game.resume} />}
     </main>
   );
 }
