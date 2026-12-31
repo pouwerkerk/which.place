@@ -327,6 +327,20 @@ async function checkData() {
     70000,
     false,
   );
+  assert.equal(complete.bonusRevealed, 0);
+  const dc = states.find((r) => r.id === "11")!;
+  const assisted = scoreRun(
+    modes[0].id,
+    states,
+    new Set(),
+    new Set([required[0].id, dc.id]),
+    70000,
+    false,
+  );
+  assert.equal(assisted.revealed, 2);
+  assert.equal(assisted.bonusRevealed, 1);
+  for (const place of [...states, ...countries])
+    assert.equal(!!place.bonusReason, place.optional, place.name);
   const last = { ...complete, id: "last", found: 49, elapsedMs: 40000 };
   const best = { ...complete, id: "best", elapsedMs: 60000 };
   assert.deepEqual(

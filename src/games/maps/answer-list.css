@@ -102,6 +102,17 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.answer-rows li {
+  display: flex;
+}
+.answer-rows .bonus-info {
+  flex: none;
+  width: 40px;
+  height: auto;
+  justify-content: center;
+  padding: 0;
+  color: var(--muted);
+}
 .answer-rows button:focus-visible {
   outline-offset: -3px;
 }
@@ -120,7 +131,7 @@
   height: 3px;
   border-radius: 4px;
 }
-.answer-rows button > svg {
+.answer-rows button:not(.bonus-info) > svg {
   margin-left: auto;
   flex-shrink: 0;
 }
@@ -142,6 +153,8 @@
 }
 .answer-rows [data-selected] button {
   background: #c1e4ff12;
+}
+.answer-rows [data-selected] button:first-child {
   box-shadow: inset 3px 0 var(--accent);
 }
 .answer-rows [data-new] button {

@@ -14,7 +14,10 @@ export type Run = {
   total: number;
   found: number;
   bonus: number;
+  // Every reveal, bonuses included. Runs saved before the split was recorded
+  // have no bonusRevealed, so never present their count as required places.
   revealed: number;
+  bonusRevealed?: number;
   elapsedMs: number | null;
 };
 
@@ -46,6 +49,9 @@ export function scoreRun(
     found,
     bonus: guessed.size - found,
     revealed: assisted.size,
+    bonusRevealed: regions.filter(
+      (region) => region.optional && assisted.has(region.id),
+    ).length,
     elapsedMs,
   };
 }
@@ -71,6 +77,10 @@ function validRun(value: unknown): value is Run {
     [run.total, run.found, run.bonus, run.revealed].every(
       (n) => Number.isSafeInteger(n) && n >= 0,
     ) &&
+    (run.bonusRevealed === undefined ||
+      (Number.isSafeInteger(run.bonusRevealed) &&
+        run.bonusRevealed >= 0 &&
+        run.bonusRevealed <= run.revealed)) &&
     run.total > 0 &&
     run.found <= run.total
   );

@@ -596,6 +596,21 @@ form button:focus-visible {
 }
 .recap button {
   border-radius: 35px;
+  white-space: nowrap;
+}
+.recap > .primary {
+  flex: none;
+}
+.recap strong {
+  text-align: left;
+  line-height: 1.3;
+}
+.recap strong small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
 }
 .pause-actions {
   display: flex;
@@ -609,6 +624,18 @@ form button:focus-visible {
     padding-inline: 12px;
   }
   .recap .primary span span {
+    display: none;
+  }
+}
+/* Give the time its own line instead of breaking the counts. */
+@container (width < 408px) {
+  .recap strong:has(time) {
+    font-size: 14px;
+  }
+  .recap time[data-wrap] {
+    display: block;
+  }
+  .recap i:has(+ [data-wrap]) {
     display: none;
   }
 }
@@ -1034,6 +1061,9 @@ dialog.about {
   font-size: 13px;
   margin: 10px 0 14px;
 }
+.drawer p > span:not(.answer-toast) {
+  display: block;
+}
 .drawer .places {
   flex-shrink: 1;
   min-height: 60px;
@@ -1049,6 +1079,31 @@ dialog.about {
 .region-toggle svg:last-child,
 .region-toggle small {
   color: var(--muted);
+}
+.bonus-info {
+  flex: none;
+  width: 36px;
+  height: 44px;
+  color: var(--muted);
+}
+.bonus-info:hover {
+  color: var(--accent);
+}
+.bonus-reason {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 16px));
+  padding: 10px 13px;
+  border: 1px solid #a2cbea33;
+  border-radius: 14px;
+  background: #1b344c;
+  color: inherit;
+  box-shadow: 0 9px 32px #01071580;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
 }
 .empty {
   gap: 12px;

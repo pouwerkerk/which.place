@@ -15,6 +15,7 @@ export type GameRegion = Place & {
   geometry?: SupportedGeometry;
   marker?: { lat: number; lng: number };
   continent?: string;
+  bonusReason?: string;
 };
 
 type Quiz = {
