@@ -7,7 +7,13 @@ import {
   MapPin,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
 import { AnswerToast } from "./guess-overlay";
 import ScrollFade from "../../components/scroll-fade";
 import { formatTime } from "../../components/timer-card";
@@ -31,6 +37,9 @@ type Props = {
   toggleRegion?: (region: GameRegion) => void;
 };
 
+// Leave a visible gap for the last few places, wider than the round line caps.
+const fullest = 0.96;
+
 export default function ProgressCard({
   comparison,
   elapsed,
@@ -49,7 +58,7 @@ export default function ProgressCard({
 }: Props) {
   const panel = useRef<HTMLDialogElement>(null);
   const [review, setReview] = useState(false);
-  const { count, total, missed, remaining, collected } = summary;
+  const { count, total, missed, remaining, revealed, collected } = summary;
   const items = toggleRegion
     ? regions
     : review && finished
@@ -61,27 +70,43 @@ export default function ProgressCard({
       panel.current?.showModal();
     }
   }, [finished]);
+
+  const description =
+    `${count} of ${total} found` + (revealed ? `, ${revealed} revealed` : "");
+  const done = (count + revealed) / (total || 1);
+  const scale = remaining.length ? Math.min(1, fullest / done) : 1;
+  // Found sits on top of revealed, so its cap can never hide a whole segment.
+  const arcs = [
+    { kind: "revealed", end: done * scale },
+    { kind: "found", end: (count / (total || 1)) * scale },
+  ];
   return (
     <section className="progress-card">
       <div className="progress-header">
         <button
           className="score-button"
           aria-label="List"
-          aria-description={`${count} of ${total} found`}
+          aria-description={description}
           aria-haspopup="dialog"
           onClick={() => panel.current?.showModal()}
         >
           <span className="meter">
             <svg viewBox="0 0 44 44" aria-hidden="true">
               <circle cx="22" cy="22" r="20" />
-              <circle
-                cx="22"
-                cy="22"
-                r="20"
-                pathLength="1"
-                strokeDasharray="1"
-                strokeDashoffset={1 - count / (total || 1)}
-              />
+              {arcs.map(({ kind, end }) => (
+                <circle
+                  key={kind}
+                  data-kind={kind}
+                  cx="22"
+                  cy="22"
+                  r="20"
+                  pathLength="1"
+                  strokeDasharray="1"
+                  strokeDashoffset={1 - end}
+                  // A zero-length arc would still paint its round cap.
+                  visibility={end ? undefined : "hidden"}
+                />
+              ))}
             </svg>
             <ListCheck size={19} />
           </span>
@@ -144,7 +169,13 @@ export default function ProgressCard({
             {count} of {total} found
             {elapsed != null && <span>{formatTime(elapsed)}</span>}
           </strong>
-          <progress value={count} max={total || 1} aria-label="Found" />
+          <progress
+            value={count}
+            max={total || 1}
+            aria-label="Found"
+            aria-valuetext={description}
+            style={{ "--done": `${done * 100}%` } as CSSProperties}
+          />
           <p>
             {lastAnswer ? (
               <AnswerToast name={lastAnswer} />

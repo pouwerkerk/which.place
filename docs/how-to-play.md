@@ -25,7 +25,7 @@ If a place name starts with another answer, keep typing. For example, typing `Ni
 - Drag to move the map. Pinch, scroll the mouse wheel or use the zoom buttons for detail. The crosshair restores the starting view.
 - In **List**, each answer appears in its alphabetical slot. The list scrolls to your latest answer.
 - Use the arrows beside the score to browse missing places. Select a place or a blank slot for a clue. **First letter** fills an empty answer field. Right-click or Ctrl/Cmd-click a place to go straight to the reveal dialog.
-- Open the score ring to revisit answers. Reveals and bonuses count separately. For example, you can finish US States without naming Washington, DC.
+- The score ring fills with yellow for places you found and purple for places you revealed. A full ring means nothing is left. Open it to revisit answers. Reveals and bonuses count separately. For example, you can finish US States without naming Washington, DC.
 
 ## Capitals
 
