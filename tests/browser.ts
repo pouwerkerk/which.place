@@ -190,6 +190,17 @@ try {
   await button("Reveal").click();
   await button("List").click();
   assert.match(await page.locator(".drawer").innerText(), /1 revealed/);
+  // One of fifty places is resolved, and only by a reveal.
+  assert.equal(
+    await button("List").getAttribute("aria-description"),
+    "0 of 50 found, 1 revealed",
+  );
+  const arc = (kind: string) =>
+    page
+      .locator(`.meter [data-kind="${kind}"]`)
+      .evaluate((el) => 1 - Number(el.getAttribute("stroke-dashoffset")));
+  assert.ok(Math.abs((await arc("revealed")) - 1 / 50) < 1e-9);
+  assert.equal(await arc("found"), 0);
   await button("Finish & show answers").click();
   await button("Finish").click();
   assert.ok(await guess.isDisabled());

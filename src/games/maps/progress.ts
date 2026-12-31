@@ -38,11 +38,13 @@ export function summarizeProgress(
 ) {
   const required = regions.filter((place) => !place.optional);
   const missed = required.filter((place) => !guessed.has(place.id));
+  const remaining = missed.filter((place) => !assisted.has(place.id));
   return {
     total: required.length,
     count: required.length - missed.length,
     missed,
-    remaining: missed.filter((place) => !assisted.has(place.id)),
+    remaining,
+    revealed: missed.length - remaining.length,
     collected: regions.filter(
       (place) => guessed.has(place.id) || assisted.has(place.id),
     ),

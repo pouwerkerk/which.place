@@ -398,6 +398,9 @@ header dialog {
   stroke-linecap: round;
   transition: stroke-dashoffset 0.54s var(--ease);
 }
+.meter circle[data-kind="revealed"] {
+  stroke: var(--revealed);
+}
 .score {
   font-size: 17px;
   text-align: left;
@@ -1055,15 +1058,21 @@ dialog.about {
   padding: 18px 10px 26px;
 }
 progress {
+  /* Revealed places continue from the found value, up to --done. */
+  --track: linear-gradient(
+    to right,
+    var(--revealed) var(--done, 0%),
+    #34485a var(--done, 0%)
+  );
   width: 100%;
   height: 6px;
   margin-top: 10px;
   border-radius: 8px;
   overflow: hidden;
-  background: #34485a;
+  background: var(--track);
 }
 progress::-webkit-progress-bar {
-  background: #34485a;
+  background: var(--track);
 }
 progress::-webkit-progress-value {
   background: var(--accent);

@@ -118,6 +118,7 @@ export async function checkTransitions() {
     count: 1,
     missed: [cards[1], cards[2]],
     remaining: [cards[1]],
+    revealed: 1,
     collected: [cards[0], cards[2], bonus],
   });
   const duplicate = map(revealed, { type: "guess", region: cards[2] });
