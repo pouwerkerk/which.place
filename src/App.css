@@ -1635,6 +1635,10 @@ progress::-moz-progress-bar {
   order: 1;
   height: 16px;
   border-left: 1px solid var(--line);
+  transition: opacity 0.2s;
+}
+.game-link:has(> a:is(:hover, :focus-visible))::before {
+  opacity: 0;
 }
 .game-link a:last-child {
   order: 2;
