@@ -30,6 +30,8 @@ export function useFlagGame(props: RoundProps) {
     phase,
     started,
     paused,
+    away,
+    leaveSetting,
     result,
     toggle,
   } = useRound(practice, analytics, history, debug);
@@ -114,6 +116,8 @@ export function useFlagGame(props: RoundProps) {
     phase,
     result,
     paused,
+    away,
+    leaveSetting,
     toggle,
     resume: begin,
     dialog,

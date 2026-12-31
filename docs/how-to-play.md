@@ -1,6 +1,6 @@
 # How to play Which Place
 
-Pick a quiz and choose **Timed** for a stopwatch or **Practice** to play without a clock. Switch games from the top menu. If you have a round in progress, the game asks before leaving it.
+Pick a quiz and choose **Timed** for a stopwatch or **Practice** to play without a clock. Leaving the tab or window pauses a timed round until you choose **Resume round**. Turn this off under **Round options → Pause when I leave**. Switch games from the top menu. If you have a round in progress, the game asks before leaving it.
 
 | Region | Name the places | Identify the flags | Name the capitals |
 | --- | --- | --- | --- |

@@ -73,6 +73,8 @@ export function useMapGame(props: MapGameProps) {
     finish: finishRound,
     result: resultRun,
     paused,
+    away,
+    leaveSetting,
     started: underway,
   } = useRound(practice, analytics, history, debug);
   const finished = resultRun !== null;
@@ -121,7 +123,9 @@ export function useMapGame(props: MapGameProps) {
   }
 
   function answer(region: GameRegion, reveal = false) {
-    if (disabled) return;
+    // Leaving the page can pause the round behind an open reveal dialog.
+    // Confirming the reveal is an action, so it resumes play.
+    if (disabled && !(reveal && paused)) return;
     const next = transitionProgress(progress, {
       type: reveal ? "reveal" : "guess",
       region,
@@ -189,6 +193,8 @@ export function useMapGame(props: MapGameProps) {
     started,
     loading,
     dialog,
+    away,
+    leaveSetting,
     phase,
     toggleClock,
     resultRun,

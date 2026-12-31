@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import RunHistory, { RunComparison } from "../../components/run-history";
 import type { Run } from "../shared/run-history";
 import TimerCard from "../../components/timer-card";
+import AwayNotice from "../../components/away-notice";
 import Modal from "../../components/modal";
 import AnswerList from "./answer-list";
 import MapStage from "../../rendering/map-stage";
@@ -101,6 +102,7 @@ export default function MapGame(props: MapGameProps) {
                 chooseCapitals={() => props.follow(capitalRoutes[0])}
                 phase={game.phase}
                 practice={practice}
+                leaveSetting={game.leaveSetting}
                 toggle={game.toggleClock}
                 reset={game.requestReset}
                 finish={game.requestFinish}
@@ -134,6 +136,7 @@ export default function MapGame(props: MapGameProps) {
         />
       )}
       {dialog && <Modal {...dialog} />}
+      {game.away && <AwayNotice resume={game.toggleClock} />}
     </main>
   );
 }

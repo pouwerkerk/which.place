@@ -38,6 +38,7 @@ stateDiagram-v2
 - Reset from any phase returns to ready. A new round also clears game progress. A retry starts with a subset of places.
 - Only running has a clock origin. Pausing at zero still means paused. Only finished carries a scored run. Additional start, pause and finish events leave that result intact.
 - The caller supplies the **post-answer** snapshot to finish, including the last answer even if React has yet to render it. [Scoring](../src/games/shared/run-history.ts) uses stable mode and place IDs. Practice and retries have no elapsed time. Debug play skips history.
+- [useLeavePause](../src/games/shared/use-leave-pause.ts) pauses a running round when the tab is hidden or the window loses focus. Its notice goes from none to shown, or waits for an open dialog to close first. Dismissing the notice resumes play. Any other start or pause clears it. Practice has no clock, so leaving changes nothing.
 - Start, pause and finish are actions. Timer ticks only refresh the display. Opening a dialog and pausing a round are separate actions.
 
 ### Maps

@@ -6,6 +6,7 @@ import { chromium } from "playwright";
 import { checkCapitals } from "./capitals.ts";
 import { checkFlags } from "./flags.ts";
 import { checkHistory } from "./history.ts";
+import { checkLeaving } from "./leaving.ts";
 import { checkMapKeyboard } from "./map-keyboard.ts";
 import { checkGestures } from "./gestures.ts";
 import { checkRoutes } from "./routes.ts";
@@ -611,6 +612,7 @@ try {
   await checkBonuses(browser, url);
   await checkMapKeyboard(browser, url);
   await checkMapSelection(browser);
+  await checkLeaving(browser, url);
   await checkRoutes(browser, url);
   await checkFlags(browser, url);
   await checkCapitals(browser, url);
