@@ -39,11 +39,7 @@ export default function FlagQuestion({
   const prompt = target.capital?.place ?? target.name;
   const noun = target.capital
     ? "capital"
-    : scope.id === "US"
-      ? "state"
-      : scope.id === "CA"
-        ? "province or territory"
-        : "country";
+    : (scope.subdivision?.noun ?? "country");
   useEffect(() => {
     if (!match && matchMedia("(pointer:fine)").matches)
       input.current?.focus({ preventScroll: true });

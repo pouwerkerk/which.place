@@ -295,7 +295,9 @@ try {
   events.length = 0;
   await click("Choose flag set");
   await click("Practice");
-  await page.getByRole("link", { name: /^Canada/ }).click();
+  await page
+    .getByRole("link", { name: "Canada · Provinces & territories" })
+    .click();
   await click("Type");
   await click("Round options");
   await click("Auto-advance");

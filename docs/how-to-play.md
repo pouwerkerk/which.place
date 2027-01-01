@@ -12,7 +12,8 @@ Pick a quiz and choose **Timed** for a stopwatch or **Practice** to play without
 | South America | [Map](https://which.place/maps/south-america/) | [Flags](https://which.place/flags/south-america/) | [Capitals](https://which.place/capitals/south-america/) |
 | Oceania | [Map](https://which.place/maps/oceania/) | [Flags](https://which.place/flags/oceania/) | [Capitals](https://which.place/capitals/oceania/) |
 | US states | [Map](https://which.place/maps/us-states/) | [Flags](https://which.place/flags/us-states/) | [Capitals](https://which.place/capitals/us-states/) |
-| Canada | [List](https://which.place/maps/canada/) | [Flags](https://which.place/flags/canada/) | [Capitals](https://which.place/capitals/canada/) |
+| Canada · Provinces & territories | [List](https://which.place/maps/canada/) | [Flags](https://which.place/flags/canada/) | [Capitals](https://which.place/capitals/canada/) |
+| Canada · Provinces only | — | [Flags](https://which.place/flags/canada-provinces/) | — |
 | US territories | — | — | [Capitals](https://which.place/capitals/us-territories/) |
 
 ## Maps and lists

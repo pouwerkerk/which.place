@@ -101,7 +101,7 @@ export default function FlagPicker({
                   })
                 }
               >
-                {item.id === "CA" || item.id.startsWith("US") ? (
+                {item.subdivision || item.id === "US-territories" ? (
                   <Flag size={18} />
                 ) : (
                   <Earth size={18} />

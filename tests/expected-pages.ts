@@ -24,6 +24,7 @@ export const flags: Quiz[] = [
   ["oceania", "Flags of Oceania", 14],
   ["us-states", "US state flags", 50],
   ["canada", "Flags of Canada", 13],
+  ["canada-provinces", "Canadian provincial flags", 10],
 ];
 export const capitals: Quiz[] = [
   ["world", "World capitals", 194],
@@ -37,6 +38,20 @@ export const capitals: Quiz[] = [
   ["canada", "Capitals of Canada", 13],
   ["us-territories", "US territory capitals", 5],
 ];
+
+export const provinceIds = [
+  "CA-AB",
+  "CA-BC",
+  "CA-MB",
+  "CA-NB",
+  "CA-NL",
+  "CA-NS",
+  "CA-ON",
+  "CA-PE",
+  "CA-QC",
+  "CA-SK",
+];
+
 // The home page opens one of the maps, chosen in the browser. The tests visit
 // from this time zone, where a first visit gets the US States map.
 export const zone = "America/Chicago";
