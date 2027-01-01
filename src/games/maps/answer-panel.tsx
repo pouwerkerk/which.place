@@ -52,6 +52,7 @@ export default function AnswerPanel({
       : revealNoun === "states"
         ? "state"
         : "country";
+  const selected = target && !known;
   const prompt = started
     ? ""
     : practice
@@ -81,13 +82,26 @@ export default function AnswerPanel({
           )}
           {target && !known && (
             <>
-              <button onClick={showHint} disabled={hint}>
+              <span className="hint-target" id="hint-target">
+                <span className="sr-only">
+                  Hints for the highlighted {noun}
+                </span>
+                <span aria-hidden="true">Selection</span>
+              </span>
+              <button
+                aria-describedby="hint-target"
+                onClick={showHint}
+                disabled={hint}
+              >
                 <Lightbulb size={16} />
                 <span className={compact ? "sr-only" : undefined}>
                   First letter
                 </span>
               </button>
-              <button onClick={() => requestReveal(target)}>
+              <button
+                aria-describedby="hint-target"
+                onClick={() => requestReveal(target)}
+              >
                 <Eye size={16} />
                 <span className={compact ? "sr-only" : undefined}>
                   Reveal place
@@ -100,6 +114,11 @@ export default function AnswerPanel({
       <div hidden={!loading && (paused || finished)}>
         <GuessOverlay
           key={round}
+          cue={
+            selected
+              ? "Name any " + (revealNoun === "provinces" ? "place" : noun)
+              : undefined
+          }
           hintLetter={hint ? target?.name[0] : undefined}
           regions={regions}
           collected={summary.collected}

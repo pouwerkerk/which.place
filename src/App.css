@@ -467,9 +467,81 @@ header dialog {
 form > svg {
   color: #526473;
 }
-#guess {
+.guess-field {
   flex: 1;
   min-width: 0;
+  height: 100%;
+  position: relative;
+  text-align: left;
+}
+#guess-cue {
+  position: absolute;
+  top: calc(50% - 20px);
+  color: #405e78;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 14px;
+  pointer-events: none;
+}
+#guess-cue + input {
+  padding-top: 15px;
+}
+.hint-target {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px 0 11px;
+  border-right: 1px solid var(--line);
+  margin: 7px 0;
+  font-size: 12px;
+  font-weight: 650;
+  color: #c2dcff;
+}
+.hint-target::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #568ff2;
+  border: 1px solid #d2e5ff;
+}
+@media (max-width: 430px) {
+  .place-actions:has(.hint-target) button {
+    padding-inline: 8px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .hint-target {
+    padding-inline: 6px 8px;
+    gap: 4px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 355px) {
+  .place-actions:has(.hint-target) button span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .place-actions:has(.hint-target) button {
+    width: 44px;
+  }
+}
+.app[data-typing="top"] .hint-target {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font-size: 10px;
+  gap: 4px;
+}
+.app[data-typing="top"] .place-actions:has(.hint-target) button {
+  padding-top: 12px;
+}
+#guess {
+  width: 100%;
   font-weight: 600;
   font-size: 18px;
   letter-spacing: -0.02em;

@@ -21,6 +21,7 @@ type Props = {
   loading: boolean;
   message: string;
   hintLetter?: string;
+  cue?: string;
   success: boolean;
   onGuess: (region: GameRegion) => void;
 };
@@ -33,6 +34,7 @@ export default function GuessOverlay({
   loading,
   message,
   hintLetter,
+  cue,
   success,
   onGuess,
 }: Props) {
@@ -145,33 +147,37 @@ export default function GuessOverlay({
         <MapPin size={22} strokeWidth={1.9} />
         {/* Keep address terms like "state" outside the field. Safari uses
             its label and placeholder for contact AutoFill even with off. */}
-        <input
-          ref={input}
-          id="guess"
-          enterKeyHint="go"
-          autoCapitalize="none"
-          aria-label="Map quiz answer"
-          autoComplete="off"
-          data-1p-ignore="true"
-          data-lpignore="true"
-          data-bwignore="true"
-          data-form-type="other"
-          autoCorrect="off"
-          spellCheck={false}
-          placeholder="Your guess…"
-          value={loading ? "" : guess}
-          disabled={disabled}
-          onPointerDown={(event) => {
-            // Focus before Safari pans to the old field position. The keyboard
-            // already resizes the map, and a second pan leaves a gap below it.
-            if (event.pointerType === "touch")
-              event.currentTarget.focus({ preventScroll: true });
-          }}
-          onBlur={() => {
-            previous.current = fresh;
-          }}
-          onChange={(e) => check(e.target.value, false)}
-        />
+        <div className="guess-field">
+          {cue && <span id="guess-cue">{cue}</span>}
+          <input
+            ref={input}
+            id="guess"
+            enterKeyHint="go"
+            autoCapitalize="none"
+            aria-label="Map quiz answer"
+            aria-describedby={cue ? "guess-cue" : undefined}
+            autoComplete="off"
+            data-1p-ignore="true"
+            data-lpignore="true"
+            data-bwignore="true"
+            data-form-type="other"
+            autoCorrect="off"
+            spellCheck={false}
+            placeholder="Your guess…"
+            value={loading ? "" : guess}
+            disabled={disabled}
+            onPointerDown={(event) => {
+              // Focus before Safari pans to the old field position. The keyboard
+              // already resizes the map, and a second pan leaves a gap below it.
+              if (event.pointerType === "touch")
+                event.currentTarget.focus({ preventScroll: true });
+            }}
+            onBlur={() => {
+              previous.current = fresh;
+            }}
+            onChange={(e) => check(e.target.value, false)}
+          />
+        </div>
         <button
           aria-label={loading ? "Loading map" : "Submit"}
           type="submit"

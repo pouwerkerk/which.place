@@ -93,6 +93,18 @@ export async function checkMapKeyboard(browser: Browser, url: string) {
     assert.equal(await input.inputValue(), "Io");
     assert.ok(await input.evaluate((el) => el === document.activeElement));
     assert.ok(await button("First letter").isVisible());
+    assert.equal(
+      await page.locator("#guess-cue").innerText(),
+      "Name any state",
+    );
+    assert.equal(
+      await button("First letter").getAttribute("aria-describedby"),
+      "hint-target",
+    );
+    assert.equal(
+      await button("Reveal place").getAttribute("aria-describedby"),
+      "hint-target",
+    );
     assert.ok(await button("Start").isVisible());
     assert.equal(await page.locator(".score strong").innerText(), "0");
     await input.fill("");
