@@ -122,6 +122,28 @@ export async function checkRoutes(browser: Browser, url: string) {
     assert.equal(response?.status(), 200, path);
     await ready(game);
     assert.equal(await shown(), name, path);
+    const switcher = page.getByRole("group", { name: "Game", exact: true });
+    assert.equal(
+      await switcher.locator("[aria-current]").getAttribute("aria-label"),
+      game[0].toUpperCase() + game.slice(1),
+      path,
+    );
+    const region = path === "/" ? "us-states" : path.split("/")[2];
+    for (const other of ["maps", "flags", "capitals"]) {
+      const target = "/" + other + "/" + region + "/";
+      if (other === game) continue;
+      const control = switcher.locator(
+        '[aria-label="' + other[0].toUpperCase() + other.slice(1) + '"]',
+      );
+      if (pages.some((entry) => entry.path === target))
+        assert.equal(await control.getAttribute("href"), target, path);
+      else
+        assert.equal(
+          await control.getAttribute("aria-haspopup"),
+          "dialog",
+          path,
+        );
+    }
     assert.equal(await page.locator("#intro").count(), 0, path);
     assert.equal(await page.locator("h1").count(), 1, path);
     titles.add(await page.title());
@@ -228,27 +250,43 @@ export async function checkRoutes(browser: Browser, url: string) {
   await at("/?mode=practice", "maps", "US States");
   assert.match((await page.locator(".score").textContent()) ?? "", /0\/50/);
 
-  // Switching games drops the other game's settings from the address.
+  // Switching games follows the home region and carries only practice.
+  assert.equal(
+    await link("Flags").getAttribute("href"),
+    "/flags/us-states/?mode=practice",
+  );
   await link("Flags").click();
-  await at("/flags/world/", "flags", "World flags");
-  assert.match(await page.title(), /^World Flags Quiz/);
+  await at("/flags/us-states/?mode=practice", "flags", "US state flags");
+  assert.match(await page.title(), /^US State Flags Quiz/);
   await button("Type").click();
-  await page.waitForURL(origin + "/flags/world/?style=type");
+  await page.waitForURL(origin + "/flags/us-states/?mode=practice&style=type");
   await button("Choose flag set").click();
   await page
     .getByRole("link", { name: "Canada · Provinces & territories" })
     .click();
-  await at("/flags/canada/?style=type", "flags", "Flags of Canada");
+  await at(
+    "/flags/canada/?mode=practice&style=type",
+    "flags",
+    "Flags of Canada",
+  );
   await page.locator(".flag-form input").fill("x");
   await page.goBack();
   await button("Cancel").click();
-  await at("/flags/canada/?style=type", "flags", "Flags of Canada");
+  await at(
+    "/flags/canada/?mode=practice&style=type",
+    "flags",
+    "Flags of Canada",
+  );
   await page.goBack();
   await button("Change game").click();
-  await at("/flags/world/?style=type", "flags", "World flags");
+  await at(
+    "/flags/us-states/?mode=practice&style=type",
+    "flags",
+    "US state flags",
+  );
   await page.locator(".flag-form input").waitFor();
   await link("Maps").click();
-  await at("/", "maps", "US States");
+  await at("/maps/us-states/?mode=practice", "maps", "US States");
   assert.equal(await page.evaluate(() => window.stayed), true);
 
   // Refusing to leave returns to the same history entry: its settings stay in
@@ -257,6 +295,7 @@ export async function checkRoutes(browser: Browser, url: string) {
     await button("Choose flag set").click();
     await page.locator(".picker .maps a").filter({ hasText: name }).click();
   };
+  await page.goto(origin + "/maps/world/");
   await link("Flags").click();
   await at("/flags/world/", "flags", "World flags");
   await flagSet("Africa");
@@ -290,7 +329,52 @@ export async function checkRoutes(browser: Browser, url: string) {
   await button("Change game").click();
   await at("/flags/europe/?style=type", "flags", "Flags of Europe");
   await link("Maps").click();
-  await at("/", "maps", "US States");
+  await at("/maps/europe/", "maps", "Europe");
+
+  // Same region across games, including the list-only Canada quiz.
+  await page.goto(origin + "/maps/canada/?mode=practice");
+  await link("Flags").click();
+  await at("/flags/canada/?mode=practice", "flags", "Flags of Canada");
+  await link("Capitals").click();
+  await at("/capitals/canada/?mode=practice", "capitals", "Capitals of Canada");
+  await link("Maps").click();
+  await at("/maps/canada/?mode=practice", "maps", "Canada");
+
+  // A scope with no exact match leaves the current round in place until approved.
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto(origin + "/flags/world/");
+  await button("Choose flag set").click();
+  const provinces = page.getByRole("link", { name: "Canada · Provinces only" });
+  const panel = page.locator(".picker .maps");
+  const box = await panel.boundingBox();
+  const row = await provinces.boundingBox();
+  assert.ok(box && row && row.y + row.height <= box.y + box.height);
+  await provinces.click();
+  await button("Type").click();
+  const answer = page.getByRole("textbox", { name: "Name the province" });
+  await answer.fill("Que");
+  await link("Flags").click();
+  await button("Maps").click();
+  await page.getByText("Include the territories?").waitFor();
+  await button("Cancel").click();
+  assert.equal(address(), "/flags/canada-provinces/?style=type");
+  assert.equal(await answer.inputValue(), "Que");
+  await button("Capitals").click();
+  await link("Capitals of Canada").click();
+  await button("Cancel").click();
+  assert.equal(await answer.inputValue(), "Que");
+  await button("Maps").click();
+  await link("Canada · List").click();
+  await button("Change game").click();
+  await at("/maps/canada/", "maps", "Canada");
+  await page.goto(origin + "/capitals/us-territories/");
+  await button("Flags").click();
+  await page.keyboard.press("Escape");
+  assert.equal(address(), "/capitals/us-territories/");
+  await button("Flags").click();
+  await link("Flags of Europe").click();
+  await at("/flags/europe/", "flags", "Flags of Europe");
+  await page.setViewportSize({ width: 1280, height: 800 });
 
   // The About panel says what the page is and links to every quiz. Moving
   // between pages inside the app leaves the head as that page's HTML has it.
@@ -340,8 +424,10 @@ export async function checkRoutes(browser: Browser, url: string) {
   await at("/maps/us-states/?mode=practice", "maps", "US States");
   await described("/maps/us-states/");
   await link("Flags").click();
-  await at("/flags/world/", "flags", "World flags");
+  await at("/flags/us-states/?mode=practice", "flags", "US state flags");
   await link("Maps").click();
+  await at("/maps/us-states/?mode=practice", "maps", "US States");
+  await page.goto(origin + "/");
   await at("/", "maps", "US States");
   await described("/");
   await button("Choose game").click();
@@ -377,8 +463,8 @@ export async function checkRoutes(browser: Browser, url: string) {
       "/maps/world/",
       "/maps/europe/",
       "/maps/asia/",
-      "/flags/world/",
-      "/capitals/world/",
+      "/flags/us-states/",
+      "/capitals/us-states/",
     ],
   );
   await welcome.getByRole("link", { name: "Europe" }).click();
@@ -387,7 +473,7 @@ export async function checkRoutes(browser: Browser, url: string) {
   await page.goBack();
   await at("/", "maps", "US States");
   await welcome.getByRole("link", { name: "Flags" }).click();
-  await at("/flags/world/", "flags", "World flags");
+  await at("/flags/us-states/", "flags", "US state flags");
   await page.goBack();
   await at("/", "maps", "US States");
   assert.ok(await welcome.isVisible());
@@ -504,6 +590,8 @@ export async function checkRoutes(browser: Browser, url: string) {
   assert.equal(await reader.locator("h1").innerText(), "Europe Map Quiz");
   await reader.getByRole("link", { name: "Flags", exact: true }).click();
   await reader.getByRole("link", { name: "Maps", exact: true }).click();
+  await reader.waitForURL(origin + "/maps/europe/");
+  await reader.getByRole("link", { name: "Home", exact: true }).click();
   await reader.waitForURL(origin + "/");
   assert.equal(await reader.locator("h1").innerText(), "Geography quizzes");
   await plain.close();

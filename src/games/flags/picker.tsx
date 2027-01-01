@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
-import { Earth, Flag, ChevronDown, Timer, BookOpen } from "lucide-react";
-import ScrollFade from "../../components/scroll-fade";
+import { Fragment, useRef, useState } from "react";
+import { Earth, Flag, ChevronDown, Check } from "lucide-react";
+import QuizPicker from "../../components/quiz-picker";
 import {
   capitalRoutes,
   flagRoutes,
@@ -18,7 +18,26 @@ function options(routes: typeof flagRoutes) {
     size: deck(route.scope, route.game).length,
   }));
 }
-const sets = { flags: options(flagRoutes), capitals: options(capitalRoutes) };
+function sections(routes: typeof flagRoutes) {
+  const items = options(routes);
+  return [
+    {
+      heading: "",
+      rows: items.filter(
+        ({ scope }) => scope.id === "world" || scope.id.startsWith("US"),
+      ),
+    },
+    {
+      heading: "Canada",
+      rows: items.filter(({ scope }) => scope.subdivision?.country === "CA"),
+    },
+    {
+      heading: "Continents",
+      rows: items.filter(({ scope }) => scope.id.startsWith("continent-")),
+    },
+  ];
+}
+const sets = { flags: sections(flagRoutes), capitals: sections(capitalRoutes) };
 
 export default function FlagPicker({
   round,
@@ -39,7 +58,11 @@ export default function FlagPicker({
       <button
         className="mode-switch glass"
         aria-label={label}
-        aria-description={scope.name + (practice ? ", practice" : ", timed")}
+        aria-description={
+          (scope.id === "CA"
+            ? "Canada, provinces and territories"
+            : scope.name) + (practice ? ", practice" : ", timed")
+        }
         aria-haspopup="dialog"
         onClick={() => {
           setDraft(practice);
@@ -47,7 +70,11 @@ export default function FlagPicker({
         }}
       >
         <Earth className="map-icon" size={18} />
-        <strong>{quizTitle(game, scope)}</strong>
+        <strong>
+          {scope.id === "CA-provinces"
+            ? "Canada · Provinces"
+            : quizTitle(game, scope)}
+        </strong>
         {practice && <span>{retry ? "Retry" : "Practice"}</span>}
         <ChevronDown size={16} />
       </button>
@@ -59,61 +86,68 @@ export default function FlagPicker({
           if (e.target === picker.current) picker.current.close();
         }}
       >
-        <div className="panel">
-          <div className="segments" data-practice={draft}>
-            <button aria-pressed={!draft} onClick={() => setDraft(false)}>
-              <Timer size={17} />
-              Timed
-            </button>
-            <button aria-pressed={draft} onClick={() => setDraft(true)}>
-              <BookOpen size={17} />
-              Practice
-            </button>
-          </div>
-          <p>
-            {draft
-              ? "Take your time without a clock."
-              : "Your first guess starts the clock."}
-          </p>
-          <ScrollFade className="maps">
-            {sets[game].map(({ route, scope: item, size }) => (
-              <a
-                key={item.id}
-                className="button"
-                href={href(route)}
-                aria-current={item === scope ? "page" : undefined}
-                onClick={(event) =>
-                  followInPage(event, () => {
-                    picker.current?.close();
-                    if (
-                      item !== scope ||
-                      draft !== practice ||
-                      retry ||
-                      finished
-                    )
-                      change({
-                        game,
-                        scope: item,
-                        style,
-                        practice: draft,
-                        hard: round.hard,
-                      });
-                  })
-                }
-              >
-                {item.subdivision || item.id === "US-territories" ? (
-                  <Flag size={18} />
-                ) : (
-                  <Earth size={18} />
-                )}
-                {item.id === "CA"
-                  ? "Canada · Provinces & territories"
-                  : item.name}
-                <small>{size}</small>
-              </a>
-            ))}
-          </ScrollFade>
-        </div>
+        <QuizPicker
+          heading={capitals ? "Choose a capital quiz" : "Choose a flag quiz"}
+          practice={draft}
+          setPractice={setDraft}
+        >
+          {sets[game].map(({ heading, rows }) => (
+            <Fragment key={heading}>
+              {heading && <h3>{heading}</h3>}
+              {rows.map(({ route, scope: item, size }) => (
+                <a
+                  key={item.id}
+                  className="button"
+                  href={href(route, draft)}
+                  aria-current={item === scope ? "page" : undefined}
+                  onClick={(event) =>
+                    followInPage(event, () => {
+                      picker.current?.close();
+                      if (
+                        item !== scope ||
+                        draft !== practice ||
+                        retry ||
+                        finished
+                      )
+                        change({
+                          game,
+                          scope: item,
+                          style,
+                          practice: draft,
+                          hard: round.hard,
+                        });
+                    })
+                  }
+                >
+                  {item.subdivision || item.id === "US-territories" ? (
+                    <Flag size={18} />
+                  ) : (
+                    <Earth size={18} />
+                  )}
+                  {item.subdivision?.country === "CA" ? (
+                    <span>
+                      <span className="sr-only">Canada · </span>
+                      {item.id === "CA"
+                        ? "Provinces & territories"
+                        : "Provinces only"}
+                    </span>
+                  ) : (
+                    item.name
+                  )}
+                  <small>
+                    {item === scope && <Check size={16} />}
+                    {size}
+                  </small>
+                </a>
+              ))}
+              {heading === "Canada" && !capitals && (
+                <p>
+                  For Canada’s national flag, choose North America or World.
+                </p>
+              )}
+            </Fragment>
+          ))}
+        </QuizPicker>
       </dialog>
     </>
   );

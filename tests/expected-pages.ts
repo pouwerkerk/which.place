@@ -24,7 +24,7 @@ export const flags: Quiz[] = [
   ["oceania", "Flags of Oceania", 14],
   ["us-states", "US state flags", 50],
   ["canada", "Flags of Canada", 13],
-  ["canada-provinces", "Canadian provincial flags", 10],
+  ["canada-provinces", "Canada · Provinces", 10],
 ];
 export const capitals: Quiz[] = [
   ["world", "World capitals", 194],

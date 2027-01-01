@@ -351,20 +351,34 @@ try {
   await page.reload();
   await follow("Maps");
   await guess.waitFor();
-  await follow("Flags");
+  // The list-only Canada quiz can already be network-idle before React
+  // commits the switch back to Flags.
+  await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url() === endpoint &&
+        response.request().postDataJSON().properties.$pathname ===
+          "/flags/canada/",
+    ),
+    follow("Flags"),
+  ]);
   await checkEvents("$pageview", "game_ready", "$pageview", "$pageview");
   assert.deepEqual(
     events.map((e) => e.properties.game),
     ["flags", "flags", "map", "flags"],
   );
-  assert.deepEqual(viewed(), ["/flags/canada/", "/", "/flags/world/"]);
+  assert.deepEqual(viewed(), [
+    "/flags/canada/",
+    "/maps/canada/",
+    "/flags/canada/",
+  ]);
   events.length = 0;
   await follow("Capitals");
   await click("Type");
   await wrong();
   await finish();
   await checkEvents("$pageview", start, end);
-  assert.deepEqual(viewed(), ["/capitals/world/"]);
+  assert.deepEqual(viewed(), ["/capitals/canada/"]);
   assert.ok(events.every((event) => event.properties.game === "capitals"));
   assert.ok(!JSON.stringify(events).includes("never-send"));
   events.length = 0;
@@ -424,7 +438,7 @@ try {
     await guess.waitFor();
     await checkEvents();
     await page.reload();
-    await guess.fill("Ohio");
+    await guess.fill("Canada");
     await finish();
     await checkEvents();
     assert.equal((await latestRun()).found, 1);

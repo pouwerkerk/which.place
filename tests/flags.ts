@@ -207,7 +207,7 @@ export async function checkFlags(browser: Browser, url: string) {
   await answerIndex();
   await follow("Maps");
   await page.locator("#guess:enabled").waitFor({ timeout: 15000 });
-  await page.fill("#guess", "Ohio");
+  await page.fill("#guess", "Ontario");
   await follow("Flags");
   await click("Change game");
   await page.setViewportSize({ width: 390, height: 844 });
