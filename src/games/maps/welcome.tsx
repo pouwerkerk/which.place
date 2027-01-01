@@ -1,7 +1,6 @@
 import GAME_MODES, { mapName } from "./modes";
 import {
-  capitalRoutes,
-  flagRoutes,
+  cardRouteFor,
   type Route,
   followInPage,
   href,
@@ -17,16 +16,20 @@ const examples = [1, 4, 0, 3].map((i) => GAME_MODES[i]);
 export default function Welcome({
   heading,
   mode,
+  practice,
   gone,
   chooseMap,
   follow,
 }: {
   heading: string;
   mode: GameMode;
+  practice: boolean;
   gone: boolean;
   chooseMap: (mode: GameMode) => void;
   follow: (route: Route) => void;
 }) {
+  const flags = cardRouteFor("flags", mode);
+  const capitals = cardRouteFor("capitals", mode);
   return (
     <aside className="welcome glass" data-gone={gone || undefined}>
       <strong>{heading}</strong>
@@ -45,16 +48,14 @@ export default function Welcome({
             </a>
           ))}
         <a
-          href={href(flagRoutes[0])}
-          onClick={(event) => followInPage(event, () => follow(flagRoutes[0]))}
+          href={href(flags, practice)}
+          onClick={(event) => followInPage(event, () => follow(flags))}
         >
           Flags
         </a>
         <a
-          href={href(capitalRoutes[0])}
-          onClick={(event) =>
-            followInPage(event, () => follow(capitalRoutes[0]))
-          }
+          href={href(capitals, practice)}
+          onClick={(event) => followInPage(event, () => follow(capitals))}
         >
           Capitals
         </a>

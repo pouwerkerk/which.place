@@ -6,7 +6,7 @@ import AwayNotice from "../../components/away-notice";
 import Modal from "../../components/modal";
 import AnswerList from "./answer-list";
 import MapStage from "../../rendering/map-stage";
-import { describe, flagRoutes, capitalRoutes } from "../../navigation/site";
+import { describe, cardRouteFor } from "../../navigation/site";
 import { useMapKeyboard } from "./use-map-keyboard";
 import TopOverlay from "./top-overlay";
 import Welcome from "./welcome";
@@ -58,6 +58,7 @@ export default function MapGame(props: MapGameProps) {
         <Welcome
           heading={describe(route).heading}
           mode={game.selected}
+          practice={practice}
           gone={played || started}
           chooseMap={(next) => change(next, practice)}
           follow={props.follow}
@@ -98,8 +99,10 @@ export default function MapGame(props: MapGameProps) {
                 view={view}
                 changeView={mode.listOnly ? undefined : changeView}
                 chooseMap={() => setPickerOpen(true)}
-                chooseFlags={() => props.follow(flagRoutes[0])}
-                chooseCapitals={() => props.follow(capitalRoutes[0])}
+                chooseFlags={() => props.follow(cardRouteFor("flags", mode))}
+                chooseCapitals={() =>
+                  props.follow(cardRouteFor("capitals", mode))
+                }
                 phase={game.phase}
                 practice={practice}
                 leaveSetting={game.leaveSetting}

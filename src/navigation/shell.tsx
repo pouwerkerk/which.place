@@ -23,6 +23,7 @@ import {
   metadata,
   pathFor,
   routing,
+  readSettings,
   settingsQuery,
   type CardRoute,
   type MapRoute,
@@ -53,7 +54,7 @@ export const lazyFlags = lazy(() => import("../games/flags/flag-game"));
 
 function address(route: Route, search = location.search) {
   if (!routing.hash) return pathFor(route) + search;
-  const fragment = href(route);
+  const fragment = href(route, readSettings().practice);
   return (
     location.pathname + location.search + (fragment === "#" ? "" : fragment)
   );
@@ -123,11 +124,11 @@ export default function Shell({
     const { route, index } = state;
     switch (effect?.type) {
       case "push": {
-        // Round settings belong to one game. Keep ?debug and the like.
+        // Only the clock setting is shared across games.
         const search =
           route.game === previous.route.game
             ? location.search
-            : settingsQuery({}, location.search);
+            : settingsQuery({ practice: readSettings().practice }, location.search);
         window.history.pushState({ index }, "", address(route, search));
         break;
       }
@@ -184,6 +185,12 @@ export default function Shell({
   const syncSettings = canSyncSettings(navigation, routing.hash);
   const share = useCallback(
     (settings: Partial<Settings>) => {
+      if (routing.hash && navigation.status === "settled") {
+        const fragment = href(route, settings.practice);
+        if (fragment !== (location.hash || "#"))
+          window.history.replaceState(window.history.state, "", fragment);
+        return;
+      }
       if (!syncSettings) return;
       const search = settingsQuery(settings, location.search);
       if (search !== location.search)
@@ -193,7 +200,7 @@ export default function Shell({
           location.pathname + search + location.hash,
         );
     },
-    [syncSettings],
+    [syncSettings, navigation.status, route],
   );
 
   const props = { pending, settle, navigate, follow, share, history, debug };

@@ -30,7 +30,12 @@ function FlagRound(props: RoundProps) {
   return (
     <main className="app flags" data-capitals={capitals || undefined}>
       <header>
-        <Brand game={round.game} follow={props.follow} />
+        <Brand
+          game={round.game}
+          region={round.scope.slug}
+          practice={round.practice && !round.retry}
+          follow={props.follow}
+        />
         <FlagPicker round={round} finished={!!result} change={change} />
       </header>
       <TimerCard

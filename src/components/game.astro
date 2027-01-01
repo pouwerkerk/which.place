@@ -16,7 +16,7 @@ const page = metadata(route, Astro.site!);
 
 <Page {...page} preloadMap={route.game === "maps" && !route.mode.listOnly}>
   <slot name="head" slot="head" />
-  <Intro heading={page.heading} description={page.description} game={route.game} />
+  <Intro heading={page.heading} description={page.description} route={route} />
   {
     route.game !== "maps" ? (
       <FlagsPage client:only="react" />

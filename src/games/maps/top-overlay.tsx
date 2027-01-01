@@ -1,14 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import ScrollFade from "../../components/scroll-fade";
-import {
-  BookOpen,
-  Check,
-  ChevronDown,
-  Earth,
-  List,
-  Map,
-  Timer,
-} from "lucide-react";
+import QuizPicker from "../../components/quiz-picker";
+import { Check, ChevronDown, Earth, List, Map } from "lucide-react";
 import { Brand } from "../../components/brand";
 import GAME_MODES, { mapName } from "./modes";
 import {
@@ -53,7 +45,12 @@ export default function TopOverlay({
 
   return (
     <header>
-      <Brand game="maps" follow={switchGame} />
+      <Brand
+        game="maps"
+        region={mode.slug}
+        practice={practice}
+        follow={switchGame}
+      />
       <button
         className="mode-switch glass"
         aria-label="Choose game"
@@ -77,53 +74,37 @@ export default function TopOverlay({
           if (e.target === ref.current) setOpen(false);
         }}
       >
-        <div className="panel">
-          <div className="segments" data-practice={draft}>
-            <button aria-pressed={!draft} onClick={() => setDraft(false)}>
-              <Timer size={17} />
-              Timed
-            </button>
-            <button aria-pressed={draft} onClick={() => setDraft(true)}>
-              <BookOpen size={17} />
-              Practice
-            </button>
-          </div>
-          <p>
-            {draft !== practice
-              ? "Choose a quiz below to start " +
-                (draft ? "practicing." : "a timed round.")
-              : draft
-                ? "Explore with hints and no clock."
-                : "Start the clock with your first answer."}
-          </p>
-          <ScrollFade className="maps">
-            {GAME_MODES.map((item, i) => (
-              <a
-                key={item.id}
-                className="button"
-                href={href(mapRoutes[i])}
-                onClick={(event) =>
-                  followInPage(event, () => {
-                    setOpen(false);
-                    if (item !== mode || draft !== practice)
-                      change(item, draft);
-                  })
-                }
-                aria-current={item === mode ? "page" : undefined}
-              >
-                {item.listOnly ? (
-                  <List size={18} />
-                ) : item.revealNoun === "states" ? (
-                  <Map size={18} />
-                ) : (
-                  <Earth size={18} />
-                )}
-                {mapName(item)}
-                {item === mode && <Check size={17} />}
-              </a>
-            ))}
-          </ScrollFade>
-        </div>
+        <QuizPicker
+          heading="Choose a map quiz"
+          practice={draft}
+          setPractice={setDraft}
+        >
+          {GAME_MODES.map((item, i) => (
+            <a
+              key={item.id}
+              className="button"
+              href={href(mapRoutes[i], draft)}
+              onClick={(event) =>
+                followInPage(event, () => {
+                  setOpen(false);
+                  if (item !== mode || draft !== practice) change(item, draft);
+                })
+              }
+              aria-current={item === mode ? "page" : undefined}
+            >
+              {item.listOnly ? (
+                <List size={18} />
+              ) : item.revealNoun === "states" ? (
+                <Map size={18} />
+              ) : (
+                <Earth size={18} />
+              )}
+              {mapName(item)}
+              {item.listOnly && <small aria-hidden="true">List · 13</small>}
+              {item === mode && <Check size={17} />}
+            </a>
+          ))}
+        </QuizPicker>
       </dialog>
     </header>
   );

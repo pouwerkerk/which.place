@@ -64,14 +64,20 @@ export function routeAt(pathname: string) {
 
 // The offline edition is a single file, so its routes live in the fragment.
 export const routing = { hash: false };
-export const href = (route: Route) =>
-  routing.hash ? "#" + pathFor(route).slice(1, -1) : pathFor(route);
+export const href = (route: Route, practice = false) =>
+  (routing.hash ? "#" + pathFor(route).slice(1, -1) : pathFor(route)) +
+  (practice ? "?mode=practice" : "");
+
+export function cardRouteFor(game: CardGame, mode: GameMode) {
+  const options = game === "flags" ? flagRoutes : capitalRoutes;
+  return options.find(route => route.scope.slug === mode.slug)!;
+}
 
 export function currentRoute(): Route {
   // Links to the flag quizzes used to be /#flags.
   if (location.hash === "#flags" && (routing.hash || location.pathname === "/"))
     return flagRoutes[0];
-  const path = routing.hash ? "/" + location.hash.slice(1) : location.pathname;
+  const path = routing.hash ? "/" + location.hash.slice(1).split("?")[0] : location.pathname;
   return routeAt(path) ?? home();
 }
 
@@ -225,7 +231,7 @@ export type Settings = {
 };
 
 export function readSettings(): Settings {
-  const query = new URLSearchParams(location.search);
+  const query = new URLSearchParams(routing.hash ? location.hash.split("?")[1] : location.search);
   const view = query.get("view");
   return {
     hard: query.get("difficulty") === "hard",

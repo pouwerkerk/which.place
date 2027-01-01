@@ -1,6 +1,8 @@
 # How to play Which Place
 
-Pick a quiz and choose **Timed** for a stopwatch or **Practice** to play without a clock. Leaving the tab or window pauses a timed round until you choose **Resume round**. Turn this off under **Round options → Pause when I leave**. Switch games from the top menu. If you have a round in progress, the game asks before leaving it.
+Switch between **Maps**, **Flags** and **Capitals** to keep playing the same region. For example, choose **Flags** from the Canada list to practice all 13 provincial and territorial flags. To play only the ten provinces, open the region menu and choose **Canada → Provinces only**. When a game has no matching quiz, you can choose another set or cancel.
+
+In the region menu, choose **Timed** for a stopwatch or **Practice** to play without a clock, then select a quiz. The game asks before leaving an active round. Leaving the tab or window pauses a timed round until you choose **Resume round**. Turn this off under **Round options → Pause when I leave**.
 
 | Region | Name the places | Identify the flags | Name the capitals |
 | --- | --- | --- | --- |

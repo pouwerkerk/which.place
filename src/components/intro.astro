@@ -2,26 +2,27 @@
 // What a page says before its game starts, and all it says without JavaScript.
 import { Brand } from "./brand";
 import QuizLinks from "./quiz-links";
-import type { Route } from "../navigation/site";
+import { slug, type Route } from "../navigation/site";
 
 interface Props {
   heading: string;
   description: string;
-  game?: Route["game"];
+  route?: Route;
   // Show the text at once on a page that has no game to wait for.
   still?: boolean;
 }
-const { heading, description, game = "maps", still } = Astro.props;
+const { heading, description, route, still } = Astro.props;
 ---
 
 <main id="intro" class:list={["app", "intro", { still }]}>
-  <header><Brand game={game} /></header>
-  <div class="about">
+  <header><Brand game={route?.game ?? "maps"} region={route ? slug(route) : "world"} /></header>
+  <div class="about" id="quizzes">
     <h1>{heading}</h1>
     <p>{description}</p>
     <slot />
     <noscript><p>Turn on JavaScript to play.</p></noscript>
     <QuizLinks />
+    <a href="/">Home</a>
   </div>
 </main>
 

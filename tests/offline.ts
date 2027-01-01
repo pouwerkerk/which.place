@@ -64,24 +64,38 @@ try {
   await guess.waitFor();
   assert.equal(fragment(), "#maps/europe");
   await link("Flags").click();
-  await shown("World flags");
-  assert.equal(fragment(), "#flags/world");
+  await shown("Flags of Europe");
+  assert.equal(fragment(), "#flags/europe");
   assert.equal(await flags.count(), 6);
   await page.goBack();
   await shown("Europe");
   await page.goForward();
-  await shown("World flags");
+  await shown("Flags of Europe");
   await page.reload();
-  await shown("World flags");
+  await shown("Flags of Europe");
   await link("Capitals").click();
-  await shown("World capitals");
-  assert.equal(fragment(), "#capitals/world");
+  await shown("Capitals of Europe");
+  assert.equal(fragment(), "#capitals/europe");
   assert.equal(await page.locator(".flag-grid button span").count(), 6);
   await page.reload();
-  await shown("World capitals");
+  await shown("Capitals of Europe");
   await link("Maps").click();
-  await shown("US States");
-  assert.equal(fragment(), "");
+  await shown("Europe");
+  assert.equal(fragment(), "#maps/europe");
+
+  // Practice follows the region across games and survives a file reload.
+  await guess.waitFor();
+  await button("Choose game").click();
+  await button("Practice").click();
+  await link("Canada").click();
+  await shown("Canada");
+  await guess.waitFor();
+  await link("Flags").click();
+  await shown("Flags of Canada");
+  assert.equal(fragment(), "#flags/canada?mode=practice");
+  await page.reload();
+  await shown("Flags of Canada");
+  assert.equal(await page.locator(".mode-switch span").innerText(), "Practice");
 
   // The link to the flags that older copies used.
   await page.goto(file + "#flags");
