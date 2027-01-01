@@ -152,6 +152,38 @@ export async function checkAnswerList(browser: Browser, url: string) {
     assert.equal(await guess.inputValue(), "");
     assert.equal(await score.innerText(), "2");
     assert.match(await sheet.innerText(), /Ukraine/);
+
+    // Selection points the hints at one country. Guesses still cover the round.
+    await page.goto(url + "maps/africa/?view=list");
+    await guess.fill("South Africa");
+    const southAfrica = await rows.evaluateAll((items) =>
+      items.findIndex((row) => row.textContent?.includes("South Africa")),
+    );
+    assert.ok(southAfrica >= 0);
+    await page.reload();
+    await guess.fill("Zimbabw");
+    await rows.first().getByRole("button").click();
+    await rows.nth(southAfrica).getByRole("button").click();
+    assert.equal(await guess.inputValue(), "Zimbabw");
+    assert.equal(
+      await page.locator("#guess-cue").innerText(),
+      "Name any country",
+    );
+    assert.equal(await guess.getAttribute("aria-describedby"), "guess-cue");
+    await switchView("Flat map");
+    await guess.press("End");
+    await guess.pressSequentially("e");
+    assert.equal(await guess.inputValue(), "");
+    assert.equal(await score.innerText(), "1");
+    assert.equal(await page.locator(".answer-toast").innerText(), "Zimbabwe");
+    await button("First letter").click();
+    assert.equal(await guess.inputValue(), "S");
+    await button("Reveal place").click();
+    await button("Cancel").click();
+    await guess.fill("South Africa");
+    assert.equal(await score.innerText(), "2");
+    assert.equal(await page.locator("#guess-cue").count(), 0);
+
     assert.deepEqual(errors, []);
   } finally {
     await page.close();
