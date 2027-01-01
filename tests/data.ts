@@ -14,7 +14,7 @@ import {
 } from "../src/games/maps/progress.ts";
 import { scoreRun, compareRun } from "../src/games/shared/run-history.ts";
 import { deck, choices, shuffle } from "../src/games/flags/deck.ts";
-import { scopes } from "../src/games/flags/modes.ts";
+import { scopesFor, sharedScopes } from "../src/games/flags/modes.ts";
 import * as site from "../src/navigation/site.ts";
 import { localMap } from "../src/navigation/local-map.ts";
 import {
@@ -32,7 +32,7 @@ import { readFile } from "node:fs/promises";
 import sharp from "sharp";
 import { PerspectiveCamera, Scene } from "three";
 import { checkTransitions } from "./state-machines.ts";
-import { pages, zones } from "./expected-pages.ts";
+import { pages, provinceIds, zones } from "./expected-pages.ts";
 
 async function checkData() {
   await checkTransitions();
@@ -154,6 +154,7 @@ async function checkData() {
       "canada-provinces",
     ],
   );
+  const scopes = scopesFor("flags");
   assert.deepEqual(
     scopes.map((scope) => scope.id),
     [
@@ -166,6 +167,7 @@ async function checkData() {
       "continent-oceania",
       "US",
       "CA",
+      "CA-provinces",
     ],
   );
   assert.equal(
@@ -185,7 +187,17 @@ async function checkData() {
   assert.equal(flagAnswers.get(normalize("U.K."))?.id, "GB");
   assert.deepEqual(byName(flagDecks.slice(1, 7).flat()), byName(world));
   assert.deepEqual(byName(flagDecks[7]), byName(required));
-  assert.equal(flagDecks[8].length, 13);
+  const canadaFlags = flagDecks[8];
+  const provinceFlags = flagDecks[9];
+  assert.deepEqual(
+    canadaFlags.map((card) => card.id).sort(),
+    [...provinceIds, "CA-NT", "CA-NU", "CA-YT"].sort(),
+  );
+  assert.deepEqual(provinceFlags.map((card) => card.id).sort(), provinceIds);
+  assert.deepEqual(
+    provinceFlags,
+    canadaFlags.filter((card) => provinceIds.includes(card.id)),
+  );
   for (const pool of flagDecks) {
     assert.deepEqual(byName(shuffle(pool)), byName(pool));
     const { names } = indexAnswers(pool);
@@ -206,6 +218,7 @@ async function checkData() {
       const options = choices(card, pool);
       assert.equal(new Set(options.map((c) => c.id)).size, 6);
       assert.ok(options.includes(card));
+      assert.ok(options.every((option) => pool.includes(option)));
     }
   }
   const territories = deck(
@@ -224,7 +237,7 @@ async function checkData() {
     assert.equal(choices(territory, territories).length, 5);
   }
   const answers = new Map<string, string[]>();
-  for (const [i, scope] of scopes.entries()) {
+  for (const [i, scope] of sharedScopes.entries()) {
     const pool = deck(scope, "capitals");
     assert.deepEqual(
       pool.map((c) => c.capital?.place),

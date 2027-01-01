@@ -235,7 +235,9 @@ export async function checkRoutes(browser: Browser, url: string) {
   await button("Type").click();
   await page.waitForURL(origin + "/flags/world/?style=type");
   await button("Choose flag set").click();
-  await page.locator(".picker .maps a").filter({ hasText: "Canada" }).click();
+  await page
+    .getByRole("link", { name: "Canada · Provinces & territories" })
+    .click();
   await at("/flags/canada/?style=type", "flags", "Flags of Canada");
   await page.locator(".flag-form input").fill("x");
   await page.goBack();

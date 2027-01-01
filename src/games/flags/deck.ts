@@ -75,9 +75,12 @@ export function deck(
   hard = false,
 ): Card[] {
   const capitals = game === "capitals";
-  if (scope.id === "US" || scope.id === "CA") {
+  if (scope.subdivision) {
+    const { country, exclude } = scope.subdivision;
     return __SUBDIVISIONS__
-      .filter(({ id }) => id.startsWith(scope.id + "-"))
+      .filter(
+        ({ id }) => id.startsWith(country + "-") && !exclude?.includes(id),
+      )
       .map(({ id, name, capital }) => {
         const flag = card(
           id,

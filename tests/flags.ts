@@ -4,7 +4,9 @@ import { checkFade, waitForFade } from "./scroll-fade.ts";
 import assert from "node:assert/strict";
 import countries from "world-countries";
 import { flagName } from "@johnmorrisdotca/hata/names";
-import { zone } from "./expected-pages.ts";
+import { provinceIds, zone } from "./expected-pages.ts";
+
+const allCanada = "Canada · Provinces & territories";
 
 // Read the artwork itself so the test can play a randomly shuffled round
 // without exposing the right answer in the accessible button name.
@@ -86,11 +88,12 @@ export async function checkFlags(browser: Browser, url: string) {
   assert.equal(await progress.getAttribute("aria-valuemax"), "54");
   await choose("US states");
   assert.equal(await progress.getAttribute("aria-valuemax"), "50");
-  await choose("Canada");
-  const answerIndex = async () => {
+  await choose(allCanada);
+  const answerIndex = async (allowed?: string[]) => {
     const names = await Promise.all(
       (await choices.all()).map(async (img) => {
         const id = await flagCode(img);
+        if (allowed) assert.ok(allowed.includes(id), id);
         return (
           countries.find((c) => c.cca2 === id)?.name.common ?? flagName(id)
         );
@@ -118,7 +121,7 @@ export async function checkFlags(browser: Browser, url: string) {
     localStorage.setItem("which.place.flags.autoAdvance", "2"),
   );
   await page.reload();
-  await choose("Canada");
+  await choose(allCanada);
   await page.keyboard.press(String(1 + (await answerIndex())));
   await page.locator(".flag-grid .right").waitFor();
   assert.match((await countdown.textContent()) ?? "", /2s/);
@@ -208,7 +211,7 @@ export async function checkFlags(browser: Browser, url: string) {
   await follow("Flags");
   await click("Change game");
   await page.setViewportSize({ width: 390, height: 844 });
-  await choose("Canada", true);
+  await choose(allCanada, true);
   await click("Type");
   const input = page.locator(".flag-form input");
   const skipped = [];
@@ -298,7 +301,7 @@ export async function checkFlags(browser: Browser, url: string) {
   assert.equal(await delay("Wrong answer").inputValue(), "manual");
   assert.equal(await delay("Skip").inputValue(), "0");
   await click("Close");
-  await choose("Canada");
+  await choose(allCanada);
   const firstPrompt = await prompt.textContent();
   await click("Skip");
   const secondPrompt = await prompt.textContent();
@@ -363,6 +366,61 @@ export async function checkFlags(browser: Browser, url: string) {
   await click("Next");
   assert.notEqual(await flagCode(image), beforeSkip);
 
+  // Miss the last province, then check all six choices on the one-card retry.
+  await page.goto(url + "flags/world/");
+  await choose("Canada · Provinces only");
+  const provinceUrl = url + "flags/canada-provinces/";
+  await page.waitForURL(provinceUrl);
+  assert.equal(await progress.getAttribute("aria-valuemax"), "10");
+  const prompts = [];
+  for (let i = 0; i < 10; i++) {
+    prompts.push(await prompt.innerText());
+    const correct = await answerIndex(provinceIds);
+    await choices.nth(i === 9 ? (correct + 1) % 6 : correct).click();
+  }
+  assert.deepEqual(
+    prompts.toSorted(),
+    provinceIds.map((id) => flagName(id)).sort(),
+  );
+  const recap = page.locator(".flag-end h2");
+  assert.equal(await recap.innerText(), "9 of 10 correct");
+  assert.equal(await page.locator(".flag-review li").count(), 10);
+  await click("Retry 1 missed");
+  assert.equal(await prompt.innerText(), prompts.at(-1));
+  await choices.nth(await answerIndex(provinceIds)).click();
+  assert.equal(await recap.innerText(), "1 of 1 correct");
+
+  // Open Type directly. Both full names and postal abbreviations still count.
+  await page.goto(provinceUrl + "?mode=practice&style=type");
+  const province = page.getByRole("textbox", {
+    name: "Name the province",
+    exact: true,
+  });
+  const typed = [];
+  for (let i = 0; i < 10; i++) {
+    const code = await flagCode(image);
+    typed.push(code);
+    await province.fill(i % 2 ? flagName(code)! : code.slice(3).toLowerCase());
+    await province.press("Enter");
+  }
+  assert.deepEqual(typed.sort(), provinceIds);
+  assert.equal(await recap.innerText(), "10 of 10 correct");
+  const [typeRun, matchRetry, matchRun] = await scores();
+  assert.equal(typeRun.modeId, "flags-CA-provinces-type");
+  assert.equal(matchRun.modeId, "flags-CA-provinces-match");
+  assert.equal(matchRetry.modeId, matchRun.modeId);
+  assert.equal(matchRetry.kind, "retry");
+  await page.reload();
+  await click("Round options");
+  await click("Run history");
+  const filter = page.getByLabel("Filter by game");
+  await filter.selectOption({ label: "Canadian provincial flags · Match" });
+  const results = page.locator(".runs summary strong");
+  assert.deepEqual(await results.allTextContents(), ["1 / 1", "9 / 10"]);
+  await filter.selectOption({ label: "Flags of Canada · Match" });
+  assert.deepEqual(await results.allTextContents(), ["1 / 13"]);
+  await click("Close history");
+
   // Start a fresh Hard round with one missed flag.
   await page.evaluate(() => localStorage.clear());
   await page.goto(url + "flags/world/");
@@ -406,7 +464,7 @@ export async function checkFlags(browser: Browser, url: string) {
   await click("Type");
   assert.equal(await button("Hard").getAttribute("aria-pressed"), "true");
   assert.match(page.url(), /style=type&difficulty=hard/);
-  await choose("Canada");
+  await choose(allCanada);
   assert.equal(await button("Hard").count(), 0);
   assert.ok(!page.url().includes("difficulty"));
   assert.deepEqual(errors, []);

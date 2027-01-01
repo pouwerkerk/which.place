@@ -168,20 +168,7 @@ function cardPage({ game, scope }: CardRoute) {
       tagline: "Name the Capital",
       description: "Name the capitals of 5 US territories, from Puerto Rico to Guam. Match each territory to a city or type your answer from memory.",
     };
-  const [places, tagline] =
-    scope.id === "US"
-      ? ["all 50 US states", "Guess the State"]
-      : scope.id === "CA"
-        ? [
-            "Canada’s 10 provinces and 3 territories",
-            "Provinces and Territories",
-          ]
-        : scope.id === "world"
-          ? [`all ${countries()} countries of the world`, "Guess the Country"]
-          : [
-              `all ${countries(scope.name)} countries in ${scope.name}`,
-              "Guess the Country",
-            ];
+  const [places, tagline] = cardRegion(scope);
   if (game === "capitals") {
     const region =
       scope.id === "CA" ? "all 13 Canadian provinces and territories" : places;
@@ -196,6 +183,27 @@ function cardPage({ game, scope }: CardRoute) {
     tagline,
     description: `Identify the flags of ${places}. Match each name to its flag or type the answer, timed or untimed, then retry the ones you missed.`,
   };
+}
+
+function cardRegion(scope: Scope): [places: string, tagline: string] {
+  switch (scope.id) {
+    case "US":
+      return ["all 50 US states", "Guess the State"];
+    case "CA":
+      return [
+        "Canada’s 10 provinces and 3 territories",
+        "Provinces and Territories",
+      ];
+    case "CA-provinces":
+      return ["all 10 Canadian provinces", "Guess the Province"];
+    case "world":
+      return [`all ${countries()} countries of the world`, "Guess the Country"];
+    default:
+      return [
+        `all ${countries(scope.name)} countries in ${scope.name}`,
+        "Guess the Country",
+      ];
+  }
 }
 
 // A plain click follows the link inside the page. Leave new tabs to the browser.
