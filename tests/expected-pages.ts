@@ -12,7 +12,7 @@ export const maps: Quiz[] = [
   ["north-america", "North America", 23],
   ["south-america", "South America", 12],
   ["oceania", "Oceania", 14],
-  ["canada", "Canada", 13],
+  ["canada", "Canada", 10],
 ];
 export const flags: Quiz[] = [
   ["world", "World flags", 194],
@@ -23,7 +23,7 @@ export const flags: Quiz[] = [
   ["south-america", "Flags of South America", 12],
   ["oceania", "Flags of Oceania", 14],
   ["us-states", "US state flags", 50],
-  ["canada", "Flags of Canada", 13],
+  ["canada", "Flags of Canada", 10],
   ["canada-provinces", "Canada · Provinces", 10],
 ];
 export const capitals: Quiz[] = [
@@ -35,7 +35,7 @@ export const capitals: Quiz[] = [
   ["south-america", "Capitals of South America", 12],
   ["oceania", "Capitals of Oceania", 14],
   ["us-states", "US state capitals", 50],
-  ["canada", "Capitals of Canada", 13],
+  ["canada", "Capitals of Canada", 10],
   ["us-territories", "US territory capitals", 5],
 ];
 

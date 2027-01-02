@@ -1022,10 +1022,17 @@ dialog.about {
 .picker .segments + p {
   margin: 8px 0 0;
 }
-.picker .maps p {
-  text-align: left;
-  margin: 6px 12px;
-  font-size: 12px;
+.maps a[data-nested] {
+  padding-left: 40px;
+  position: relative;
+}
+.maps a[data-nested]::before {
+  content: "";
+  position: absolute;
+  left: 20px;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--line);
 }
 .picker p {
   font-size: 13px;

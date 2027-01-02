@@ -5,7 +5,7 @@ export type Scope = {
   id: string;
   slug: string;
   name: string;
-  subdivision?: { country: "US" | "CA"; noun: string; exclude?: string[] };
+  subdivision?: { country: "US" | "CA"; noun: string };
 };
 
 export const sharedScopes: Scope[] = [
@@ -23,7 +23,7 @@ export const sharedScopes: Scope[] = [
     id: "CA",
     slug: "canada",
     name: "Canada",
-    subdivision: { country: "CA", noun: "province or territory" },
+    subdivision: { country: "CA", noun: "province" },
   },
 ];
 
@@ -39,7 +39,6 @@ const flagScopes: Scope[] = [
     subdivision: {
       country: "CA",
       noun: "province",
-      exclude: ["CA-NT", "CA-NU", "CA-YT"],
     },
   },
 ];

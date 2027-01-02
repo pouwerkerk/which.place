@@ -57,7 +57,10 @@ export async function checkCapitals(browser: Browser, url: string) {
         return (text.top + text.bottom - card.top - card.bottom) / 2;
       }),
     );
-    assert.ok(offsets.every((offset) => Math.abs(offset) < 0.5), width + "px");
+    assert.ok(
+      offsets.every((offset) => Math.abs(offset) < 0.5),
+      width + "px",
+    );
   }
   await click("Choose capital set");
   await click("Practice");
@@ -85,7 +88,7 @@ export async function checkCapitals(browser: Browser, url: string) {
   );
   await finish();
   const review = page.locator(".flag-review li");
-  assert.equal(await review.count(), 13);
+  assert.equal(await review.count(), 10);
   assert.ok((await review.nth(1).innerText()).includes(canada[second]));
   assert.equal((await savedRuns(page))[0].modeId, "capitals-CA-match");
   await click("Retry 1 missed");
@@ -98,7 +101,7 @@ export async function checkCapitals(browser: Browser, url: string) {
   await page.waitForURL(url + "capitals/canada/?mode=practice&style=type");
   await page.reload();
   await input.waitFor();
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 10; i++) {
     const place = await prompt.innerText();
     const answer = canada[place]
       .replace("Québec City", "quebec")
@@ -106,8 +109,23 @@ export async function checkCapitals(browser: Browser, url: string) {
     await input.fill(answer);
     await input.press("Enter");
   }
-  await page.getByText("13 of 13 correct").waitFor();
+  await page.getByText("10 of 10 correct").waitFor();
   const [typed, retry, match] = await savedRuns(page);
+  await click("Play 3 bonus questions");
+  const extras = [];
+  for (let i = 0; i < 3; i++) {
+    const place = await prompt.innerText();
+    extras.push(place);
+    await input.fill(canada[place]);
+    await input.press("Enter");
+  }
+  assert.deepEqual(extras.sort(), [
+    "Northwest Territories",
+    "Nunavut",
+    "Yukon",
+  ]);
+  await page.getByText("Bonus · 3 of 3 correct").waitFor();
+  assert.deepEqual((await savedRuns(page))[0], typed);
   assert.equal(typed.modeId, "capitals-CA-type");
   assert.equal(typed.kind, "practice");
   assert.equal(retry.kind, "retry");
@@ -117,8 +135,7 @@ export async function checkCapitals(browser: Browser, url: string) {
   await page.goBack();
   await input.waitFor();
   assert.equal(await progress.getAttribute("aria-valuenow"), "0");
-  await click("Choose capital set");
-  await page.locator(".picker a").filter({ hasText: "US territories" }).click();
+  await page.goto(url + "capitals/us-territories/?mode=practice&style=type");
   await page.waitForURL(
     url + "capitals/us-territories/?mode=practice&style=type",
   );

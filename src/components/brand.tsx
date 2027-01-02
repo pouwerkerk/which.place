@@ -48,7 +48,12 @@ export function Brand({
       >
         {games.map(({ game: next, name, Icon }) => {
           const route = routes.find(
-            (r) => r.game === next && slug(r) === region,
+            (r) =>
+              r.game === next &&
+              slug(r) ===
+                (region === "canada-provinces" && next !== game
+                  ? "canada"
+                  : region),
           );
           const label = (
             <>
@@ -95,7 +100,6 @@ export function Brand({
       {choosing && follow && (
         <ChooseRegion
           game={choosing}
-          canada={region === "canada-provinces"}
           practice={practice}
           follow={follow}
           close={() => setChoosing(undefined)}
@@ -109,13 +113,11 @@ export function Brand({
 // leave-round confirmation. Opening this dialog never navigates.
 function ChooseRegion({
   game,
-  canada,
   practice,
   follow,
   close,
 }: {
   game: Game;
-  canada: boolean;
   practice: boolean;
   follow: (route: Route) => void;
   close: () => void;
@@ -127,7 +129,7 @@ function ChooseRegion({
     return () => dialog.close();
   }, []);
   const options = routes.filter(
-    (r) => r.game === game && (!canada || slug(r) === "canada"),
+    (r) => r.game === game && slug(r) !== "canada-provinces",
   );
   return (
     <dialog
@@ -141,16 +143,11 @@ function ChooseRegion({
     >
       <div className="panel">
         <h2 id="region-title">
-          {canada
-            ? "Include the territories?"
-            : game === "maps"
-              ? "Choose a map quiz"
-              : "Choose a flag quiz"}
+          {game === "maps" ? "Choose a map quiz" : "Choose a flag quiz"}
         </h2>
         <p>
-          {canada
-            ? "This quiz covers all 10 provinces and 3 territories."
-            : "US territories are only available in Capitals. Choose another region to continue."}
+          US territories are a bonus in these quizzes. Choose a region to
+          continue.
         </p>
         <ScrollFade className="maps">
           {options.map((route) => (
@@ -165,7 +162,7 @@ function ChooseRegion({
                 })
               }
             >
-              {canada && game === "maps" ? "Canada · List" : linkName(route)}
+              {linkName(route)}
             </a>
           ))}
         </ScrollFade>

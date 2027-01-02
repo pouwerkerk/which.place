@@ -27,6 +27,10 @@ export default function FlagInstructions({ capitals }: { capitals: boolean }) {
         </>
       )}
       <p>
+        Finish Canada’s 10 provinces or the 50 US states to unlock optional
+        bonus questions. Your score and time stay the same.
+      </p>
+      <p>
         Skip sends the question to the end of the round and keeps your streak. A
         wrong guess ends your streak and shows the correct answer.
       </p>

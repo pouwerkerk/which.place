@@ -52,15 +52,34 @@ function FlagRound(props: RoundProps) {
         instructions={<FlagInstructions capitals={capitals} />}
       />
       <section className="flag-board">
-        <FlagToolbar settings={settings} progress={progress} change={change} />
+        {game.playingBonus ? (
+          <div className="flag-toolbar">
+            <strong aria-live="polite">
+              Bonus · {progress.attempted.length} / {progress.cards.length}{" "}
+              attempted
+            </strong>
+            <button className="secondary" onClick={game.requestFinish}>
+              End bonus
+            </button>
+          </div>
+        ) : (
+          <FlagToolbar
+            settings={settings}
+            progress={progress}
+            change={change}
+          />
+        )}
         {game.paused ? (
           <div className="flag-end">
             <h2>Round paused</h2>
             <PauseActions giveUp={game.requestFinish} resume={game.resume} />
           </div>
-        ) : result ? (
+        ) : result && !game.playingBonus ? (
           <FlagResults
             result={result}
+            bonus={game.bonus}
+            bonusCount={game.bonusCount}
+            playBonus={game.playBonus}
             progress={progress}
             history={history}
             openHistory={openHistory}

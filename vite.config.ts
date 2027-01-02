@@ -49,6 +49,7 @@ function codes(country: string, regions: Record<string, string>) {
 }
 
 const flagCodes = [
+  "US-DC",
   ...roster.map((c) => c.cca2),
   ...subdivisions.map((s) => s.id),
 ];

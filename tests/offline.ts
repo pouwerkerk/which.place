@@ -103,7 +103,7 @@ try {
   await button("Choose flag set").click();
   await page
     .locator(".picker .maps a")
-    .filter({ hasText: "US states" })
+    .filter({ hasText: "United States" })
     .click();
   await button("Hard").click();
   assert.equal(await button("Hard").getAttribute("aria-pressed"), "true");

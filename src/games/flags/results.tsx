@@ -13,7 +13,18 @@ export default function FlagResults({
   openHistory,
   playAgain,
   retryMissed,
-}: Pick<FlagGame, "progress" | "playAgain" | "retryMissed"> & {
+  bonus,
+  bonusCount,
+  playBonus,
+}: Pick<
+  FlagGame,
+  | "progress"
+  | "playAgain"
+  | "retryMissed"
+  | "bonus"
+  | "bonusCount"
+  | "playBonus"
+> & {
   result: Run;
   history: RoundProps["history"];
   openHistory: () => void;
@@ -38,6 +49,16 @@ export default function FlagResults({
         {played} attempted
         {result.elapsedMs === null ? "" : " · " + formatTime(result.elapsedMs)}
       </p>
+      {playBonus && (
+        <button className="secondary bonus-start" onClick={playBonus}>
+          Play {bonusCount} bonus questions
+        </button>
+      )}
+      {bonus && (
+        <p role="status">
+          Bonus · {bonus.found.size} of {bonus.cards.length} correct
+        </p>
+      )}
       <div className="flag-actions">
         {!!missed.length && (
           <button className="primary" onClick={retryMissed}>
@@ -56,26 +77,30 @@ export default function FlagResults({
         open={openHistory}
       />
       <ScrollFade as="ol" className="flag-review" aria-label="Review answers">
-        {cards.map((card, i) => (
-          <li key={card.id}>
-            <img src={card.image} loading="lazy" alt="" />
-            {card.capital ? (
-              <div>
-                <strong>{card.capital.place}</strong>
-                <div>{card.capital.cities.join(" / ")}</div>
-              </div>
-            ) : (
-              card.name
-            )}
-            {found.has(card.id) ? (
-              <Check aria-label="Correct" size={18} />
-            ) : i < played ? (
-              <X aria-label="Missed" size={18} />
-            ) : (
-              <small>Unplayed</small>
-            )}
-          </li>
-        ))}
+        {[...(bonus?.cards ?? []), ...cards].map((card, i) => {
+          const extra = bonus && i < bonus.cards.length;
+          return (
+            <li key={card.id}>
+              {extra && <small>Bonus</small>}
+              <img src={card.image} loading="lazy" alt="" />
+              {card.capital ? (
+                <div>
+                  <strong>{card.capital.place}</strong>
+                  <div>{card.capital.cities.join(" / ")}</div>
+                </div>
+              ) : (
+                card.name
+              )}
+              {(extra ? bonus.found : found).has(card.id) ? (
+                <Check aria-label="Correct" size={18} />
+              ) : i < played + (bonus?.cards.length ?? 0) ? (
+                <X aria-label="Missed" size={18} />
+              ) : (
+                <small>Unplayed</small>
+              )}
+            </li>
+          );
+        })}
       </ScrollFade>
     </div>
   );

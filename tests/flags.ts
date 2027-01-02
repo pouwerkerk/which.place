@@ -6,7 +6,7 @@ import countries from "world-countries";
 import { flagName } from "@johnmorrisdotca/hata/names";
 import { provinceIds, zone } from "./expected-pages.ts";
 
-const allCanada = "Canada · Provinces & territories";
+const allCanada = "Canada";
 
 // Read the artwork itself so the test can play a randomly shuffled round
 // without exposing the right answer in the accessible button name.
@@ -14,10 +14,12 @@ async function flagCode(image: Locator) {
   return image.evaluate(async (img: HTMLImageElement) => {
     await img.decode();
     const svg = await (await fetch(img.currentSrc)).text();
-    const root = new DOMParser().parseFromString(svg, "image/svg+xml")
-      .documentElement;
-    return (root.getAttribute("data-flag") ?? root.getAttribute("data-hata"))!
-      .toUpperCase();
+    const root = new DOMParser().parseFromString(
+      svg,
+      "image/svg+xml",
+    ).documentElement;
+    return (root.getAttribute("data-flag") ??
+      root.getAttribute("data-hata"))!.toUpperCase();
   });
 }
 
@@ -86,7 +88,7 @@ export async function checkFlags(browser: Browser, url: string) {
   await click("Close");
   await choose("Africa");
   assert.equal(await progress.getAttribute("aria-valuemax"), "54");
-  await choose("US states");
+  await choose("United States");
   assert.equal(await progress.getAttribute("aria-valuemax"), "50");
   await choose(allCanada);
   const answerIndex = async (allowed?: string[]) => {
@@ -163,7 +165,7 @@ export async function checkFlags(browser: Browser, url: string) {
   assert.deepEqual(await segments(), [green, red]);
   assert.equal(
     await progress.getAttribute("aria-valuetext"),
-    "2 of 13 attempted, 1 correct, 1 wrong",
+    "2 of 10 attempted, 1 correct, 1 wrong",
   );
   assert.match((await countdown.textContent()) ?? "", /3s/);
   assert.match(
@@ -191,7 +193,7 @@ export async function checkFlags(browser: Browser, url: string) {
   assert.equal(first.modeId, "flags-CA-match");
   assert.equal(first.found, 1);
   assert.equal(first.revealed, 1);
-  assert.equal(first.total, 13);
+  assert.equal(first.total, 10);
   assert.ok(first.elapsedMs !== null && first.elapsedMs > 0);
   assert.match(
     await page
@@ -232,11 +234,11 @@ export async function checkFlags(browser: Browser, url: string) {
     assert.ok(await input.isEditable());
   }
   const seen = new Set<string>();
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 10; i++) {
     const id = await flagCode(page.locator(".flag-prompt img"));
     assert.ok(id.startsWith("CA-") && !seen.has(id));
     seen.add(id);
-    if (i === 12) {
+    if (i === 9) {
       assert.deepEqual([...seen].slice(-2), skipped);
       await click("Finish round");
       await click("Cancel");
@@ -246,15 +248,27 @@ export async function checkFlags(browser: Browser, url: string) {
     );
     await input.press("Enter");
     if (i === 1) await pie.click();
-    else if (i < 12) await click("Next");
+    else if (i < 9) await click("Next");
   }
   await page.locator(".flag-end").waitFor();
-  assert.equal(await page.locator(".flag-review li").count(), 13);
-  assert.deepEqual(await segments(), [red, ...Array(12).fill(green)]);
+  assert.equal(await page.locator(".flag-review li").count(), 10);
+  assert.deepEqual(await segments(), [red, ...Array(9).fill(green)]);
   const [second] = await scores();
   assert.equal(second.modeId, "flags-CA-type");
-  assert.equal(second.found, 12);
+  assert.equal(second.found, 9);
   assert.equal(second.elapsedMs, null);
+  await click("Play 3 bonus questions");
+  const extras = [];
+  for (let i = 0; i < 3; i++) {
+    const code = await flagCode(page.locator(".flag-prompt img"));
+    extras.push(code);
+    await input.fill(code.slice(3));
+    await input.press("Enter");
+    if (i < 2) await click("Next");
+  }
+  assert.deepEqual(extras.sort(), ["CA-NT", "CA-NU", "CA-YT"]);
+  await page.getByText("Bonus · 3 of 3 correct").waitFor();
+  assert.deepEqual((await scores())[0], second);
   await click("Retry 1 missed");
   const missed = await flagCode(page.locator(".flag-prompt img"));
   assert.equal(missed, [...seen][0]);
@@ -367,10 +381,9 @@ export async function checkFlags(browser: Browser, url: string) {
   assert.notEqual(await flagCode(image), beforeSkip);
 
   // Miss the last province, then check all six choices on the one-card retry.
-  await page.goto(url + "flags/world/");
-  await choose("Canada · Provinces only");
   const provinceUrl = url + "flags/canada-provinces/";
-  await page.waitForURL(provinceUrl);
+  await page.goto(provinceUrl);
+  await progress.waitFor();
   assert.equal(await progress.getAttribute("aria-valuemax"), "10");
   const prompts = [];
   for (let i = 0; i < 10; i++) {
@@ -418,7 +431,7 @@ export async function checkFlags(browser: Browser, url: string) {
   const results = page.locator(".runs summary strong");
   assert.deepEqual(await results.allTextContents(), ["1 / 1", "9 / 10"]);
   await filter.selectOption({ label: "Flags of Canada · Match" });
-  assert.deepEqual(await results.allTextContents(), ["1 / 13"]);
+  assert.deepEqual(await results.allTextContents(), ["1 / 10"]);
   await click("Close history");
 
   // Start a fresh Hard round with one missed flag.

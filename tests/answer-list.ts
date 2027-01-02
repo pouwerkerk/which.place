@@ -92,14 +92,17 @@ export async function checkAnswerList(browser: Browser, url: string) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(url + "maps/canada/");
     await guess.waitFor();
-    assert.deepEqual(await columnSizes(), [7, 6]);
+    assert.deepEqual(await columnSizes(), [5, 5]);
     await page.setViewportSize({ width: 390, height: 780 });
-    assert.deepEqual(await columnSizes(), [13]);
+    assert.deepEqual(await columnSizes(), [10]);
     await page.setViewportSize({ width: 1280, height: 800 });
+    await guess.fill("Yukon");
+    assert.match((await rows.last().textContent()) ?? "", /Yukon.*Bonus/);
+    assert.equal(await score.innerText(), "0");
     await button("Previous missing place").click();
     await button("First letter").click();
-    assert.equal(await guess.inputValue(), "Y");
-    await guess.pressSequentially("ukon");
+    assert.equal(await guess.inputValue(), "S");
+    await guess.pressSequentially("askatchewan");
     await button("Next missing place").click();
     await button("Reveal place").click();
     await button("Reveal").click();
@@ -111,8 +114,8 @@ export async function checkAnswerList(browser: Browser, url: string) {
     await button("Practice missed places").waitFor();
     assert.equal(await sheet.locator(".blank").count(), 0);
     await button("Practice missed places").click();
-    assert.equal(await sheet.locator(".blank").count(), 12);
-    assert.deepEqual(await columnSizes(), [6, 6]);
+    assert.equal(await sheet.locator(".blank").count(), 9);
+    assert.deepEqual(await columnSizes(), [5, 4]);
 
     await page.goto(url + "maps/north-america/?view=list");
     await guess.waitFor();

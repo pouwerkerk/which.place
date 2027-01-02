@@ -187,7 +187,7 @@ try {
   await button("Reset round").click();
   await button("Choose game").click();
   await button("Practice").click();
-  await game("US States").click();
+  await game("United States").click();
   await button("Locate a missing place").waitFor();
   await page.mouse.move(640, 372, { steps: 4 });
   await page.waitForTimeout(250);
@@ -459,7 +459,7 @@ try {
   await page.locator(".region-toggle").filter({ hasText: "Fiji" }).click();
   await button("Reset view").click();
   await page.setViewportSize({ width: 1280, height: 800 });
-  await select("US States");
+  await select("United States");
   await guess.fill("Texas");
   await page.mouse.click(640, 380, { button: "right" });
   await page.getByRole("dialog", { name: "Reveal this place?" }).waitFor();
