@@ -1,4 +1,4 @@
-import { BookOpen, Timer, Earth, Flag, Check } from "lucide-react";
+import { BookOpen, Timer, Check } from "lucide-react";
 import { Fragment } from "react";
 import {
   countries,
@@ -14,21 +14,31 @@ import ScrollFade from "./scroll-fade";
 const regions = mapRoutes.flatMap(({ mode }) => {
   if (mode.slug === "world")
     return [
-      { slug: mode.slug, name: "World", count: countries(), nested: false },
+      {
+        slug: mode.slug,
+        name: "World",
+        count: `${countries()} countries`,
+        nested: false,
+      },
     ];
   if (!mode.continent) return [];
   const rows = [
     {
       slug: mode.slug,
       name: mode.continent,
-      count: countries(mode.continent),
+      count: `${countries(mode.continent)} countries`,
       nested: false,
     },
   ];
   if (mode.slug === "north-america")
     rows.push(
-      { slug: "canada", name: "Canada", count: 10, nested: true },
-      { slug: "us-states", name: "United States", count: 50, nested: true },
+      { slug: "canada", name: "Canada", count: "10 provinces", nested: true },
+      {
+        slug: "us-states",
+        name: "United States",
+        count: "50 states",
+        nested: true,
+      },
     );
   return rows;
 });
@@ -56,7 +66,10 @@ export default function QuizPicker<T extends Route>({
           const route = routes.find((r) => slug(r) === region.slug);
           if (!route) return null;
           const selected = region.slug === current;
-          const Icon = region.nested ? Flag : Earth;
+          const detail =
+            route.game === "maps" && route.mode.listOnly
+              ? "List · " + region.count
+              : region.count;
           return (
             <Fragment key={region.slug}>
               {i === 1 && <h3>Continents</h3>}
@@ -64,15 +77,14 @@ export default function QuizPicker<T extends Route>({
                 className="button"
                 data-nested={region.nested || undefined}
                 href={href(route, practice)}
+                aria-description={detail}
                 aria-current={selected ? "page" : undefined}
                 onClick={(event) => followInPage(event, () => choose(route))}
               >
-                <Icon size={18} />
                 {region.name}
                 <small aria-hidden="true">
                   {selected && <Check size={16} />}
-                  {route.game === "maps" && route.mode.listOnly && "List · "}
-                  {region.count}
+                  {detail}
                 </small>
               </a>
             </Fragment>

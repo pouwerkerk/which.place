@@ -349,6 +349,16 @@ export async function checkRoutes(browser: Browser, url: string) {
   await button("Choose flag set").click();
   const provinces = page.getByRole("link", { name: "Canada" });
   const panel = page.locator(".picker .maps");
+  for (const [name, count] of [
+    ["World", "194 countries"],
+    ["North America", "23 countries"],
+    ["Canada", "10 provinces"],
+    ["United States", "50 states"],
+  ]) {
+    const row = panel.getByRole("link", { name, exact: true });
+    assert.equal(await row.locator("small").innerText(), count);
+    assert.equal(await row.getAttribute("aria-description"), count);
+  }
   const box = await panel.boundingBox();
   const row = await provinces.boundingBox();
   assert.ok(box && row && row.y + row.height <= box.y + box.height);
