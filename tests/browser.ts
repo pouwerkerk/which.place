@@ -1,6 +1,7 @@
 import { savedRuns } from "./saved-runs.ts";
 import { checkMapSelection } from "./map-selection.ts";
 import { checkAnswerList } from "./answer-list.ts";
+import { checkTerritoryBonuses } from "./territory-bonuses.ts";
 import { checkBonuses } from "./bonuses.ts";
 import { chromium } from "playwright";
 import { checkCapitals } from "./capitals.ts";
@@ -612,6 +613,7 @@ try {
   await checkRoutes(browser, url);
   await checkFlags(browser, url);
   await checkCapitals(browser, url);
+  await checkTerritoryBonuses(browser, url);
   await checkHistory(browser, url);
   for (const view of ["globe", "flat"]) await checkGestures(browser, url, view);
   console.log(
