@@ -13,7 +13,7 @@ import {
   summarizeProgress,
 } from "../src/games/maps/progress.ts";
 import { scoreRun, compareRun } from "../src/games/shared/run-history.ts";
-import { deck, choices, shuffle } from "../src/games/flags/deck.ts";
+import { bonusDeck, deck, choices, shuffle } from "../src/games/flags/deck.ts";
 import { scopesFor, sharedScopes } from "../src/games/flags/modes.ts";
 import * as site from "../src/navigation/site.ts";
 import { localMap } from "../src/navigation/local-map.ts";
@@ -42,7 +42,11 @@ async function checkData() {
   assert.equal(provinces.length, 13);
   assert.equal(new Set(provinces.map((place) => place.id)).size, 13);
   assert.ok(
-    provinces.every((place) => place.id.startsWith("CA-") && !place.optional),
+    provinces.every(
+      (place) =>
+        place.id.startsWith("CA-") &&
+        place.optional === !provinceIds.includes(place.id),
+    ),
   );
   const states = await modes[0].loadData();
   const countries = await modes[1].loadData();
@@ -189,9 +193,30 @@ async function checkData() {
   assert.deepEqual(byName(flagDecks[7]), byName(required));
   const canadaFlags = flagDecks[8];
   const provinceFlags = flagDecks[9];
-  assert.deepEqual(
-    canadaFlags.map((card) => card.id).sort(),
-    [...provinceIds, "CA-NT", "CA-NU", "CA-YT"].sort(),
+  assert.deepEqual(canadaFlags.map((card) => card.id).sort(), provinceIds);
+  for (const game of ["flags", "capitals"] as const) {
+    const extras = bonusDeck(scopes[8], game);
+    assert.deepEqual(extras.map((c) => c.id).sort(), [
+      "CA-NT",
+      "CA-NU",
+      "CA-YT",
+    ]);
+    const us = bonusDeck(scopes[7], game);
+    assert.deepEqual(
+      us.map((c) => c.id).sort(),
+      game === "flags"
+        ? ["AS", "GU", "MP", "PR", "US-DC", "VI"]
+        : ["AS", "GU", "MP", "PR", "VI"],
+    );
+    for (const item of [...extras, ...us]) {
+      assert.ok(item.image && item.aspect > 0, item.id);
+      assert.equal(!!item.capital, game === "capitals");
+    }
+    assert.deepEqual(bonusDeck(scopes[0], game), []);
+  }
+  assert.equal(
+    bonusDeck(scopes[8], "capitals").find((c) => c.id === "CA-NU")?.name,
+    "Iqaluit",
   );
   assert.deepEqual(provinceFlags.map((card) => card.id).sort(), provinceIds);
   assert.deepEqual(
@@ -266,7 +291,6 @@ async function checkData() {
     ["US", "Washington DC"],
     ["US-MN", "St Paul"],
     ["US-NY", "Albany"],
-    ["CA-NU", "Iqaluit"],
     ["CA-NL", "Saint Johns"],
     ["CA-QC", "Quebec"],
     ["BR", "Brasilia"],

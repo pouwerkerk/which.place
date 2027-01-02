@@ -2,8 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useGameDialog } from "../../navigation/use-game-dialog";
 import { useRound } from "../shared/use-round";
 import { useRoundAnalytics } from "../../analytics/analytics";
-import { initialBoard, review, transitionTurn, type TurnEvent } from "./turn";
-import { choices } from "./deck";
+import {
+  type Board,
+  initialBoard,
+  review,
+  transitionTurn,
+  type TurnEvent,
+} from "./turn";
+import { bonusDeck, choices, shuffle } from "./deck";
 import { cardModeId } from "./modes";
 import { milliseconds, type Outcome, type Delay } from "./advance";
 import type { Settings, RoundProps } from "./use-flag-set";
@@ -35,13 +41,20 @@ export function useFlagGame(props: RoundProps) {
     result,
     toggle,
   } = useRound(practice, analytics, history, debug);
-  const [board, setBoard] = useState(() => initialBoard(round.cards));
+  const [main, setMain] = useState(() => initialBoard(round.cards));
+  // The finished round stays mounted. Bonus answers never enter its clock,
+  // history, analytics, or missed-card retry.
+  const extras = useMemo(() => bonusDeck(scope, game), [scope, game]);
+  const [bonus, setBonus] = useState<Board | null>(null);
+  const playingBonus = !!bonus && bonus.turn.status !== "lastAnswer";
+  const board = playingBonus ? bonus : main;
+  const choicePool = playingBonus ? extras : pool;
   const { cards, index, turn, found, streak } = board;
   const target = cards[index];
   const match = style === "Match";
   const options = useMemo(
-    () => (match ? choices(target, pool, hard) : []),
-    [match, target, pool, hard],
+    () => (match ? choices(target, choicePool, hard && !playingBonus) : []),
+    [match, target, choicePool, hard, playingBonus],
   );
   const input = useRef<HTMLInputElement>(null);
   const notice = turn.status === "question" ? turn.notice : null;
@@ -51,13 +64,18 @@ export function useFlagGame(props: RoundProps) {
     if (!notice) return;
     const timer = window.setTimeout(
       () =>
-        setBoard((current) =>
-          transitionTurn(current, { type: "dismiss", notice }),
-        ),
+        playingBonus
+          ? setBonus(
+              (current) =>
+                current && transitionTurn(current, { type: "dismiss", notice }),
+            )
+          : setMain((current) =>
+              transitionTurn(current, { type: "dismiss", notice }),
+            ),
       notice.feedback.kind === "wrong" ? 3500 : 2000,
     );
     return () => window.clearTimeout(timer);
-  }, [notice]);
+  }, [notice, playingBonus]);
 
   const settings = { game, scope, style, practice, hard };
   const active = started && !result;
@@ -94,26 +112,42 @@ export function useFlagGame(props: RoundProps) {
     });
   }
   function send(event: TurnEvent) {
-    if (result || (paused && event.type !== "changeDelay")) return;
+    if ((result && !playingBonus) || (paused && event.type !== "changeDelay"))
+      return;
     const updated = transitionTurn(board, event);
     if (updated === board) return;
-    if (
-      event.type === "submit" ||
-      event.type === "type" ||
-      event.type === "skip"
-    )
-      begin();
-    setBoard(updated);
-    if (updated.turn.status === "lastAnswer") finish(updated);
-    else if (updated.turn.status === "waiting")
+    if (playingBonus) setBonus(updated);
+    else {
+      setMain(updated);
+      if (
+        event.type === "submit" ||
+        event.type === "type" ||
+        event.type === "skip"
+      )
+        begin();
+      if (updated.turn.status === "lastAnswer") finish(updated);
+    }
+    if (updated.turn.status === "waiting")
       timeLeft.current = milliseconds(updated.turn.delay);
     else if (event.type !== "type") input.current?.focus();
   }
 
   const { attempted, missed } = review(board);
-  const requestFinish = () => ask({ action: "finish" });
+  const requestFinish = () =>
+    playingBonus ? setBonus(null) : ask({ action: "finish" });
   return {
     phase,
+    playingBonus,
+    bonus,
+    playBonus:
+      result &&
+      !retry &&
+      !bonus &&
+      extras.length &&
+      attempted.length === cards.length
+        ? () => setBonus(initialBoard(shuffle(extras)))
+        : undefined,
+    bonusCount: extras.length,
     result,
     paused,
     away,
@@ -137,6 +171,7 @@ export function useFlagGame(props: RoundProps) {
     },
     progress: { cards, found, streak, attempted, missed },
     question: {
+      playingBonus,
       input,
       target,
       index,

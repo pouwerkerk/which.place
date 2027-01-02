@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import QuizPicker from "../../components/quiz-picker";
-import { Check, ChevronDown, Earth, List, Map } from "lucide-react";
+import { ChevronDown, List, Map } from "lucide-react";
 import { Brand } from "../../components/brand";
-import GAME_MODES, { mapName } from "./modes";
-import {
-  followInPage,
-  href,
-  mapRoutes,
-  type Route,
-} from "../../navigation/site";
+import { mapName } from "./modes";
+import { mapRoutes, type Route } from "../../navigation/site";
 import type { GameMode } from "../../types";
 
 type Props = {
@@ -78,33 +73,13 @@ export default function TopOverlay({
           heading="Choose a map quiz"
           practice={draft}
           setPractice={setDraft}
-        >
-          {GAME_MODES.map((item, i) => (
-            <a
-              key={item.id}
-              className="button"
-              href={href(mapRoutes[i], draft)}
-              onClick={(event) =>
-                followInPage(event, () => {
-                  setOpen(false);
-                  if (item !== mode || draft !== practice) change(item, draft);
-                })
-              }
-              aria-current={item === mode ? "page" : undefined}
-            >
-              {item.listOnly ? (
-                <List size={18} />
-              ) : item.revealNoun === "states" ? (
-                <Map size={18} />
-              ) : (
-                <Earth size={18} />
-              )}
-              {mapName(item)}
-              {item.listOnly && <small aria-hidden="true">List · 13</small>}
-              {item === mode && <Check size={17} />}
-            </a>
-          ))}
-        </QuizPicker>
+          routes={mapRoutes}
+          current={mode.slug}
+          choose={({ mode: item }) => {
+            setOpen(false);
+            if (item !== mode || draft !== practice) change(item, draft);
+          }}
+        />
       </dialog>
     </header>
   );

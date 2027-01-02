@@ -29,6 +29,7 @@ export default function FlagQuestion({
     skip,
     next,
     requestFinish,
+    playingBonus,
   } = question;
   const typed = turn.status === "lastAnswer" ? "" : turn.typed;
   const notice = turn.status === "question" ? turn.notice : null;
@@ -39,7 +40,11 @@ export default function FlagQuestion({
   const prompt = target.capital?.place ?? target.name;
   const noun = target.capital
     ? "capital"
-    : (scope.subdivision?.noun ?? "country");
+    : playingBonus
+      ? scope.id === "CA"
+        ? "territory"
+        : "place"
+      : (scope.subdivision?.noun ?? "country");
   useEffect(() => {
     if (!match && matchMedia("(pointer:fine)").matches)
       input.current?.focus({ preventScroll: true });
@@ -179,7 +184,7 @@ export default function FlagQuestion({
           </button>
         ) : last ? (
           <button className="skip finish" onClick={requestFinish}>
-            Finish round
+            {playingBonus ? "Back to results" : "Finish round"}
             <Flag size={16} />
           </button>
         ) : (

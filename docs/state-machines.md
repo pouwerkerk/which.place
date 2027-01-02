@@ -55,6 +55,8 @@ stateDiagram-v2
 
 ### Flags and capitals
 
+After a full Canadian or US round, the player can start a bonus board. The main round stays finished. The bonus board uses the same turn transitions with its own choices and no clock or history write. Leaving the bonus returns to the main result. Its retry action always uses the original misses.
+
 Both quizzes use the same turn logic. A capital card keeps the place as its prompt and the city as its answer. Switching between quizzes remounts the round and keeps the shared advance preferences. [Capital browser tests](../tests/capitals.ts) cover Match, Type, retries and the five-choice territory set.
 
 | Current turn | Event | Next turn |

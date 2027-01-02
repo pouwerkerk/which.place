@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { canadianTerritories } from "../maps/modes";
 import { countryRoster } from "../../loaders/world-countries";
 import type { Place } from "../../types";
 import { lookalikes, masked } from "./hard";
@@ -76,10 +77,11 @@ export function deck(
 ): Card[] {
   const capitals = game === "capitals";
   if (scope.subdivision) {
-    const { country, exclude } = scope.subdivision;
+    const { country } = scope.subdivision;
     return __SUBDIVISIONS__
       .filter(
-        ({ id }) => id.startsWith(country + "-") && !exclude?.includes(id),
+        ({ id }) =>
+          id.startsWith(country + "-") && !canadianTerritories.has(id),
       )
       .map(({ id, name, capital }) => {
         const flag = card(
@@ -101,6 +103,38 @@ export function deck(
     .map((c) =>
       card(c.cca2, c.name, c.aliases, capitals ? c.capital : undefined),
     );
+}
+
+// Bonus cards stay out of the regular question and distractor pools.
+export function bonusDeck(scope: Scope, game: CardGame): Card[] {
+  if (scope.id === "CA")
+    return __SUBDIVISIONS__
+      .filter(({ id }) => canadianTerritories.has(id))
+      .map(({ id, name, capital }) =>
+        card(
+          id,
+          name,
+          [id.slice(3)],
+          game === "capitals" ? [capital] : undefined,
+        ),
+      );
+  if (scope.id !== "US") return [];
+  const territories = countryRoster
+    .filter((c) => usTerritories.has(c.cca2))
+    .map((c) =>
+      card(
+        c.cca2,
+        c.name,
+        c.aliases,
+        game === "capitals" ? c.capital : undefined,
+      ),
+    );
+  // The federal district has a flag, but no separate capital.
+  if (game === "flags")
+    territories.push(
+      card("US-DC", "District of Columbia", ["DC", "Washington DC"]),
+    );
+  return territories;
 }
 
 export function shuffle<T>(items: T[]) {

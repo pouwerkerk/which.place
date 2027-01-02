@@ -447,6 +447,9 @@
 .flag-review small {
   color: var(--muted);
 }
+.bonus-start {
+  margin-top: 16px;
+}
 .flag-actions {
   justify-content: center;
   gap: 10px;

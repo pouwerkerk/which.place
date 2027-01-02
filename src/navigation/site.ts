@@ -86,7 +86,7 @@ export const linkName = (route: Route) =>
     ? mapName(route.mode)
     : quizTitle(route.game, route.scope);
 
-const countries = (continent?: string) =>
+export const countries = (continent?: string) =>
   countryRoster.filter(
     (c) => !c.optional && (!continent || c.continent === continent),
   ).length;
@@ -147,9 +147,9 @@ function mapPage(mode: GameMode) {
   if (mode.listOnly)
     return {
       heading: "Canada Quiz",
-      tagline: "Name the Provinces and Territories",
+      tagline: "Name the 10 Provinces",
       description:
-        "Name all 13 provinces and territories of Canada from memory. Fill the alphabetical list against the clock or practice with hints.",
+        "Name Canada’s 10 provinces from memory and earn bonuses for the 3 territories. Fill the alphabetical list against the clock or practice with hints.",
     };
   const states = mode.revealNoun === "states";
   const places = states
@@ -176,12 +176,10 @@ function cardPage({ game, scope }: CardRoute) {
     };
   const [places, tagline] = cardRegion(scope);
   if (game === "capitals") {
-    const region =
-      scope.id === "CA" ? "all 13 Canadian provinces and territories" : places;
     return {
       heading,
       tagline: "Name the Capital",
-      description: `Name the capitals of ${region}. Pick from six cities or type your answer, then practice the ones you missed.`,
+      description: `Name the capitals of ${places}. Pick from six cities or type your answer, then practice the ones you missed.`,
     };
   }
   return {
@@ -196,10 +194,7 @@ function cardRegion(scope: Scope): [places: string, tagline: string] {
     case "US":
       return ["all 50 US states", "Guess the State"];
     case "CA":
-      return [
-        "Canada’s 10 provinces and 3 territories",
-        "Provinces and Territories",
-      ];
+      return ["Canada’s 10 provinces", "Guess the Province"];
     case "CA-provinces":
       return ["all 10 Canadian provinces", "Guess the Province"];
     case "world":

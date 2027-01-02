@@ -24,6 +24,8 @@ function continent(
 
 declare const __SUBDIVISIONS__: { id: string; name: string }[];
 
+export const canadianTerritories = new Set(["CA-NT", "CA-NU", "CA-YT"]);
+
 const GAME_MODES: GameMode[] = [
   {
     id: "usa-states",
@@ -57,20 +59,24 @@ const GAME_MODES: GameMode[] = [
     revealNoun: "provinces",
     listOnly: true,
     loadData: async () =>
-      __SUBDIVISIONS__.filter(({ id }) => id.startsWith("CA-")).map(
-        ({ id, name }) => ({
+      __SUBDIVISIONS__
+        .filter(({ id }) => id.startsWith("CA-"))
+        .map(({ id, name }) => ({
           id,
           name,
-          optional: false,
+          optional: canadianTerritories.has(id),
+          bonusReason: canadianTerritories.has(id)
+            ? "Canadian territories count as bonuses. Name the 10 provinces to finish."
+            : undefined,
           aliases: [],
-        }),
-      ),
+        })),
   },
 ];
 
 export const mapName = (mode: GameMode) =>
   mode.listOnly
     ? mode.label
-    : mode.continent ?? (mode.revealNoun === "states" ? "US States" : "World");
+    : (mode.continent ??
+      (mode.revealNoun === "states" ? "US States" : "World"));
 
 export default GAME_MODES;

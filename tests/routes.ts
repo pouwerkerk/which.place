@@ -130,7 +130,12 @@ export async function checkRoutes(browser: Browser, url: string) {
     );
     const region = path === "/" ? "us-states" : path.split("/")[2];
     for (const other of ["maps", "flags", "capitals"]) {
-      const target = "/" + other + "/" + region + "/";
+      const target =
+        "/" +
+        other +
+        "/" +
+        (region === "canada-provinces" ? "canada" : region) +
+        "/";
       if (other === game) continue;
       const control = switcher.locator(
         '[aria-label="' + other[0].toUpperCase() + other.slice(1) + '"]',
@@ -204,7 +209,7 @@ export async function checkRoutes(browser: Browser, url: string) {
   await button("Choose game").click();
   assert.equal(await link("Africa").getAttribute("href"), "/maps/africa/");
   assert.equal(
-    await link("US States").getAttribute("href"),
+    await link("United States").getAttribute("href"),
     "/maps/us-states/",
   );
   await link("Africa").click();
@@ -261,9 +266,7 @@ export async function checkRoutes(browser: Browser, url: string) {
   await button("Type").click();
   await page.waitForURL(origin + "/flags/us-states/?mode=practice&style=type");
   await button("Choose flag set").click();
-  await page
-    .getByRole("link", { name: "Canada · Provinces & territories" })
-    .click();
+  await page.getByRole("link", { name: "Canada" }).click();
   await at(
     "/flags/canada/?mode=practice&style=type",
     "flags",
@@ -344,27 +347,49 @@ export async function checkRoutes(browser: Browser, url: string) {
   await page.setViewportSize({ width: 375, height: 740 });
   await page.goto(origin + "/flags/world/");
   await button("Choose flag set").click();
-  const provinces = page.getByRole("link", { name: "Canada · Provinces only" });
+  const provinces = page.getByRole("link", { name: "Canada" });
   const panel = page.locator(".picker .maps");
+  for (const [name, count] of [
+    ["World", "194 countries"],
+    ["North America", "23 countries"],
+    ["Canada", "10 provinces"],
+    ["United States", "50 states"],
+  ]) {
+    const row = panel.getByRole("link", { name, exact: true });
+    assert.equal(await row.locator("small").innerText(), count);
+    assert.equal(await row.getAttribute("aria-description"), count);
+  }
   const box = await panel.boundingBox();
   const row = await provinces.boundingBox();
   assert.ok(box && row && row.y + row.height <= box.y + box.height);
+  assert.deepEqual(
+    await panel
+      .locator("a")
+      .evaluateAll((links) => links.map((a) => a.getAttribute("href"))),
+    [
+      "world",
+      "africa",
+      "asia",
+      "europe",
+      "north-america",
+      "canada",
+      "us-states",
+      "south-america",
+      "oceania",
+    ].map((slug) => "/flags/" + slug + "/"),
+  );
   await provinces.click();
+  await at("/flags/canada/", "flags", "Flags of Canada");
+  await page.goto(origin + "/flags/canada-provinces/");
   await button("Type").click();
   const answer = page.getByRole("textbox", { name: "Name the province" });
   await answer.fill("Que");
   await link("Flags").click();
-  await button("Maps").click();
-  await page.getByText("Include the territories?").waitFor();
+  await link("Capitals").click();
   await button("Cancel").click();
   assert.equal(address(), "/flags/canada-provinces/?style=type");
   assert.equal(await answer.inputValue(), "Que");
-  await button("Capitals").click();
-  await link("Capitals of Canada").click();
-  await button("Cancel").click();
-  assert.equal(await answer.inputValue(), "Que");
-  await button("Maps").click();
-  await link("Canada · List").click();
+  await link("Maps").click();
   await button("Change game").click();
   await at("/maps/canada/", "maps", "Canada");
   await page.goto(origin + "/capitals/us-territories/");
@@ -434,7 +459,7 @@ export async function checkRoutes(browser: Browser, url: string) {
   await link("World").click();
   await at("/maps/world/", "maps", "World");
   await button("Choose game").click();
-  await link("US States").click();
+  await link("United States").click();
   await at("/maps/us-states/", "maps", "US States");
   await described("/maps/us-states/");
   await page.goBack();

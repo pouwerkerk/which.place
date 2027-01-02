@@ -72,8 +72,8 @@ for (const page of [home, ...pages]) {
   assert.ok(title.includes("Which Place"), title);
   assert.ok(title.length <= 65, title);
   assert.ok(description.length >= 70 && description.length <= 160, description);
-  // The home page names no count, and Canada's is 10 provinces and 3 territories.
-  if (![home.path, "/flags/canada/"].includes(page.path))
+  // The home page names no count.
+  if (page.path !== home.path)
     assert.ok(description.includes(String(page.total)), description);
   titles.add(title);
   descriptions.add(description);
